@@ -320,3 +320,6 @@ select option:disabled { color: #6b6480; }
 .grupo-raca { border-bottom: 1px solid #ffffff0d; padding: .2rem 0 .4rem; }
 .interruptor.sub { padding-left: 1.6rem; font-size: .9rem; color: var(--texto-2); }
 .interruptor.sub.inativa { opacity: .45; }
+.cartao-link { text-decoration: none; color: var(--texto); transition: border-color .15s, transform .15s; }
+.cartao-link:hover { border-color: var(--ouro); transform: translateY(-2px); }
+.cartao-link h2 { text-decoration: none; }

@@ -19,16 +19,16 @@
 </section>
 
 <section class="cartoes">
-    <div class="cartao">
-        <h2><a href="livro">Livro do sistema</a></h2>
+    <a class="cartao cartao-link" href="livro">
+        <h2>Livro do sistema</h2>
         <p>Regras, raças, classes, magias, itens e lore.</p>
-    </div>
-    <div class="cartao">
+    </a>
+    <a class="cartao cartao-link" href="@(Auth.Logado ? "fichas" : "entrar")">
         <h2>Fichas</h2>
         <p>Cada jogador vê só a própria ficha; o GM vê todas.</p>
-    </div>
-    <div class="cartao">
+    </a>
+    <a class="cartao cartao-link" href="@(Auth.Logado ? "rolagens" : "entrar")">
         <h2>Rolagens</h2>
         <p>Os dados são sorteados no servidor e o GM acompanha tudo.</p>
-    </div>
+    </a>
 </section>
