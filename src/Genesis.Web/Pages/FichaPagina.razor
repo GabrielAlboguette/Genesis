@@ -73,8 +73,11 @@ else
                                     <option value="">—</option>
                                     @foreach (var cl in classes)
                                     {
-                                        var bloqueada = !cl.Liberada && !Perfis.EhGm && cl.Nome != classeOriginal;
-                                        <option value="@cl.Nome" disabled="@bloqueada">@(cl.Nome + (cl.Liberada ? "" : " (bloqueada)"))</option>
+                                        // Jogador não vê classe bloqueada (a não ser a que a ficha já tem)
+                                        if (cl.Liberada || Perfis.EhGm || cl.Nome == classeOriginal)
+                                        {
+                                            <option value="@cl.Nome">@(cl.Nome + (cl.Liberada ? "" : " (bloqueada)"))</option>
+                                        }
                                     }
                                 </select>
                             </label>
@@ -84,8 +87,10 @@ else
                                     <option value="">—</option>
                                     @foreach (var r in racas)
                                     {
-                                        var bloqueada = !r.Liberada && !Perfis.EhGm && r.Nome != racaOriginal;
-                                        <option value="@r.Nome" disabled="@bloqueada">@(r.Nome + (r.Liberada ? "" : " (bloqueada)"))</option>
+                                        if (r.Liberada || Perfis.EhGm || r.Nome == racaOriginal)
+                                        {
+                                            <option value="@r.Nome">@(r.Nome + (r.Liberada ? "" : " (bloqueada)"))</option>
+                                        }
                                     }
                                 </select>
                             </label>
@@ -165,7 +170,7 @@ else
                                 </tr>
                             </tbody>
                         </table>
-                        <p class="nota">HP máximo = (classe + Cor) ÷ 2 × nível + CON base × 2 + bônus + itens. Tudo arredonda para baixo.</p>
+                        <p class="nota">HP máximo = (classe + Cor) ÷ 2 × nível + CON base × 2 + bônus + itens (arredonda para cima). Os demais valores arredondam para baixo.</p>
 
                         <h2>Condições</h2>
                         <div class="campos campos-4">

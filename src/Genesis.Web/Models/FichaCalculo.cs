@@ -1,7 +1,7 @@
 namespace Genesis.Web.Models;
 
 /// <summary>
-/// Fórmulas da Ficha_Genesis_2.4.xlsx. Regra da mesa: todo resultado arredonda PARA BAIXO.
+/// Fórmulas da Ficha_Genesis_2.4.xlsx. Regra da mesa: arredonda PARA BAIXO, exceto o HP, que arredonda PARA CIMA.
 /// </summary>
 public sealed class FichaCalculo(Ficha ficha, int bonusHpClasse, int bonusHpCor)
 {
@@ -27,8 +27,8 @@ public sealed class FichaCalculo(Ficha ficha, int bonusHpClasse, int bonusHpCor)
     /// <summary>Bônus de HP da classe + bônus de HP da Cor ("HP Total Base" da planilha)</summary>
     public int HpBaseTabela => bonusHpClasse + bonusHpCor;
 
-    /// <summary>(HP base ÷ 2 × nível) + CON BASE × 2 + bônus + HP dos itens</summary>
-    public int HpMaximo => Baixo(HpBaseTabela / 2.0 * Nivel + Base("CON") * 2 + D.HpBonus + BonusItens("HP"));
+    /// <summary>(HP base ÷ 2 × nível) + CON BASE × 2 + bônus + HP dos itens — o HP arredonda PARA CIMA</summary>
+    public int HpMaximo => Cima(HpBaseTabela / 2.0 * Nivel + Base("CON") * 2 + D.HpBonus + BonusItens("HP"));
 
     public int HpAtual => HpMaximo - D.HpDano;
 
@@ -57,4 +57,6 @@ public sealed class FichaCalculo(Ficha ficha, int bonusHpClasse, int bonusHpCor)
     public decimal PesoTotal => PesoItens + D.PesoPersonagem;
 
     private static int Baixo(double valor) => (int)Math.Floor(valor + 1e-9);
+
+    private static int Cima(double valor) => (int)Math.Ceiling(valor - 1e-9);
 }
