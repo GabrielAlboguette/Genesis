@@ -79,16 +79,27 @@ else
         </section>
 
         <section class="painel">
-            <h2>Raças liberadas</h2>
-            <p class="nota">Mesma regra das classes.</p>
+            <h2>Raças e sub-raças liberadas</h2>
+            <p class="nota">Mesma regra das classes. Bloquear uma raça esconde ela e todas as suas sub-raças.</p>
             @foreach (var r in racas)
             {
                 var raca = r;
-                <label class="interruptor">
-                    <input type="checkbox" checked="@raca.Liberada"
-                           @onchange="e => AlternarRacaAsync(raca, e.Value is true)" />
-                    <span>@raca.Nome</span>
-                </label>
+                <div class="grupo-raca">
+                    <label class="interruptor">
+                        <input type="checkbox" checked="@raca.Liberada"
+                               @onchange="e => AlternarRacaAsync(raca, e.Value is true)" />
+                        <span><strong>@raca.Nome</strong></span>
+                    </label>
+                    @foreach (var s in subRacas.Where(x => x.Raca == raca.Nome))
+                    {
+                        var sub = s;
+                        <label class="interruptor sub @(raca.Liberada ? "" : "inativa")">
+                            <input type="checkbox" checked="@sub.Liberada"
+                                   @onchange="e => AlternarSubRacaAsync(sub, e.Value is true)" />
+                            <span>@sub.Nome</span>
+                        </label>
+                    }
+                </div>
             }
         </section>
     </div>
@@ -100,6 +111,7 @@ else
     private List<Ficha> fichas = [];
     private List<Classe> classes = [];
     private List<Raca> racas = [];
+    private List<SubRaca> subRacas = [];
     private Guid? apagando;
     private string? erro;
 
@@ -127,6 +139,7 @@ else
         fichas = await Db.ListarAsync<Ficha>("fichas?select=id,dono_id,nome_personagem,classe,nivel&order=nome_personagem");
         classes = await Catalogo.ClassesAsync();
         racas = await Catalogo.RacasAsync();
+        subRacas = await Catalogo.SubRacasAsync();
     }
 
     private async Task AlternarClasseAsync(Classe classe, bool liberada)
@@ -150,6 +163,20 @@ else
         {
             await Catalogo.DefinirRacaLiberadaAsync(raca.Nome, liberada);
             racas = await Catalogo.RacasAsync();
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+    }
+
+    private async Task AlternarSubRacaAsync(SubRaca sub, bool liberada)
+    {
+        erro = null;
+        try
+        {
+            await Catalogo.DefinirSubRacaLiberadaAsync(sub.Raca, sub.Nome, liberada);
+            subRacas = await Catalogo.SubRacasAsync();
         }
         catch (Exception ex)
         {

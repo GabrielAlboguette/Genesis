@@ -7,6 +7,7 @@ public sealed class CatalogoService(DataApi db)
 {
     private List<Classe>? _classes;
     private List<Raca>? _racas;
+    private List<SubRaca>? _subRacas;
     private List<Cor>? _cores;
     private List<Comida>? _comidas;
 
@@ -15,6 +16,17 @@ public sealed class CatalogoService(DataApi db)
 
     public async Task<List<Raca>> RacasAsync() =>
         _racas ??= await db.ListarAsync<Raca>("catalogo_racas?select=*&order=ordem");
+
+    public async Task<List<SubRaca>> SubRacasAsync() =>
+        _subRacas ??= await db.ListarAsync<SubRaca>("catalogo_subracas?select=*&order=ordem");
+
+    public async Task DefinirSubRacaLiberadaAsync(string raca, string nome, bool liberada)
+    {
+        await db.AtualizarAsync(
+            $"catalogo_subracas?raca=eq.{Uri.EscapeDataString(raca)}&nome=eq.{Uri.EscapeDataString(nome)}",
+            new { liberada });
+        _subRacas = null;
+    }
 
     public async Task<List<Cor>> CoresAsync() =>
         _cores ??= await db.ListarAsync<Cor>("catalogo_cores?select=*&order=ordem");

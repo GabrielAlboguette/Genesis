@@ -317,3 +317,6 @@ select option:disabled { color: #6b6480; }
     .livro-conteudo { padding: 1rem 1.1rem 1.5rem; }
 }
 .livro-conteudo h5 { font-size: 1rem; }
+.grupo-raca { border-bottom: 1px solid #ffffff0d; padding: .2rem 0 .4rem; }
+.interruptor.sub { padding-left: 1.6rem; font-size: .9rem; color: var(--texto-2); }
+.interruptor.sub.inativa { opacity: .45; }

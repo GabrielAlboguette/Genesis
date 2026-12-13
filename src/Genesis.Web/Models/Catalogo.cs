@@ -15,6 +15,14 @@ public sealed class Raca
     public int Ordem { get; set; }
 }
 
+public sealed class SubRaca
+{
+    public string Raca { get; set; } = "";
+    public string Nome { get; set; } = "";
+    public bool Liberada { get; set; } = true;
+    public int Ordem { get; set; }
+}
+
 public sealed class Cor
 {
     public string Nome { get; set; } = "";

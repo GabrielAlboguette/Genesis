@@ -126,9 +126,13 @@ else
                                 Sub-raça
                                 <select @bind="ficha.Dados.SubRaca">
                                     <option value="">—</option>
-                                    @foreach (var sr in SkillService.SubRacas(skills, ficha.Raca))
+                                    @foreach (var sr in subRacas.Where(x => x.Raca == ficha.Raca))
                                     {
-                                        <option value="@sr">@sr</option>
+                                        // Jogador não vê sub-raça bloqueada (a não ser a que a ficha já tem)
+                                        if (sr.Liberada || Perfis.EhGm || (sr.Nome == subRacaOriginal && sr.Raca == racaOriginal))
+                                        {
+                                            <option value="@sr.Nome">@(sr.Nome + (sr.Liberada ? "" : " (bloqueada)"))</option>
+                                        }
                                     }
                                 </select>
                             </label>
@@ -484,6 +488,8 @@ else
     private string? erroRolagem;
     private string? classeOriginal;
     private string? racaOriginal;
+    private string? subRacaOriginal;
+    private List<SubRaca> subRacas = [];
     private string aba = "personagem";
     private long comidaEscolhida;
     private bool alterado;
@@ -509,6 +515,7 @@ else
             await Perfis.GarantirAsync();
             classes = await Catalogo.ClassesAsync();
             racas = await Catalogo.RacasAsync();
+            subRacas = await Catalogo.SubRacasAsync();
             cores = await Catalogo.CoresAsync();
 
             var lista = await Db.ListarAsync<Ficha>($"fichas?select=*,perfis(nome)&id=eq.{Id}");
@@ -523,6 +530,7 @@ else
             ficha.Dados.Normalizar();
             classeOriginal = ficha.Classe;
             racaOriginal = ficha.Raca;
+            subRacaOriginal = ficha.Dados.SubRaca;
             erro = null;
 
             comidas = await Catalogo.ComidasAsync();
@@ -675,6 +683,7 @@ else
             });
             classeOriginal = ficha.Classe;
             racaOriginal = ficha.Raca;
+            subRacaOriginal = ficha.Dados.SubRaca;
             alterado = false;
             salvoEm = DateTime.Now;
         }
