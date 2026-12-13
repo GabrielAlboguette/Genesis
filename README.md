@@ -28,7 +28,7 @@ Site: https://gabrielalboguette.github.io/Genesis/
 ## Fases
 
 1. [x] Contas e banco
-2. [ ] Esqueleto do site (login + deploy)
+2. [x] Esqueleto do site (login, esqueci a senha, deploy)
 3. [ ] Ficha do jogador
 4. [ ] Skills e rolagens
 5. [ ] Painel do GM
