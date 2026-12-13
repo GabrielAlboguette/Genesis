@@ -77,13 +77,13 @@
         try
         {
             if (capitulos.Count == 0)
-                capitulos = await Http.GetFromJsonAsync<List<Capitulo>>("livro/index.json") ?? [];
+                capitulos = await Http.GetFromJsonAsync<List<Capitulo>>("data/livro/index.json") ?? [];
 
             atual = capitulos.FirstOrDefault(c => c.Id == Id) ?? capitulos.FirstOrDefault();
             if (atual is null) return;
 
             html = null;
-            html = await Http.GetStringAsync($"livro/{atual.Id}.html");
+            html = await Http.GetStringAsync($"data/livro/{atual.Id}.html");
             erro = null;
         }
         catch (Exception ex)

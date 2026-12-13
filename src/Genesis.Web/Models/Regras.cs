@@ -56,6 +56,7 @@ public static class Regras
     public static readonly (string Chave, string Nome)[] BonusExtras =
     [
         ("HP", "HP"),
+        ("RESISTENCIA", "Resistência"),
         ("BARREIRA", "Barreira"),
         ("DEF_CORTANTE", "Defesa Cortante"),
         ("DEF_PENETRANTE", "Defesa Penetrante"),

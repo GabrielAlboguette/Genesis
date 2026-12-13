@@ -1,7 +1,8 @@
 """
 Converte o markdown do Homebrewery em capítulos HTML para o site.
 
-Uso:  python3 tools/gerar_livro.py <fonte.md> src/Genesis.Web/wwwroot/livro
+Uso:  python3 tools/gerar_livro.py <fonte.md> src/Genesis.Web/wwwroot/data/livro
+(não use wwwroot/livro: a pasta conflitaria com a página /livro no GitHub Pages)
 Gera: index.json (lista de capítulos) e <id>.html (um por capítulo).
 Requer: pip install markdown
 """

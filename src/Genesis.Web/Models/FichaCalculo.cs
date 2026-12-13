@@ -32,8 +32,8 @@ public sealed class FichaCalculo(Ficha ficha, int bonusHpClasse, int bonusHpCor)
 
     public int HpAtual => HpMaximo - D.HpDano;
 
-    /// <summary>10 + nível ÷ 2 + CON TOTAL ÷ 1,3</summary>
-    public int Resistencia => Baixo(10 + Nivel / 2.0 + Total("CON") / 1.3);
+    /// <summary>10 + nível ÷ 2 + CON TOTAL ÷ 1,3 (arredonda para baixo) + Resistência dos equipamentos</summary>
+    public int Resistencia => Baixo(10 + Nivel / 2.0 + Total("CON") / 1.3) + BonusItens("RESISTENCIA");
 
     /// <summary>DES total ÷ 2 + nível</summary>
     public int Iniciativa => Baixo(Total("DES") / 2.0 + Nivel);
