@@ -1,0 +1,192 @@
+[
+ {
+  "id": "introducao-lore-de-genesis",
+  "grupo": "Introdução",
+  "titulo": "Lore de Genesis"
+ },
+ {
+  "id": "regras-sistema-de-resolucao",
+  "grupo": "Regras",
+  "titulo": "Sistema de Resolução"
+ },
+ {
+  "id": "regras-sistema-de-testes",
+  "grupo": "Regras",
+  "titulo": "Sistema de Testes"
+ },
+ {
+  "id": "cores-e-chromancia-as-cores-da-aurora",
+  "grupo": "Cores e Chromancia",
+  "titulo": "As Cores da Aurora"
+ },
+ {
+  "id": "cores-e-chromancia-a-chromancia",
+  "grupo": "Cores e Chromancia",
+  "titulo": "A Chromancia"
+ },
+ {
+  "id": "cores-e-chromancia-dons-cromaticos",
+  "grupo": "Cores e Chromancia",
+  "titulo": "Dons Cromáticos"
+ },
+ {
+  "id": "cores-e-chromancia-tabela-cromatica",
+  "grupo": "Cores e Chromancia",
+  "titulo": "Tabela Cromática"
+ },
+ {
+  "id": "cores-e-chromancia-estagios-das-cores",
+  "grupo": "Cores e Chromancia",
+  "titulo": "Estágios das Cores"
+ },
+ {
+  "id": "regras-pontos-de-descanso-e-sanidade",
+  "grupo": "Regras",
+  "titulo": "Pontos de Descanso e Sanidade"
+ },
+ {
+  "id": "regras-sistema-de-acao",
+  "grupo": "Regras",
+  "titulo": "Sistema de Ação"
+ },
+ {
+  "id": "feats-feats",
+  "grupo": "Feats",
+  "titulo": "Feats"
+ },
+ {
+  "id": "racas-hibridos",
+  "grupo": "Raças",
+  "titulo": "Híbridos"
+ },
+ {
+  "id": "racas-dakar",
+  "grupo": "Raças",
+  "titulo": "Dakar"
+ },
+ {
+  "id": "racas-vampiros",
+  "grupo": "Raças",
+  "titulo": "Vampiros"
+ },
+ {
+  "id": "racas-revenants",
+  "grupo": "Raças",
+  "titulo": "Revenants"
+ },
+ {
+  "id": "racas-fadas",
+  "grupo": "Raças",
+  "titulo": "Fadas"
+ },
+ {
+  "id": "racas-humanos",
+  "grupo": "Raças",
+  "titulo": "Humanos"
+ },
+ {
+  "id": "racas-anjos",
+  "grupo": "Raças",
+  "titulo": "Anjos"
+ },
+ {
+  "id": "racas-thalvorae",
+  "grupo": "Raças",
+  "titulo": "Thal’vorae"
+ },
+ {
+  "id": "racas-anoes",
+  "grupo": "Raças",
+  "titulo": "Anões"
+ },
+ {
+  "id": "racas-draconianos",
+  "grupo": "Raças",
+  "titulo": "Draconianos"
+ },
+ {
+  "id": "racas-elfos",
+  "grupo": "Raças",
+  "titulo": "Elfos"
+ },
+ {
+  "id": "racas-yokai",
+  "grupo": "Raças",
+  "titulo": "Yokai"
+ },
+ {
+  "id": "racas-alvorions",
+  "grupo": "Raças",
+  "titulo": "Alvorions"
+ },
+ {
+  "id": "racas-echos",
+  "grupo": "Raças",
+  "titulo": "Echos"
+ },
+ {
+  "id": "classes-ladino",
+  "grupo": "Classes",
+  "titulo": "Ladino"
+ },
+ {
+  "id": "classes-bardo",
+  "grupo": "Classes",
+  "titulo": "Bardo"
+ },
+ {
+  "id": "classes-guardiao",
+  "grupo": "Classes",
+  "titulo": "Guardião"
+ },
+ {
+  "id": "classes-selvagem",
+  "grupo": "Classes",
+  "titulo": "Selvagem"
+ },
+ {
+  "id": "classes-cacador",
+  "grupo": "Classes",
+  "titulo": "Caçador"
+ },
+ {
+  "id": "classes-feiticeiro",
+  "grupo": "Classes",
+  "titulo": "Feiticeiro"
+ },
+ {
+  "id": "classes-necromante",
+  "grupo": "Classes",
+  "titulo": "Necromante"
+ },
+ {
+  "id": "magias-magias",
+  "grupo": "Magias",
+  "titulo": "Magias"
+ },
+ {
+  "id": "itens-e-loja-equipamentos-iniciais",
+  "grupo": "Itens e Loja",
+  "titulo": "Equipamentos Iniciais"
+ },
+ {
+  "id": "itens-e-loja-equipamentos-raros-magicos",
+  "grupo": "Itens e Loja",
+  "titulo": "Equipamentos Raros & Mágicos"
+ },
+ {
+  "id": "itens-e-loja-refinamentos",
+  "grupo": "Itens e Loja",
+  "titulo": "Refinamentos"
+ },
+ {
+  "id": "itens-e-loja-aneis-acessorios",
+  "grupo": "Itens e Loja",
+  "titulo": "Anéis & Acessórios"
+ },
+ {
+  "id": "itens-e-loja-minerios",
+  "grupo": "Itens e Loja",
+  "titulo": "Minérios"
+ }
+]

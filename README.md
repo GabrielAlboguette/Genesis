@@ -31,5 +31,5 @@ Site: https://gabrielalboguette.github.io/Genesis/
 2. [x] Esqueleto do site (login, esqueci a senha, deploy)
 3. [x] Ficha do jogador (planilha 2.4) e painel do GM
 4. [x] Skills e rolagens (extraídas do Homebrewery por tools/extrair_skills.py)
-5. [ ] Painel do GM
-6. [ ] Livro do sistema (regras e lore do Homebrewery)
+5. [x] Painel do GM (fichas, liberar classes/raças, log de rolagens)
+6. [x] Livro do sistema (gerado por tools/gerar_livro.py a partir do Homebrewery)

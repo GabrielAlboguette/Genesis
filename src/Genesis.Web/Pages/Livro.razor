@@ -1,0 +1,101 @@
+@page "/livro"
+@page "/livro/{Id}"
+@inject HttpClient Http
+@inject NavigationManager Nav
+
+<PageTitle>@(atual?.Titulo ?? "Livro") — Gênesis</PageTitle>
+
+<div class="livro">
+    <aside class="livro-indice @(indiceAberto ? "aberto" : "")">
+        <button type="button" class="botao secundario so-celular" @onclick="() => indiceAberto = !indiceAberto">
+            @(indiceAberto ? "Fechar índice" : "☰ Índice")
+        </button>
+        <input class="busca" placeholder="Buscar capítulo..." @bind="busca" @bind:event="oninput" />
+        @foreach (var grupo in Filtrados.GroupBy(c => c.Grupo))
+        {
+            <h3>@grupo.Key</h3>
+            <ul>
+                @foreach (var c in grupo)
+                {
+                    <li><a class="@(c.Id == atual?.Id ? "ativo" : "")" href="@($"livro/{c.Id}")" @onclick="() => indiceAberto = false">@c.Titulo</a></li>
+                }
+            </ul>
+        }
+    </aside>
+
+    <article class="livro-conteudo">
+        @if (erro is not null)
+        {
+            <p class="erro">@erro</p>
+        }
+        else if (html is null)
+        {
+            <p class="nota">Carregando...</p>
+        }
+        else
+        {
+            <p class="nota">@atual?.Grupo</p>
+            @((MarkupString)html)
+
+            <nav class="livro-navegacao">
+                @if (Anterior is not null)
+                {
+                    <a href="@($"livro/{Anterior.Id}")">← @Anterior.Titulo</a>
+                }
+                else
+                {
+                    <span></span>
+                }
+                @if (Proximo is not null)
+                {
+                    <a href="@($"livro/{Proximo.Id}")">@Proximo.Titulo →</a>
+                }
+            </nav>
+        }
+    </article>
+</div>
+
+@code {
+    [Parameter] public string? Id { get; set; }
+
+    private List<Capitulo> capitulos = [];
+    private Capitulo? atual;
+    private string? html;
+    private string? erro;
+    private string busca = "";
+    private bool indiceAberto;
+
+    private IEnumerable<Capitulo> Filtrados => string.IsNullOrWhiteSpace(busca)
+        ? capitulos
+        : capitulos.Where(c => (c.Titulo + " " + c.Grupo).Contains(busca.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private Capitulo? Anterior => atual is null ? null : capitulos.ElementAtOrDefault(capitulos.IndexOf(atual) - 1);
+    private Capitulo? Proximo => atual is null ? null : capitulos.ElementAtOrDefault(capitulos.IndexOf(atual) + 1);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try
+        {
+            if (capitulos.Count == 0)
+                capitulos = await Http.GetFromJsonAsync<List<Capitulo>>("livro/index.json") ?? [];
+
+            atual = capitulos.FirstOrDefault(c => c.Id == Id) ?? capitulos.FirstOrDefault();
+            if (atual is null) return;
+
+            html = null;
+            html = await Http.GetStringAsync($"livro/{atual.Id}.html");
+            erro = null;
+        }
+        catch (Exception ex)
+        {
+            erro = $"Não foi possível carregar o livro: {ex.Message}";
+        }
+    }
+
+    private sealed class Capitulo
+    {
+        public string Id { get; set; } = "";
+        public string Grupo { get; set; } = "";
+        public string Titulo { get; set; } = "";
+    }
+}
