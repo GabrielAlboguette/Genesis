@@ -240,3 +240,37 @@ select option:disabled { color: #6b6480; }
 .linha-ficha { display: flex; gap: .6rem; align-items: baseline; flex-wrap: wrap; margin: .15rem 0; }
 .interruptor { display: flex; align-items: center; gap: .6rem; padding: .3rem 0; cursor: pointer; }
 .interruptor span { flex: 1; }
+
+/* ===== Habilidades e rolagens ===== */
+.skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: .8rem; }
+.skill { background: #0000002a; border: 1px solid var(--borda); border-radius: 10px; padding: .7rem .9rem; display: flex; flex-direction: column; gap: .35rem; }
+.skill.esgotada { opacity: .55; }
+.skill-topo { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+.skill h4 { margin: 0; font-family: Cinzel, serif; color: var(--ouro-claro); font-size: 1rem; }
+.selo-nivel { font-family: Inter, sans-serif; font-size: .72rem; color: var(--texto-2); border: 1px solid var(--borda); border-radius: 99px; padding: 0 .45rem; margin-left: .3rem; vertical-align: middle; }
+.skill-tags { margin: 0; font-size: .78rem; color: var(--ouro); }
+.skill-desc { margin: 0; white-space: pre-line; font-size: .9rem; color: var(--texto); }
+.skill-acoes { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; margin-top: .2rem; }
+.pd { font-size: .85rem; color: var(--texto-2); display: inline-flex; align-items: center; gap: .3rem; }
+.pd-btn { background: transparent; border: 1px solid var(--borda); color: var(--texto); border-radius: 6px; padding: .05rem .45rem; cursor: pointer; font: inherit; font-size: .8rem; }
+.pd-btn:disabled { opacity: .4; cursor: default; }
+.cd { font-size: .85rem; color: var(--ouro-claro); }
+.cd small { color: var(--texto-2); }
+.dado-btn { background: #c9a24d1f; border: 1px solid #c9a24d66; color: var(--ouro-claro); border-radius: 7px; padding: .15rem .55rem; cursor: pointer; font: inherit; font-size: .82rem; }
+.dado-btn:hover { background: #c9a24d40; }
+.dado-btn:disabled { opacity: .5; cursor: wait; }
+.mini-dado { padding: 0 .35rem; font-size: .75rem; }
+
+.resultado-rolagem {
+    display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+    background: #c9a24d14; border: 1px solid var(--ouro); border-radius: 10px; padding: .6rem 1rem; margin-bottom: 1rem;
+}
+.total-rolagem { font-family: Cinzel, serif; font-size: 1.6rem; color: var(--ouro-claro); margin-left: auto; }
+
+.lista-rolagens { display: flex; flex-direction: column; gap: .3rem; }
+.linha-rolagem { display: grid; grid-template-columns: 5rem 11rem 1fr 4rem; align-items: center; gap: .8rem; padding: .45rem .6rem; border-bottom: 1px solid #ffffff0d; }
+.linha-rolagem.nova { background: #c9a24d14; border-radius: 8px; }
+.linha-rolagem .hora { color: var(--texto-2); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.linha-rolagem .quem small, .linha-rolagem .o-que small { display: block; }
+.linha-rolagem .total-rolagem { text-align: right; font-size: 1.3rem; }
+@media (max-width: 640px) { .linha-rolagem { grid-template-columns: 1fr 3rem; } .linha-rolagem .hora { display: none; } }

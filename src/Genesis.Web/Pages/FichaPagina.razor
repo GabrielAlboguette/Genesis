@@ -3,6 +3,7 @@
 @inject PerfilService Perfis
 @inject DataApi Db
 @inject CatalogoService Catalogo
+@inject SkillService Skills
 
 <PageTitle>@(ficha?.NomePersonagem ?? "Ficha") — Gênesis</PageTitle>
 
@@ -50,6 +51,23 @@ else
             <div class="status"><span>Movimento</span><strong>@ficha.Dados.Movimento</strong></div>
         </div>
 
+        @if (ultimaRolagem is not null || erroRolagem is not null)
+        {
+            <div class="resultado-rolagem">
+                @if (erroRolagem is not null)
+                {
+                    <span class="erro">@erroRolagem</span>
+                }
+                else
+                {
+                    <span>🎲 <strong>@ultimaRolagem!.Rotulo</strong></span>
+                    <span class="nota">@ultimaRolagem.Expressao · dados [@ultimaRolagem.DadosTexto]</span>
+                    <span class="total-rolagem">@ultimaRolagem.Total</span>
+                }
+                <button type="button" class="link" @onclick="() => { ultimaRolagem = null; erroRolagem = null; }">fechar</button>
+            </div>
+        }
+
         <nav class="abas abas-ficha">
             @foreach (var (chave, nome) in Abas)
             {
@@ -82,6 +100,16 @@ else
                                 </select>
                             </label>
                             <label>
+                                Subclasse
+                                <select @bind="ficha.Dados.Subclasse">
+                                    <option value="">—</option>
+                                    @foreach (var sc in SkillService.Subclasses(skills, ficha.Classe))
+                                    {
+                                        <option value="@sc">@sc</option>
+                                    }
+                                </select>
+                            </label>
+                            <label>
                                 Raça
                                 <select @bind="ficha.Raca">
                                     <option value="">—</option>
@@ -91,6 +119,16 @@ else
                                         {
                                             <option value="@r.Nome">@(r.Nome + (r.Liberada ? "" : " (bloqueada)"))</option>
                                         }
+                                    }
+                                </select>
+                            </label>
+                            <label>
+                                Sub-raça
+                                <select @bind="ficha.Dados.SubRaca">
+                                    <option value="">—</option>
+                                    @foreach (var sr in SkillService.SubRacas(skills, ficha.Raca))
+                                    {
+                                        <option value="@sr">@sr</option>
                                     }
                                 </select>
                             </label>
@@ -131,7 +169,7 @@ else
                             · Pontos extras <input class="mini" type="number" @bind="ficha.Dados.PontosExtras" />
                         </p>
                         <table class="tabela">
-                            <thead><tr><th>Atributo</th><th>Base</th><th>Itens</th><th>Total</th></tr></thead>
+                            <thead><tr><th>Atributo</th><th>Base</th><th>Itens</th><th>Total</th><th></th></tr></thead>
                             <tbody>
                                 @foreach (var a in Regras.Atributos)
                                 {
@@ -141,6 +179,8 @@ else
                                         <td><input class="mini" type="number" min="0" @bind="ficha.Dados.Atributos[sigla]" /></td>
                                         <td class="nota">@Sinal(c.BonusItens(sigla))</td>
                                         <td><strong>@c.Total(sigla)</strong></td>
+                                        <td><button type="button" class="dado-btn" disabled="@rolando"
+                                                    @onclick="@(() => RolarAsync($"Teste de {a.Nome}", 1, 20, sigla, false))">🎲</button></td>
                                     </tr>
                                 }
                             </tbody>
@@ -198,12 +238,102 @@ else
                                                @onchange="e => AlternarPericia(pericia.Nome, e.Value is true)" />
                                         <span>@pericia.Nome</span>
                                         <strong>@Sinal(c.Pericia(pericia))</strong>
+                                        <button type="button" class="dado-btn mini-dado" disabled="@rolando"
+                                                @onclick:preventDefault="true"
+                                                @onclick="() => RolarAsync(pericia.Nome, 1, 20, pericia.Atributo, c.Proficiente(pericia.Nome))">🎲</button>
                                     </label>
                                 }
                             </div>
                         }
                     </div>
                     <p class="nota">Marque as perícias em que o personagem é proficiente (+@c.Proficiencia).</p>
+                </section>
+                break;
+
+            case "habilidades":
+                <div class="cabecalho-linha">
+                    <p class="nota">Mostrando as habilidades até o nível @c.Nivel. Os P.D. são usos por descanso longo, contados por habilidade.</p>
+                    <button type="button" class="botao secundario" @onclick="DescansoLongo">🌙 Descanso longo (recupera todos os P.D.)</button>
+                </div>
+                @foreach (var (titulo, lista) in SecoesHabilidades(c.Nivel))
+                {
+                    <section class="bloco">
+                        <h2>@titulo</h2>
+                        @if (lista.Count == 0)
+                        {
+                            <p class="nota">Nada aqui ainda.</p>
+                        }
+                        <div class="skills">
+                            @foreach (var sk in lista)
+                            {
+                                <SkillCartao Skill="sk" Proficiencia="c.Proficiencia" TotalAtributo="c.Total" Rolando="rolando"
+                                             Usados="@ficha.Dados.PdUsados.GetValueOrDefault(sk.Id)"
+                                             AoMudarPd="v => MudarPd(sk.Id, v)"
+                                             AoRolar="@(d => RolarAsync($"{sk.Nome} — {d.Texto}", d.Qtd, d.Lados, d.Atributo, false))" />
+                            }
+                        </div>
+                    </section>
+                }
+
+                <section class="bloco">
+                    <h2>Feats</h2>
+                    <div class="skills">
+                        @foreach (var sk in Escolhidas(ficha.Dados.Feats))
+                        {
+                            <SkillCartao Skill="sk" Proficiencia="c.Proficiencia" TotalAtributo="c.Total" Rolando="rolando"
+                                         Usados="@ficha.Dados.PdUsados.GetValueOrDefault(sk.Id)"
+                                         AoMudarPd="v => MudarPd(sk.Id, v)"
+                                         AoRolar="@(d => RolarAsync($"{sk.Nome} — {d.Texto}", d.Qtd, d.Lados, d.Atributo, false))"
+                                         AoRemover="() => RemoverEscolha(ficha.Dados.Feats, sk.Id)" />
+                        }
+                    </div>
+                    <div class="acoes-linha">
+                        <select @bind="featEscolhido">
+                            <option value="">Adicionar feat...</option>
+                            @foreach (var grupo in skills.Where(x => x.Tipo == "feat" && !ficha.Dados.Feats.Contains(x.Id)).GroupBy(x => x.Categoria))
+                            {
+                                <optgroup label="@grupo.Key">
+                                    @foreach (var f in grupo)
+                                    {
+                                        <option value="@f.Id">@f.Nome</option>
+                                    }
+                                </optgroup>
+                            }
+                        </select>
+                        <button type="button" class="botao secundario" disabled="@string.IsNullOrEmpty(featEscolhido)"
+                                @onclick="() => AdicionarEscolha(ficha.Dados.Feats, ref featEscolhido)">Adicionar</button>
+                    </div>
+                </section>
+
+                <section class="bloco">
+                    <h2>Magias</h2>
+                    <p class="nota">Liberadas até o @(SkillService.NivelMagiaMaximo(c.Nivel))º nível (1º no nv 1 · 2º no nv 5 · 3º no nv 10 · 4º no nv 15). Acerto mágico = 1d20 + atributo da escola; CD Mágica = Proficiência + atributo da escola.</p>
+                    <div class="skills">
+                        @foreach (var sk in Escolhidas(ficha.Dados.Magias))
+                        {
+                            <SkillCartao Skill="sk" Proficiencia="c.Proficiencia" TotalAtributo="c.Total" Rolando="rolando"
+                                         Usados="@ficha.Dados.PdUsados.GetValueOrDefault(sk.Id)"
+                                         AoMudarPd="v => MudarPd(sk.Id, v)"
+                                         AoRolar="@(d => RolarAsync($"{sk.Nome} — {d.Texto}", d.Qtd, d.Lados, d.Atributo, false))"
+                                         AoRemover="() => RemoverEscolha(ficha.Dados.Magias, sk.Id)" />
+                        }
+                    </div>
+                    <div class="acoes-linha">
+                        <select @bind="magiaEscolhida">
+                            <option value="">Adicionar magia...</option>
+                            @foreach (var grupo in skills.Where(x => x.Tipo == "magia" && (x.Nivel ?? 0) <= SkillService.NivelMagiaMaximo(c.Nivel) && !ficha.Dados.Magias.Contains(x.Id)).GroupBy(x => x.Categoria))
+                            {
+                                <optgroup label="@grupo.Key">
+                                    @foreach (var m in grupo)
+                                    {
+                                        <option value="@m.Id">@m.Nome (@m.Atributo)</option>
+                                    }
+                                </optgroup>
+                            }
+                        </select>
+                        <button type="button" class="botao secundario" disabled="@string.IsNullOrEmpty(magiaEscolhida)"
+                                @onclick="() => AdicionarEscolha(ficha.Dados.Magias, ref magiaEscolhida)">Adicionar</button>
+                    </div>
                 </section>
                 break;
 
@@ -334,6 +464,7 @@ else
     private static readonly (string, string)[] Abas =
     [
         ("personagem", "Personagem"),
+        ("habilidades", "Habilidades"),
         ("equipamentos", "Equipamentos"),
         ("inventario", "Inventário"),
         ("contatos", "Contatos"),
@@ -345,6 +476,12 @@ else
     private List<Raca> racas = [];
     private List<Cor> cores = [];
     private List<Comida> comidas = [];
+    private List<Skill> skills = [];
+    private string featEscolhido = "";
+    private string magiaEscolhida = "";
+    private bool rolando;
+    private Rolagem? ultimaRolagem;
+    private string? erroRolagem;
     private string? classeOriginal;
     private string? racaOriginal;
     private string aba = "personagem";
@@ -389,6 +526,7 @@ else
             erro = null;
 
             comidas = await Catalogo.ComidasAsync();
+            skills = await Skills.TodasAsync();
         }
         catch (Exception ex)
         {
@@ -397,6 +535,86 @@ else
     }
 
     private void MarcarAlterado() => alterado = true;
+
+    private IEnumerable<(string Titulo, List<Skill> Lista)> SecoesHabilidades(int nivel)
+    {
+        var f = ficha!;
+        var d = f.Dados;
+        if (!string.IsNullOrEmpty(f.Classe))
+        {
+            yield return ($"Classe — {f.Classe}", skills.Where(x => x.Tipo == "classe" && x.Origem == f.Classe && (x.Nivel ?? 0) <= nivel).ToList());
+            if (!string.IsNullOrEmpty(d.Subclasse))
+                yield return ($"Subclasse — {d.Subclasse}", skills.Where(x => x.Tipo == "subclasse" && x.Origem == f.Classe && x.Sub == d.Subclasse && (x.Nivel ?? 0) <= nivel).ToList());
+        }
+        if (!string.IsNullOrEmpty(f.Raca))
+        {
+            yield return ($"Raça — {f.Raca}", skills.Where(x => x.Tipo == "raca" && x.Origem == f.Raca).ToList());
+            if (!string.IsNullOrEmpty(d.SubRaca))
+                yield return ($"Sub-raça — {d.SubRaca}", skills.Where(x => x.Tipo == "subraca" && x.Origem == f.Raca && x.Sub == d.SubRaca).ToList());
+        }
+        if (!string.IsNullOrEmpty(f.Cor))
+            yield return ($"Cor — {f.Cor}", skills.Where(x => x.Tipo == "cor" && x.Origem == f.Cor).ToList());
+    }
+
+    private IEnumerable<Skill> Escolhidas(List<string> ids) =>
+        ids.Select(id => skills.FirstOrDefault(s => s.Id == id)).OfType<Skill>();
+
+    private void AdicionarEscolha(List<string> lista, ref string escolhido)
+    {
+        if (!string.IsNullOrEmpty(escolhido) && !lista.Contains(escolhido))
+            lista.Add(escolhido);
+        escolhido = "";
+        alterado = true;
+    }
+
+    private void RemoverEscolha(List<string> lista, string id)
+    {
+        lista.Remove(id);
+        alterado = true;
+    }
+
+    private void MudarPd(string id, int usados)
+    {
+        if (usados <= 0) ficha!.Dados.PdUsados.Remove(id);
+        else ficha!.Dados.PdUsados[id] = usados;
+        alterado = true;
+    }
+
+    private void DescansoLongo()
+    {
+        ficha!.Dados.PdUsados.Clear();
+        alterado = true;
+    }
+
+    private async Task RolarAsync(string rotulo, int qtd, int lados, string? atributo, bool proficiente)
+    {
+        if (ficha is null) return;
+        rolando = true;
+        erroRolagem = null;
+        try
+        {
+            // O servidor usa a ficha SALVA para somar atributo e proficiência
+            if (alterado) await SalvarAsync();
+            ultimaRolagem = await Db.RpcAsync<Rolagem>("rolar", new
+            {
+                p_ficha_id = ficha.Id,
+                p_rotulo = rotulo,
+                p_qtd = qtd,
+                p_lados = lados,
+                p_atributo = atributo,
+                p_proficiente = proficiente,
+                p_bonus = 0
+            });
+        }
+        catch (Exception ex)
+        {
+            erroRolagem = ex.Message;
+        }
+        finally
+        {
+            rolando = false;
+        }
+    }
 
     private void AlternarPericia(string nome, bool marcada)
     {

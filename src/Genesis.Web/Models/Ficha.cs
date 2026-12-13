@@ -34,6 +34,16 @@ public sealed class FichaDados
     public string Alinhamento { get; set; } = "";
     public string PassivaUnica { get; set; } = "";
 
+    public string Subclasse { get; set; } = "";
+    public string SubRaca { get; set; } = "";
+
+    // Feats e magias escolhidos (ids de wwwroot/data/skills.json)
+    public List<string> Feats { get; set; } = [];
+    public List<string> Magias { get; set; } = [];
+
+    /// <summary>P.D. gastos por habilidade (id → usos). Zera no descanso longo.</summary>
+    public Dictionary<string, int> PdUsados { get; set; } = new();
+
     // Atributos BASE (os totais somam os equipamentos). Cada um começa em 1.
     public Dictionary<string, int> Atributos { get; set; } = Regras.Atributos.ToDictionary(a => a.Sigla, _ => 1);
     public int PontosExtras { get; set; }
@@ -69,6 +79,11 @@ public sealed class FichaDados
             Atributos.TryAdd(a.Sigla, 1);
 
         Pericias ??= [];
+        Feats ??= [];
+        Magias ??= [];
+        PdUsados ??= new();
+        Subclasse ??= "";
+        SubRaca ??= "";
         Inventario ??= [];
         Contatos ??= [];
         Equipamentos ??= new();

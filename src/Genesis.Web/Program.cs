@@ -21,6 +21,7 @@ builder.Services.AddSingleton(sp => new AuthService(new HttpClient(), sp.GetRequ
 builder.Services.AddSingleton(sp => new DataApi(new HttpClient(), sp.GetRequiredService<AuthService>(), dataApiUrl));
 builder.Services.AddSingleton<PerfilService>();
 builder.Services.AddSingleton<CatalogoService>();
+builder.Services.AddScoped<SkillService>();
 
 var host = builder.Build();
 await host.Services.GetRequiredService<AuthService>().InicializarAsync();

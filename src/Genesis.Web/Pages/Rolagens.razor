@@ -1,0 +1,106 @@
+@page "/rolagens"
+@implements IDisposable
+@inject AuthService Auth
+@inject PerfilService Perfis
+@inject DataApi Db
+
+<PageTitle>Rolagens — Gênesis</PageTitle>
+
+<section class="painel">
+    <div class="cabecalho-linha">
+        <h1>@(Perfis.EhGm ? "Rolagens da mesa" : "Minhas rolagens")</h1>
+        <span class="nota">@(atualizadoEm is null ? "carregando..." : $"atualiza sozinho · {atualizadoEm:HH:mm:ss}")</span>
+    </div>
+
+    @if (!Auth.Logado)
+    {
+        <p>Você não está logado. <a href="entrar">Entrar</a></p>
+    }
+    else if (erro is not null)
+    {
+        <p class="erro">@erro</p>
+    }
+
+    @if (rolagens.Count == 0 && atualizadoEm is not null)
+    {
+        <p class="nota">Nenhuma rolagem ainda.</p>
+    }
+
+    <div class="lista-rolagens">
+        @foreach (var r in rolagens)
+        {
+            <div class="linha-rolagem @(r.Id > ultimoVisto ? "nova" : "")">
+                <span class="hora">@r.CriadoEm.ToLocalTime().ToString("HH:mm:ss")</span>
+                <span class="quem">
+                    <strong>@(r.Fichas?.NomePersonagem ?? "?")</strong>
+                    @if (Perfis.EhGm)
+                    {
+                        <small class="nota">@r.Fichas?.Perfis?.Nome</small>
+                    }
+                </span>
+                <span class="o-que">
+                    @r.Rotulo
+                    <small class="nota">@r.Expressao · [@r.DadosTexto]</small>
+                </span>
+                <span class="total-rolagem">@r.Total</span>
+            </div>
+        }
+    </div>
+</section>
+
+@code {
+    private List<Rolagem> rolagens = [];
+    private long ultimoVisto = long.MaxValue;
+    private DateTime? atualizadoEm;
+    private string? erro;
+    private CancellationTokenSource? cts;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Auth.Logado) return;
+        await Perfis.GarantirAsync();
+        await CarregarAsync();
+        ultimoVisto = rolagens.FirstOrDefault()?.Id ?? 0;
+
+        cts = new CancellationTokenSource();
+        _ = AtualizarSempreAsync(cts.Token);
+    }
+
+    private async Task AtualizarSempreAsync(CancellationToken token)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(3));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(token))
+            {
+                await CarregarAsync();
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // saiu da página
+        }
+    }
+
+    private async Task CarregarAsync()
+    {
+        try
+        {
+            rolagens = await Db.ListarAsync<Rolagem>(
+                "rolagens?select=*,fichas(nome_personagem,perfis(nome))&order=id.desc&limit=60");
+            atualizadoEm = DateTime.Now;
+            erro = null;
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+    }
+
+    public void Dispose()
+    {
+        cts?.Cancel();
+        cts?.Dispose();
+    }
+}

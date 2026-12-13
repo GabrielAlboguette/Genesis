@@ -1,0 +1,70 @@
+@* Cartão de uma habilidade na ficha: descrição, P.D., CD e botões de rolar *@
+
+<div class="skill @(Esgotada ? "esgotada" : "")">
+    <div class="skill-topo">
+        <h4>
+            @Skill.Nome
+            @if (Skill.Nivel is int n && Skill.Tipo != "magia")
+            {
+                <small class="selo-nivel">nv @n</small>
+            }
+            @if (Skill.Tipo == "magia")
+            {
+                <small class="selo-nivel">@(Skill.Nivel == 0 ? "truque" : $"{Skill.Nivel}º nível")@(Skill.Atributo is null ? "" : $" · {Skill.Atributo}")</small>
+            }
+        </h4>
+        @if (AoRemover.HasDelegate)
+        {
+            <button type="button" class="link perigo" @onclick="AoRemover">remover</button>
+        }
+    </div>
+
+    @if (!string.IsNullOrEmpty(Skill.Tags))
+    {
+        <p class="skill-tags">@Skill.Tags</p>
+    }
+
+    <p class="skill-desc">@Skill.Descricao</p>
+
+    <div class="skill-acoes">
+        @if (Skill.Pd is int pd)
+        {
+            <span class="pd">
+                P.D.
+                <button type="button" class="pd-btn" @onclick="() => MudarPd(Usados - 1)" disabled="@(Usados <= 0)">−</button>
+                <strong>@(pd - Usados)</strong>/@pd
+                <button type="button" class="pd-btn" @onclick="() => MudarPd(Usados + 1)" disabled="@(Usados >= pd)">usar</button>
+            </span>
+        }
+        @if (Skill.Cd is string cd)
+        {
+            <span class="cd">CD @(Proficiencia + TotalAtributo(cd)) <small>(Prof + @cd)</small></span>
+        }
+        @if (Skill.Tipo == "magia" && Skill.Atributo is string atr && atr.Length == 3)
+        {
+            <span class="cd">CD Mágica @(Proficiencia + TotalAtributo(atr))</span>
+            <button type="button" class="dado-btn" disabled="@Rolando"
+                    @onclick="() => AoRolar.InvokeAsync(new SkillDado { Qtd = 1, Lados = 20, Atributo = atr })">🎲 Acerto (1d20 + @atr)</button>
+        }
+        @foreach (var dado in Skill.Dados)
+        {
+            var d = dado;
+            <button type="button" class="dado-btn" disabled="@Rolando" @onclick="() => AoRolar.InvokeAsync(d)">🎲 @d.Texto</button>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Skill Skill { get; set; } = default!;
+    [Parameter] public int Proficiencia { get; set; }
+    [Parameter] public Func<string, int> TotalAtributo { get; set; } = _ => 0;
+    [Parameter] public int Usados { get; set; }
+    [Parameter] public bool Rolando { get; set; }
+    [Parameter] public EventCallback<int> AoMudarPd { get; set; }
+    [Parameter] public EventCallback<SkillDado> AoRolar { get; set; }
+    [Parameter] public EventCallback AoRemover { get; set; }
+
+    private bool Esgotada => Skill.Pd is int pd && Usados >= pd;
+
+    private Task MudarPd(int valor) => AoMudarPd.InvokeAsync(valor);
+}
