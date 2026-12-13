@@ -72,6 +72,8 @@ def limpar(md):
     md = re.sub(r'^\s*:\s*$', '', md, flags=re.M)                               # espaçadores
     md = re.sub(r'(!\[[^\]]*\]\([^)]*\))\{[^}]*\}', r'\1', md)                   # atributos de imagem
     md = re.sub(r'^(\s*)\{\{\s*$', r'\1', md, flags=re.M)
+    # estilos inline do Homebrewery: {{font-family:X,color:Y texto}} -> texto
+    md = re.sub(r'\{\{[\w-]+:[^\s}]*\s+(.*?)\}\}', r'\1', md, flags=re.S)
     md = re.sub(r'<div[^>]*class=[\'"]?(pageNumber|footnote)[^>]*>.*?</div>', '', md, flags=re.S)
     md = re.sub(r'^\s*&nbsp;\s*$', '', md, flags=re.M)
     # No Homebrewery uma lista pode vir colada no parágrafo; no Python-Markdown precisa de linha em branco antes
