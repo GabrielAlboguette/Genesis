@@ -238,7 +238,8 @@ for k in range(6067, 6240):
     if 'Lista de Truques' in t: nivel_magia = 0
     mm = re.search(r'Magias de (\d)º Nível', t)
     if mm: nivel_magia = int(mm.group(1))
-    if t.startswith('| **') and nivel_magia is not None and not t.startswith('| **#') and not t.startswith('| **Nome'):
+    linha_tabela = t.startswith('| **') or (nivel_magia == 0 and re.match(r'^\|\s*\d+\s*\|', t))
+    if linha_tabela and nivel_magia is not None and not t.startswith('| **#') and not t.startswith('| **Nome'):
         cols = [limpar(c) for c in t.strip('|').split('|')]
         if nivel_magia == 0:
             _, nome, atr, efeito, dano, evol = (cols + [''] * 6)[:6]
