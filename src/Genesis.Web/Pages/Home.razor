@@ -1,0 +1,34 @@
+﻿@page "/"
+@inject AuthService Auth
+
+<PageTitle>Gênesis: Ascension</PageTitle>
+
+<section class="heroi">
+    <h1>Gênesis: Ascension</h1>
+    <p class="sub">O livro do sistema, as fichas dos personagens e as rolagens da mesa, num só lugar.</p>
+
+    @if (Auth.Logado)
+    {
+        <p>Bem-vindo de volta, <strong>@Auth.Usuario!.Nome</strong>.</p>
+        <a class="botao" href="conta">Ir para minha conta</a>
+    }
+    else
+    {
+        <a class="botao" href="entrar">Entrar</a>
+    }
+</section>
+
+<section class="cartoes">
+    <div class="cartao">
+        <h2>Livro do sistema</h2>
+        <p>Regras, raças, classes, magias e lore. <em>Em breve.</em></p>
+    </div>
+    <div class="cartao">
+        <h2>Fichas</h2>
+        <p>Cada jogador vê só a própria ficha; o GM vê todas. <em>Em breve.</em></p>
+    </div>
+    <div class="cartao">
+        <h2>Rolagens</h2>
+        <p>Os dados são sorteados no servidor e o GM acompanha tudo. <em>Em breve.</em></p>
+    </div>
+</section>

@@ -1,0 +1,40 @@
+﻿@inherits LayoutComponentBase
+@implements IDisposable
+@inject AuthService Auth
+@inject NavigationManager Nav
+
+<header class="topo">
+    <a class="marca" href="">GÊNESIS <span>Ascension</span></a>
+    <nav>
+        <NavLink href="" Match="NavLinkMatch.All">Início</NavLink>
+        @if (Auth.Logado)
+        {
+            <NavLink href="conta">Minha conta</NavLink>
+            <button class="link" @onclick="SairAsync">Sair</button>
+        }
+        else
+        {
+            <NavLink href="entrar">Entrar</NavLink>
+        }
+    </nav>
+</header>
+
+<main class="conteudo">
+    @Body
+</main>
+
+<footer class="rodape">Gênesis: Ascension — sistema de RPG de mesa</footer>
+
+@code {
+    protected override void OnInitialized() => Auth.Mudou += AoMudar;
+
+    private void AoMudar() => InvokeAsync(StateHasChanged);
+
+    private async Task SairAsync()
+    {
+        await Auth.SairAsync();
+        Nav.NavigateTo("");
+    }
+
+    public void Dispose() => Auth.Mudou -= AoMudar;
+}

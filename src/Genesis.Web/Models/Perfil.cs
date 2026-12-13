@@ -1,0 +1,12 @@
+namespace Genesis.Web.Models;
+
+/// <summary>Linha da tabela "perfis".</summary>
+public sealed class Perfil
+{
+    public string UserId { get; set; } = "";
+    public string Nome { get; set; } = "";
+    public string Papel { get; set; } = "jogador";
+    public DateTimeOffset CriadoEm { get; set; }
+
+    public bool EhGm => Papel == "gm";
+}

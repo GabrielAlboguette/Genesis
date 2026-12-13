@@ -1,0 +1,89 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace Genesis.Web.Services;
+
+/// <summary>
+/// Acesso ao banco pela Neon Data API (REST compatível com PostgREST).
+/// Toda requisição leva o JWT do usuário; quem decide o que ele vê são as regras (RLS) do banco.
+/// </summary>
+public sealed class DataApi
+{
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
+    };
+
+    private readonly HttpClient _http;
+    private readonly AuthService _auth;
+    private readonly string _baseUrl;
+
+    public DataApi(HttpClient http, AuthService auth, string baseUrl)
+    {
+        _http = http;
+        _auth = auth;
+        _baseUrl = baseUrl.TrimEnd('/');
+    }
+
+    /// <summary>GET em uma tabela. Ex.: ListarAsync&lt;Perfil&gt;("perfis?select=*")</summary>
+    public async Task<List<T>> ListarAsync<T>(string caminhoEConsulta)
+    {
+        using var req = await NovaRequisicaoAsync(HttpMethod.Get, caminhoEConsulta);
+        using var resp = await _http.SendAsync(req);
+        await GarantirSucessoAsync(resp);
+        return await resp.Content.ReadFromJsonAsync<List<T>>(Json) ?? [];
+    }
+
+    /// <summary>INSERT devolvendo a linha criada.</summary>
+    public async Task<T?> InserirAsync<T>(string tabela, object linha)
+    {
+        using var req = await NovaRequisicaoAsync(HttpMethod.Post, tabela);
+        req.Headers.TryAddWithoutValidation("Prefer", "return=representation");
+        req.Content = JsonContent.Create(linha, options: Json);
+        using var resp = await _http.SendAsync(req);
+        await GarantirSucessoAsync(resp);
+        var linhas = await resp.Content.ReadFromJsonAsync<List<T>>(Json);
+        return linhas is { Count: > 0 } ? linhas[0] : default;
+    }
+
+    /// <summary>Chama uma função do banco. Ex.: RpcAsync&lt;Rolagem&gt;("rolar", new { p_ficha_id = ... })</summary>
+    public async Task<T?> RpcAsync<T>(string funcao, object argumentos)
+    {
+        using var req = await NovaRequisicaoAsync(HttpMethod.Post, $"rpc/{funcao}");
+        req.Content = JsonContent.Create(argumentos);
+        using var resp = await _http.SendAsync(req);
+        await GarantirSucessoAsync(resp);
+        return await resp.Content.ReadFromJsonAsync<T>(Json);
+    }
+
+    private async Task<HttpRequestMessage> NovaRequisicaoAsync(HttpMethod metodo, string caminho)
+    {
+        var jwt = await _auth.ObterJwtAsync()
+                  ?? throw new DataApiException("Sua sessão expirou. Entre de novo.");
+        var req = new HttpRequestMessage(metodo, $"{_baseUrl}/{caminho.TrimStart('/')}");
+        req.Headers.TryAddWithoutValidation("Authorization", $"Bearer {jwt}");
+        return req;
+    }
+
+    private static async Task GarantirSucessoAsync(HttpResponseMessage resp)
+    {
+        if (resp.IsSuccessStatusCode) return;
+
+        var corpo = await resp.Content.ReadAsStringAsync();
+        string mensagem = corpo;
+        try
+        {
+            using var doc = JsonDocument.Parse(corpo);
+            if (doc.RootElement.TryGetProperty("message", out var m))
+                mensagem = m.GetString() ?? corpo;
+        }
+        catch
+        {
+            // corpo não é JSON
+        }
+
+        throw new DataApiException($"{(int)resp.StatusCode}: {mensagem}");
+    }
+}
+
+public sealed class DataApiException(string mensagem) : Exception(mensagem);

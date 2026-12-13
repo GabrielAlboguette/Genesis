@@ -1,0 +1,94 @@
+@page "/conta"
+@inject AuthService Auth
+@inject DataApi Db
+
+<PageTitle>Minha conta — Gênesis</PageTitle>
+
+<section class="painel">
+    <h1>Minha conta</h1>
+
+    @if (!Auth.Logado)
+    {
+        <p>Você não está logado. <a href="entrar">Entrar</a></p>
+    }
+    else
+    {
+        <dl class="dados">
+            <dt>Nome</dt>
+            <dd>@Auth.Usuario!.Nome</dd>
+            <dt>E-mail</dt>
+            <dd>@Auth.Usuario.Email</dd>
+            <dt>Papel</dt>
+            <dd>
+                @if (perfil is null)
+                {
+                    <span>@(carregando ? "carregando..." : "—")</span>
+                }
+                else
+                {
+                    <span class="selo @(perfil.EhGm ? "gm" : "jogador")">@(perfil.EhGm ? "Mestre (GM)" : "Jogador")</span>
+                }
+            </dd>
+        </dl>
+
+        <h2>Teste de permissões</h2>
+        <p class="nota">Esta seção serve para conferirmos as regras do banco.</p>
+        <ul class="testes">
+            <li>Perfis visíveis para você: <strong>@(perfisVisiveis?.ToString() ?? "...")</strong>
+                <span class="nota">(jogador vê 1, o próprio; GM vê todos)</span></li>
+            <li>Fichas visíveis para você: <strong>@(fichasVisiveis?.ToString() ?? "...")</strong></li>
+        </ul>
+
+        @if (erro is not null)
+        {
+            <p class="erro">@erro</p>
+        }
+
+        <p class="nota">ID de usuário: <code>@Auth.Usuario.Id</code></p>
+    }
+</section>
+
+@code {
+    private Perfil? perfil;
+    private int? perfisVisiveis;
+    private int? fichasVisiveis;
+    private bool carregando;
+    private string? erro;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Auth.Logado) return;
+
+        carregando = true;
+        try
+        {
+            var id = Uri.EscapeDataString(Auth.Usuario!.Id);
+            var meus = await Db.ListarAsync<Perfil>($"perfis?select=*&user_id=eq.{id}");
+            perfil = meus.FirstOrDefault();
+
+            // Primeiro acesso: cria o próprio perfil (o banco só permite papel "jogador")
+            perfil ??= await Db.InserirAsync<Perfil>("perfis", new
+            {
+                user_id = Auth.Usuario.Id,
+                nome = Auth.Usuario.Nome,
+                papel = "jogador"
+            });
+
+            perfisVisiveis = (await Db.ListarAsync<Perfil>("perfis?select=user_id")).Count;
+            fichasVisiveis = (await Db.ListarAsync<JsonElementLinha>("fichas?select=id")).Count;
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+        finally
+        {
+            carregando = false;
+        }
+    }
+
+    private sealed class JsonElementLinha
+    {
+        public Guid Id { get; set; }
+    }
+}

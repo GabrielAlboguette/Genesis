@@ -15,12 +15,19 @@ Site com as regras do sistema, as skills com rolagens e as fichas dos jogadores.
 ## Estrutura
 
 ```
-db/   scripts SQL do banco, em ordem (001, 002, ...)
+db/                        scripts SQL do banco, em ordem (001, 002, ...)
+src/Genesis.Web/           site (Blazor WebAssembly)
+  Services/AuthService.cs  login (Neon Auth)
+  Services/DataApi.cs      acesso ao banco (Neon Data API)
+  wwwroot/appsettings.json endereços do Neon
+.github/workflows/         deploy automático no GitHub Pages
 ```
+
+Site: https://gabrielalboguette.github.io/Genesis/
 
 ## Fases
 
-1. [ ] Contas e banco
+1. [x] Contas e banco
 2. [ ] Esqueleto do site (login + deploy)
 3. [ ] Ficha do jogador
 4. [ ] Skills e rolagens

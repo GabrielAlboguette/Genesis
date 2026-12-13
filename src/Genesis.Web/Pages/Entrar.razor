@@ -1,0 +1,75 @@
+@page "/entrar"
+@inject AuthService Auth
+@inject NavigationManager Nav
+
+<PageTitle>Entrar — Gênesis</PageTitle>
+
+<section class="painel estreito">
+    <div class="abas">
+        <button class="@(criandoConta ? "" : "ativa")" @onclick="() => TrocarModo(false)">Entrar</button>
+        <button class="@(criandoConta ? "ativa" : "")" @onclick="() => TrocarModo(true)">Criar conta</button>
+    </div>
+
+    <form @onsubmit="EnviarAsync">
+        @if (criandoConta)
+        {
+            <label>
+                Nome
+                <input @bind="nome" autocomplete="name" required />
+            </label>
+        }
+        <label>
+            E-mail
+            <input type="email" @bind="email" autocomplete="email" required />
+        </label>
+        <label>
+            Senha
+            <input type="password" @bind="senha" autocomplete="@(criandoConta ? "new-password" : "current-password")"
+                   minlength="8" required />
+        </label>
+
+        @if (erro is not null)
+        {
+            <p class="erro">@erro</p>
+        }
+
+        <button class="botao largo" type="submit" disabled="@enviando">
+            @(enviando ? "Aguarde..." : criandoConta ? "Criar conta" : "Entrar")
+        </button>
+    </form>
+</section>
+
+@code {
+    private bool criandoConta;
+    private bool enviando;
+    private string nome = "";
+    private string email = "";
+    private string senha = "";
+    private string? erro;
+
+    protected override void OnInitialized()
+    {
+        if (Auth.Logado)
+            Nav.NavigateTo("conta");
+    }
+
+    private void TrocarModo(bool criar)
+    {
+        criandoConta = criar;
+        erro = null;
+    }
+
+    private async Task EnviarAsync()
+    {
+        erro = null;
+        enviando = true;
+
+        erro = criandoConta
+            ? await Auth.CriarContaAsync(nome.Trim(), email.Trim(), senha)
+            : await Auth.EntrarAsync(email.Trim(), senha);
+
+        enviando = false;
+        if (erro is null)
+            Nav.NavigateTo("conta");
+    }
+}
