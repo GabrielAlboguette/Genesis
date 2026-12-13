@@ -1,0 +1,71 @@
+@page "/redefinir-senha"
+@inject AuthService Auth
+
+<PageTitle>Nova senha — Gênesis</PageTitle>
+
+<section class="painel estreito">
+    <h1>Criar nova senha</h1>
+
+    @if (concluido)
+    {
+        <p>Senha alterada! Agora é só entrar com a senha nova.</p>
+        <a class="botao largo centro" href="entrar">Entrar</a>
+    }
+    else if (string.IsNullOrEmpty(Token) || !string.IsNullOrEmpty(Error))
+    {
+        <p class="erro">Este link é inválido ou já expirou (ele vale por 1 hora).</p>
+        <p><a href="esqueci-senha">Pedir um novo link</a></p>
+    }
+    else
+    {
+        <form @onsubmit="SalvarAsync">
+            <label>
+                Nova senha
+                <input type="password" @bind="senha" autocomplete="new-password" minlength="8" required />
+            </label>
+            <label>
+                Repita a nova senha
+                <input type="password" @bind="confirmacao" autocomplete="new-password" minlength="8" required />
+            </label>
+
+            @if (erro is not null)
+            {
+                <p class="erro">@erro</p>
+            }
+
+            <button class="botao largo" type="submit" disabled="@salvando">
+                @(salvando ? "Salvando..." : "Salvar nova senha")
+            </button>
+        </form>
+    }
+</section>
+
+@code {
+    // O link do e-mail traz ?token=... (ou ?error=INVALID_TOKEN se expirou)
+    [SupplyParameterFromQuery(Name = "token")]
+    public string? Token { get; set; }
+
+    [SupplyParameterFromQuery(Name = "error")]
+    public string? Error { get; set; }
+
+    private string senha = "";
+    private string confirmacao = "";
+    private bool salvando;
+    private bool concluido;
+    private string? erro;
+
+    private async Task SalvarAsync()
+    {
+        erro = null;
+        if (senha != confirmacao)
+        {
+            erro = "As duas senhas não são iguais.";
+            return;
+        }
+
+        salvando = true;
+        erro = await Auth.RedefinirSenhaAsync(Token!, senha);
+        salvando = false;
+        concluido = erro is null;
+    }
+}

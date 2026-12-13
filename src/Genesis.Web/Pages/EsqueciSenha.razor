@@ -1,0 +1,58 @@
+@page "/esqueci-senha"
+@inject AuthService Auth
+@inject NavigationManager Nav
+
+<PageTitle>Esqueci minha senha — Gênesis</PageTitle>
+
+<section class="painel estreito">
+    <h1>Esqueci minha senha</h1>
+
+    @if (enviado)
+    {
+        <p>Se existir uma conta com <strong>@email</strong>, enviamos um link para redefinir a senha.</p>
+        <p class="nota">O link vale por 1 hora. Confira também a caixa de spam. O e-mail vem do remetente
+            <em>auth@mail.myneon.app</em>.</p>
+        <p><a href="entrar">Voltar para o login</a></p>
+    }
+    else
+    {
+        <p class="nota">Digite o e-mail da sua conta. Vamos enviar um link para você criar uma senha nova.</p>
+
+        <form @onsubmit="EnviarAsync">
+            <label>
+                E-mail
+                <input type="email" @bind="email" autocomplete="email" required />
+            </label>
+
+            @if (erro is not null)
+            {
+                <p class="erro">@erro</p>
+            }
+
+            <button class="botao largo" type="submit" disabled="@enviando">
+                @(enviando ? "Enviando..." : "Enviar link")
+            </button>
+        </form>
+
+        <p class="nota centro"><a href="entrar">Voltar para o login</a></p>
+    }
+</section>
+
+@code {
+    private string email = "";
+    private bool enviando;
+    private bool enviado;
+    private string? erro;
+
+    private async Task EnviarAsync()
+    {
+        erro = null;
+        enviando = true;
+
+        var retorno = Nav.ToAbsoluteUri("redefinir-senha").ToString();
+        erro = await Auth.PedirRedefinicaoSenhaAsync(email.Trim(), retorno);
+
+        enviando = false;
+        enviado = erro is null;
+    }
+}

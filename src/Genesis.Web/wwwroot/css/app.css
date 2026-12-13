@@ -155,3 +155,6 @@ code { color: var(--ouro-claro); font-size: .85em; word-break: break-all; }
         content: var(--blazor-load-percentage-text, "Carregando");
     }
 
+
+.centro { text-align: center; display: block; }
+.estreito-form { max-width: 360px; }

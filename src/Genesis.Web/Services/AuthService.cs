@@ -59,6 +59,38 @@ public sealed class AuthService
     public Task<string?> CriarContaAsync(string nome, string email, string senha) =>
         EnviarAsync("/sign-up/email", new { name = nome, email, password = senha });
 
+    /// <summary>
+    /// Envia o e-mail de redefinição. O link do e-mail leva o jogador para
+    /// <paramref name="enderecoRetorno"/>?token=... (precisa ser um domínio confiável no Neon Auth).
+    /// </summary>
+    public async Task<string?> PedirRedefinicaoSenhaAsync(string email, string enderecoRetorno)
+    {
+        var corpo = new { email, redirectTo = enderecoRetorno };
+        var (ok, status, erro) = await PostarAsync("/request-password-reset", corpo);
+        if (!ok && status == 404) // nome antigo do endpoint em versões anteriores do Better Auth
+            (ok, _, erro) = await PostarAsync("/forget-password", corpo);
+        return ok ? null : erro;
+    }
+
+    /// <summary>Define a nova senha usando o token que veio no link do e-mail.</summary>
+    public async Task<string?> RedefinirSenhaAsync(string token, string novaSenha)
+    {
+        var (ok, _, erro) = await PostarAsync("/reset-password", new { token, newPassword = novaSenha });
+        return ok ? null : erro;
+    }
+
+    /// <summary>Troca a senha de quem está logado e encerra as sessões em outros aparelhos.</summary>
+    public async Task<string?> TrocarSenhaAsync(string senhaAtual, string novaSenha)
+    {
+        var (ok, _, erro) = await PostarAsync("/change-password",
+            new { currentPassword = senhaAtual, newPassword = novaSenha, revokeOtherSessions = true });
+        if (!ok) return erro;
+
+        _jwt = null;
+        await AtualizarSessaoAsync();
+        return null;
+    }
+
     public async Task SairAsync()
     {
         try
@@ -167,6 +199,27 @@ public sealed class AuthService
         }
     }
 
+    private async Task<(bool Ok, int Status, string? Erro)> PostarAsync(string caminho, object corpo)
+    {
+        try
+        {
+            using var req = NovaRequisicao(HttpMethod.Post, caminho);
+            req.Content = JsonContent.Create(corpo);
+            using var resp = await _http.SendAsync(req);
+
+            if (resp.Headers.TryGetValues("set-auth-token", out var tokens))
+                await GuardarTokenAsync(tokens.FirstOrDefault());
+
+            return resp.IsSuccessStatusCode
+                ? (true, (int)resp.StatusCode, null)
+                : (false, (int)resp.StatusCode, TraduzirErro(await resp.Content.ReadAsStringAsync()));
+        }
+        catch (Exception ex)
+        {
+            return (false, 0, $"Não foi possível falar com o servidor de login: {ex.Message}");
+        }
+    }
+
     private HttpRequestMessage NovaRequisicao(HttpMethod metodo, string caminho)
     {
         var req = new HttpRequestMessage(metodo, _authUrl + caminho);
@@ -260,6 +313,9 @@ public sealed class AuthService
             "PASSWORD_TOO_SHORT" => "Senha muito curta (mínimo de 8 caracteres).",
             "PASSWORD_TOO_LONG" => "Senha muito longa.",
             "INVALID_EMAIL" => "E-mail inválido.",
+            "INVALID_TOKEN" => "Este link de redefinição é inválido ou já expirou (vale por 1 hora). Peça um novo.",
+            "INVALID_PASSWORD" => "A senha atual está incorreta.",
+            "CREDENTIAL_ACCOUNT_NOT_FOUND" => "Essa conta não usa senha.",
             _ => mensagem ?? "Não foi possível concluir. Tente de novo."
         };
     }

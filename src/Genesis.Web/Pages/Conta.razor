@@ -31,6 +31,36 @@
             </dd>
         </dl>
 
+        <h2>Trocar senha</h2>
+        @if (senhaTrocada)
+        {
+            <p>Senha alterada. Outros aparelhos conectados foram desconectados.</p>
+        }
+        else
+        {
+            <form class="estreito-form" @onsubmit="TrocarSenhaAsync">
+                <label>
+                    Senha atual
+                    <input type="password" @bind="senhaAtual" autocomplete="current-password" required />
+                </label>
+                <label>
+                    Nova senha
+                    <input type="password" @bind="novaSenha" autocomplete="new-password" minlength="8" required />
+                </label>
+                <label>
+                    Repita a nova senha
+                    <input type="password" @bind="confirmacao" autocomplete="new-password" minlength="8" required />
+                </label>
+                @if (erroSenha is not null)
+                {
+                    <p class="erro">@erroSenha</p>
+                }
+                <button class="botao" type="submit" disabled="@trocandoSenha">
+                    @(trocandoSenha ? "Salvando..." : "Trocar senha")
+                </button>
+            </form>
+        }
+
         <h2>Teste de permissões</h2>
         <p class="nota">Esta seção serve para conferirmos as regras do banco.</p>
         <ul class="testes">
@@ -85,6 +115,30 @@
         {
             carregando = false;
         }
+    }
+
+    private string senhaAtual = "";
+    private string novaSenha = "";
+    private string confirmacao = "";
+    private bool trocandoSenha;
+    private bool senhaTrocada;
+    private string? erroSenha;
+
+    private async Task TrocarSenhaAsync()
+    {
+        erroSenha = null;
+        if (novaSenha != confirmacao)
+        {
+            erroSenha = "As duas senhas novas não são iguais.";
+            return;
+        }
+
+        trocandoSenha = true;
+        erroSenha = await Auth.TrocarSenhaAsync(senhaAtual, novaSenha);
+        trocandoSenha = false;
+
+        senhaTrocada = erroSenha is null;
+        senhaAtual = novaSenha = confirmacao = "";
     }
 
     private sealed class JsonElementLinha

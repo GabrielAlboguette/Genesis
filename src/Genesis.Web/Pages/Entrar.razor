@@ -37,6 +37,11 @@
             @(enviando ? "Aguarde..." : criandoConta ? "Criar conta" : "Entrar")
         </button>
     </form>
+
+    @if (!criandoConta)
+    {
+        <p class="nota centro"><a href="esqueci-senha">Esqueci minha senha</a></p>
+    }
 </section>
 
 @code {
