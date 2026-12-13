@@ -48,10 +48,15 @@
         }
         @foreach (var dado in Skill.Dados)
         {
-            var d = dado;
+            var d = ComPoderCrescente(dado);
             <button type="button" class="dado-btn" disabled="@Rolando" @onclick="() => AoRolar.InvokeAsync(d)">🎲 @d.Texto</button>
         }
     </div>
+
+    @if (DadosExtras > 0 && Skill.Dados.Count > 0)
+    {
+        <p class="nota skill-poder">Poder Crescente: +@DadosExtras dado(s) no nível @NivelPersonagem</p>
+    }
 </div>
 
 @code {
@@ -64,7 +69,22 @@
     [Parameter] public EventCallback<SkillDado> AoRolar { get; set; }
     [Parameter] public EventCallback AoRemover { get; set; }
 
+    /// <summary>Nível do personagem (para o Poder Crescente dos truques)</summary>
+    [Parameter] public int NivelPersonagem { get; set; } = 1;
+
     private bool Esgotada => Skill.Pd is int pd && Usados >= pd;
+
+    /// <summary>
+    /// Livro, "Truques ao Longo da Jornada": truques de dano e a Barreira Pequena
+    /// ganham +1 dado nos níveis 5, 10, 15 e 20.
+    /// </summary>
+    private int DadosExtras =>
+        Skill.Tipo == "magia" && Skill.Nivel == 0
+            ? new[] { 5, 10, 15, 20 }.Count(n => NivelPersonagem >= n)
+            : 0;
+
+    private SkillDado ComPoderCrescente(SkillDado d) =>
+        DadosExtras == 0 ? d : new SkillDado { Qtd = d.Qtd + DadosExtras, Lados = d.Lados, Atributo = d.Atributo };
 
     private Task MudarPd(int valor) => AoMudarPd.InvokeAsync(valor);
 }

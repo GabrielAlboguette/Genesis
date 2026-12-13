@@ -323,3 +323,4 @@ select option:disabled { color: #6b6480; }
 .cartao-link { text-decoration: none; color: var(--texto); transition: border-color .15s, transform .15s; }
 .cartao-link:hover { border-color: var(--ouro); transform: translateY(-2px); }
 .cartao-link h2 { text-decoration: none; }
+.skill-poder { margin: 0; font-size: .78rem; }
