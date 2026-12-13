@@ -1,6 +1,7 @@
 @page "/conta"
 @inject AuthService Auth
 @inject DataApi Db
+@inject PerfilService Perfis
 
 <PageTitle>Minha conta — Gênesis</PageTitle>
 
@@ -92,17 +93,7 @@
         carregando = true;
         try
         {
-            var id = Uri.EscapeDataString(Auth.Usuario!.Id);
-            var meus = await Db.ListarAsync<Perfil>($"perfis?select=*&user_id=eq.{id}");
-            perfil = meus.FirstOrDefault();
-
-            // Primeiro acesso: cria o próprio perfil (o banco só permite papel "jogador")
-            perfil ??= await Db.InserirAsync<Perfil>("perfis", new
-            {
-                user_id = Auth.Usuario.Id,
-                nome = Auth.Usuario.Nome,
-                papel = "jogador"
-            });
+            perfil = await Perfis.GarantirAsync();
 
             perfisVisiveis = (await Db.ListarAsync<Perfil>("perfis?select=user_id")).Count;
             fichasVisiveis = (await Db.ListarAsync<JsonElementLinha>("fichas?select=id")).Count;

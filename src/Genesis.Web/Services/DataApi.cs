@@ -46,6 +46,24 @@ public sealed class DataApi
         return linhas is { Count: > 0 } ? linhas[0] : default;
     }
 
+    /// <summary>UPDATE. Ex.: AtualizarAsync("fichas?id=eq.123", new { nivel = 2 })</summary>
+    public async Task AtualizarAsync(string caminhoComFiltro, object campos)
+    {
+        using var req = await NovaRequisicaoAsync(HttpMethod.Patch, caminhoComFiltro);
+        req.Headers.TryAddWithoutValidation("Prefer", "return=minimal");
+        req.Content = JsonContent.Create(campos, options: Json);
+        using var resp = await _http.SendAsync(req);
+        await GarantirSucessoAsync(resp);
+    }
+
+    /// <summary>DELETE. Ex.: ApagarAsync("fichas?id=eq.123")</summary>
+    public async Task ApagarAsync(string caminhoComFiltro)
+    {
+        using var req = await NovaRequisicaoAsync(HttpMethod.Delete, caminhoComFiltro);
+        using var resp = await _http.SendAsync(req);
+        await GarantirSucessoAsync(resp);
+    }
+
     /// <summary>Chama uma função do banco. Ex.: RpcAsync&lt;Rolagem&gt;("rolar", new { p_ficha_id = ... })</summary>
     public async Task<T?> RpcAsync<T>(string funcao, object argumentos)
     {

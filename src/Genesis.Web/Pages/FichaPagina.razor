@@ -1,0 +1,476 @@
+@page "/ficha/{Id:guid}"
+@inject AuthService Auth
+@inject PerfilService Perfis
+@inject DataApi Db
+@inject CatalogoService Catalogo
+
+<PageTitle>@(ficha?.NomePersonagem ?? "Ficha") — Gênesis</PageTitle>
+
+@if (erro is not null && ficha is null)
+{
+    <section class="painel"><p class="erro">@erro</p><p><a href="fichas">Voltar para as fichas</a></p></section>
+}
+else if (ficha is null)
+{
+    <section class="painel"><p class="nota">Carregando ficha...</p></section>
+}
+else
+{
+    var c = Calc;
+    var corAtual = cores.FirstOrDefault(x => x.Nome == ficha.Cor);
+
+    <div class="ficha" @onchange="MarcarAlterado" @oninput="MarcarAlterado">
+
+        <div class="ficha-topo">
+            <div>
+                <p class="nota"><a href="fichas">← Fichas</a>
+                    @if (Perfis.EhGm && ficha.DonoId != Auth.Usuario?.Id)
+                    {
+                        <span> · Ficha de <strong>@(ficha.Perfis?.Nome ?? "jogador")</strong></span>
+                    }
+                </p>
+                <h1>@(string.IsNullOrWhiteSpace(ficha.NomePersonagem) ? "(sem nome)" : ficha.NomePersonagem)</h1>
+                <p class="sub-ficha">
+                    Nível @c.Nivel
+                    @if (!string.IsNullOrEmpty(ficha.Raca)) { <span> · @ficha.Raca</span> }
+                    @if (!string.IsNullOrEmpty(ficha.Classe)) { <span> · @ficha.Classe</span> }
+                    @if (!string.IsNullOrEmpty(ficha.Cor)) { <span> · @ficha.Cor</span> }
+                </p>
+            </div>
+        </div>
+
+        <div class="status-grade">
+            <div class="status hp"><span>HP</span><strong>@c.HpAtual<small> / @c.HpMaximo</small></strong></div>
+            <div class="status barreira"><span>Barreira</span><strong>@c.BarreiraAtual<small> / @c.BarreiraMaxima</small></strong></div>
+            <div class="status sanidade"><span>Sanidade</span><strong>@c.Sanidade</strong></div>
+            <div class="status"><span>Resistência</span><strong>@c.Resistencia</strong></div>
+            <div class="status"><span>Iniciativa</span><strong>@c.Iniciativa</strong></div>
+            <div class="status"><span>Proficiência</span><strong>+@c.Proficiencia</strong></div>
+            <div class="status"><span>Percepção passiva</span><strong>@c.PercepcaoPassiva</strong></div>
+            <div class="status"><span>Movimento</span><strong>@ficha.Dados.Movimento</strong></div>
+        </div>
+
+        <nav class="abas abas-ficha">
+            @foreach (var (chave, nome) in Abas)
+            {
+                <button type="button" class="@(aba == chave ? "ativa" : "")" @onclick="() => aba = chave">@nome</button>
+            }
+        </nav>
+
+        @switch (aba)
+        {
+            case "personagem":
+                <div class="duas-colunas">
+                    <section class="bloco">
+                        <h2>Identidade</h2>
+                        <div class="campos">
+                            <label class="largo">Nome <input @bind="ficha.NomePersonagem" /></label>
+                            <label>Alias <input @bind="ficha.Dados.Alias" /></label>
+                            <label>Nível <input type="number" min="1" max="30" @bind="ficha.Nivel" /></label>
+                            <label>
+                                Classe
+                                <select @bind="ficha.Classe">
+                                    <option value="">—</option>
+                                    @foreach (var cl in classes)
+                                    {
+                                        var bloqueada = !cl.Liberada && !Perfis.EhGm && cl.Nome != classeOriginal;
+                                        <option value="@cl.Nome" disabled="@bloqueada">@(cl.Nome + (cl.Liberada ? "" : " (bloqueada)"))</option>
+                                    }
+                                </select>
+                            </label>
+                            <label>
+                                Raça
+                                <select @bind="ficha.Raca">
+                                    <option value="">—</option>
+                                    @foreach (var r in racas)
+                                    {
+                                        var bloqueada = !r.Liberada && !Perfis.EhGm && r.Nome != racaOriginal;
+                                        <option value="@r.Nome" disabled="@bloqueada">@(r.Nome + (r.Liberada ? "" : " (bloqueada)"))</option>
+                                    }
+                                </select>
+                            </label>
+                            <label class="largo">
+                                Cor da Alma
+                                <select @bind="ficha.Cor">
+                                    <option value="">—</option>
+                                    @foreach (var co in cores)
+                                    {
+                                        <option value="@co.Nome">@co.Nome (HP +@co.BonusHp)</option>
+                                    }
+                                </select>
+                            </label>
+                            <label>Altura <input @bind="ficha.Dados.Altura" /></label>
+                            <label>Peso (kg) <input type="number" step="0.1" @bind="ficha.Dados.PesoPersonagem" /></label>
+                            <label>Idade <input @bind="ficha.Dados.Idade" /></label>
+                            <label>Nascimento <input @bind="ficha.Dados.Nascimento" placeholder="ex.: 7° Período" /></label>
+                            <label class="largo">Alinhamento <input @bind="ficha.Dados.Alinhamento" /></label>
+                            <label class="largo">Passiva única <textarea rows="3" @bind="ficha.Dados.PassivaUnica"></textarea></label>
+                        </div>
+
+                        @if (corAtual is not null)
+                        {
+                            <div class="cor-info">
+                                <h3>@corAtual.Nome</h3>
+                                <p><strong>Emoção:</strong> @corAtual.Emocao</p>
+                                <p><strong>Resistência a:</strong> @corAtual.ResistenciaA</p>
+                                <p><strong>Efeito de controle:</strong> @corAtual.EfeitoControle</p>
+                                <p><strong>Falha no teste:</strong> @corAtual.EfeitoFalha</p>
+                            </div>
+                        }
+                    </section>
+
+                    <section class="bloco">
+                        <h2>Atributos</h2>
+                        <p class="nota">
+                            Pontos restantes: <strong class="@(c.PontosRestantes < 0 ? "erro" : "")">@c.PontosRestantes</strong>
+                            · Pontos extras <input class="mini" type="number" @bind="ficha.Dados.PontosExtras" />
+                        </p>
+                        <table class="tabela">
+                            <thead><tr><th>Atributo</th><th>Base</th><th>Itens</th><th>Total</th></tr></thead>
+                            <tbody>
+                                @foreach (var a in Regras.Atributos)
+                                {
+                                    var sigla = a.Sigla;
+                                    <tr>
+                                        <td>@a.Nome</td>
+                                        <td><input class="mini" type="number" min="0" @bind="ficha.Dados.Atributos[sigla]" /></td>
+                                        <td class="nota">@Sinal(c.BonusItens(sigla))</td>
+                                        <td><strong>@c.Total(sigla)</strong></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+
+                        <h2>Recursos</h2>
+                        <table class="tabela">
+                            <thead><tr><th></th><th>Bônus</th><th>Dano / perda</th><th>Atual</th></tr></thead>
+                            <tbody>
+                                <tr>
+                                    <td>HP</td>
+                                    <td><input class="mini" type="number" @bind="ficha.Dados.HpBonus" /></td>
+                                    <td><input class="mini" type="number" @bind="ficha.Dados.HpDano" /></td>
+                                    <td><strong>@c.HpAtual</strong> / @c.HpMaximo</td>
+                                </tr>
+                                <tr>
+                                    <td>Barreira</td>
+                                    <td><input class="mini" type="number" @bind="ficha.Dados.BarreiraBonus" /></td>
+                                    <td><input class="mini" type="number" @bind="ficha.Dados.BarreiraDano" /></td>
+                                    <td><strong>@c.BarreiraAtual</strong> / @c.BarreiraMaxima</td>
+                                </tr>
+                                <tr>
+                                    <td>Sanidade</td>
+                                    <td><input class="mini" type="number" @bind="ficha.Dados.SanidadeBonus" /></td>
+                                    <td><input class="mini" type="number" @bind="ficha.Dados.SanidadePerda" /></td>
+                                    <td><strong>@c.Sanidade</strong></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p class="nota">HP máximo = (classe + Cor) ÷ 2 × nível + CON base × 2 + bônus + itens. Tudo arredonda para baixo.</p>
+
+                        <h2>Condições</h2>
+                        <div class="campos campos-4">
+                            <label>Exaustão <input type="number" @bind="ficha.Dados.Exaustao" /></label>
+                            <label>Fome <input type="number" @bind="ficha.Dados.Fome" /></label>
+                            <label>Sede <input type="number" @bind="ficha.Dados.Sede" /></label>
+                            <label>Movimento <input type="number" @bind="ficha.Dados.Movimento" /></label>
+                            <label>Afinidade <input type="number" @bind="ficha.Dados.Afinidade" /></label>
+                        </div>
+                    </section>
+                </div>
+
+                <section class="bloco">
+                    <h2>Perícias</h2>
+                    <div class="pericias">
+                        @foreach (var grupo in Regras.Pericias.GroupBy(p => p.Atributo))
+                        {
+                            <div class="pericia-grupo">
+                                <h3>@Regras.NomeAtributo(grupo.Key) <small>(@c.Total(grupo.Key))</small></h3>
+                                @foreach (var p in grupo)
+                                {
+                                    var pericia = p;
+                                    <label class="pericia">
+                                        <input type="checkbox" checked="@c.Proficiente(pericia.Nome)"
+                                               @onchange="e => AlternarPericia(pericia.Nome, e.Value is true)" />
+                                        <span>@pericia.Nome</span>
+                                        <strong>@Sinal(c.Pericia(pericia))</strong>
+                                    </label>
+                                }
+                            </div>
+                        }
+                    </div>
+                    <p class="nota">Marque as perícias em que o personagem é proficiente (+@c.Proficiencia).</p>
+                </section>
+                break;
+
+            case "equipamentos":
+                <section class="bloco">
+                    <h2>Defesas e bônus dos equipamentos</h2>
+                    <div class="status-grade">
+                        <div class="status"><span>Def. Cortante</span><strong>@c.BonusItens("DEF_CORTANTE")</strong></div>
+                        <div class="status"><span>Def. Penetrante</span><strong>@c.BonusItens("DEF_PENETRANTE")</strong></div>
+                        <div class="status"><span>Def. Mágica</span><strong>@c.BonusItens("DEF_MAGICA")</strong></div>
+                        <div class="status"><span>HP dos itens</span><strong>@Sinal(c.BonusItens("HP"))</strong></div>
+                        <div class="status"><span>Barreira dos itens</span><strong>@c.BonusItens("BARREIRA")</strong></div>
+                    </div>
+                </section>
+                <div class="slots">
+                    @foreach (var slot in Regras.Slots)
+                    {
+                        var eq = ficha.Dados.Equipamentos[slot.Chave];
+                        <section class="bloco slot">
+                            <h3>@slot.Nome</h3>
+                            <label>Nome <input @bind="eq.Nome" /></label>
+                            <label>Descrição e passivas <textarea rows="2" @bind="eq.Descricao"></textarea></label>
+                            <div class="bonus-grade">
+                                @foreach (var chave in Regras.TodasChavesBonus)
+                                {
+                                    var k = chave;
+                                    <label>@RotuloBonus(k) <input class="mini" type="number" @bind="eq.Bonus[k]" /></label>
+                                }
+                            </div>
+                        </section>
+                    }
+                </div>
+                break;
+
+            case "inventario":
+                <section class="bloco">
+                    <div class="cabecalho-linha">
+                        <h2>Inventário</h2>
+                        <p class="nota">Itens: @c.PesoItens.ToString("0.##") kg · Peso total (com o personagem): <strong>@c.PesoTotal.ToString("0.##") kg</strong></p>
+                    </div>
+                    <table class="tabela inventario">
+                        <thead><tr><th>Item</th><th>Qtd.</th><th>Peso un.</th><th>Peso</th><th>Descrição</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var item in ficha.Dados.Inventario)
+                            {
+                                var it = item;
+                                <tr>
+                                    <td><input @bind="it.Nome" /></td>
+                                    <td><input class="mini" type="number" step="1" @bind="it.Quantidade" /></td>
+                                    <td><input class="mini" type="number" step="0.1" @bind="it.PesoUnitario" /></td>
+                                    <td class="nota">@((it.Quantidade * it.PesoUnitario).ToString("0.##"))</td>
+                                    <td><input @bind="it.Descricao" /></td>
+                                    <td><button type="button" class="link perigo" @onclick="() => Remover(ficha.Dados.Inventario, it)">remover</button></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    <div class="acoes-linha">
+                        <button type="button" class="botao secundario" @onclick="AdicionarItem">+ Item</button>
+                        <select @bind="comidaEscolhida">
+                            <option value="0">Adicionar comida/bebida...</option>
+                            @foreach (var co in comidas)
+                            {
+                                <option value="@co.Id">@co.Nome (fome @co.Fome, sede @co.Sede)</option>
+                            }
+                        </select>
+                        <button type="button" class="botao secundario" @onclick="AdicionarComida" disabled="@(comidaEscolhida == 0)">Adicionar</button>
+                    </div>
+                </section>
+                break;
+
+            case "contatos":
+                <section class="bloco">
+                    <div class="cabecalho-linha">
+                        <h2>Contatos</h2>
+                        <button type="button" class="botao secundario" @onclick="AdicionarContato">+ Contato</button>
+                    </div>
+                    @if (ficha.Dados.Contatos.Count == 0)
+                    {
+                        <p class="nota">Nenhum contato ainda.</p>
+                    }
+                    <div class="slots">
+                        @foreach (var contato in ficha.Dados.Contatos)
+                        {
+                            var ct = contato;
+                            <section class="bloco slot">
+                                <label>Nome <input @bind="ct.Nome" /></label>
+                                <label>Altura <input @bind="ct.Altura" /></label>
+                                <label>Facção <input @bind="ct.Faccao" /></label>
+                                <label>Observações <textarea rows="3" @bind="ct.Observacoes"></textarea></label>
+                                <label>Quests <textarea rows="3" @bind="ct.Quests"></textarea></label>
+                                <button type="button" class="link perigo" @onclick="() => Remover(ficha.Dados.Contatos, ct)">remover contato</button>
+                            </section>
+                        }
+                    </div>
+                </section>
+                break;
+
+            case "anotacoes":
+                <section class="bloco">
+                    <h2>Anotações</h2>
+                    <textarea class="anotacoes" rows="18" @bind="ficha.Dados.Anotacoes"></textarea>
+                </section>
+                break;
+        }
+
+        <div class="barra-salvar">
+            @if (erro is not null)
+            {
+                <span class="erro">@erro</span>
+            }
+            else if (alterado)
+            {
+                <span class="nota">Alterações não salvas</span>
+            }
+            else if (salvoEm is not null)
+            {
+                <span class="nota">Salvo às @salvoEm.Value.ToString("HH:mm")</span>
+            }
+            <button type="button" class="botao" @onclick="SalvarAsync" disabled="@salvando">@(salvando ? "Salvando..." : "Salvar ficha")</button>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private static readonly (string, string)[] Abas =
+    [
+        ("personagem", "Personagem"),
+        ("equipamentos", "Equipamentos"),
+        ("inventario", "Inventário"),
+        ("contatos", "Contatos"),
+        ("anotacoes", "Anotações"),
+    ];
+
+    private Ficha? ficha;
+    private List<Classe> classes = [];
+    private List<Raca> racas = [];
+    private List<Cor> cores = [];
+    private List<Comida> comidas = [];
+    private string? classeOriginal;
+    private string? racaOriginal;
+    private string aba = "personagem";
+    private long comidaEscolhida;
+    private bool alterado;
+    private bool salvando;
+    private DateTime? salvoEm;
+    private string? erro;
+
+    private FichaCalculo Calc => new(
+        ficha!,
+        classes.FirstOrDefault(x => x.Nome == ficha!.Classe)?.BonusHp ?? 0,
+        cores.FirstOrDefault(x => x.Nome == ficha!.Cor)?.BonusHp ?? 0);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!Auth.Logado)
+        {
+            erro = "Você não está logado.";
+            return;
+        }
+
+        try
+        {
+            await Perfis.GarantirAsync();
+            classes = await Catalogo.ClassesAsync();
+            racas = await Catalogo.RacasAsync();
+            cores = await Catalogo.CoresAsync();
+
+            var lista = await Db.ListarAsync<Ficha>($"fichas?select=*,perfis(nome)&id=eq.{Id}");
+            ficha = lista.FirstOrDefault();
+            if (ficha is null)
+            {
+                erro = "Ficha não encontrada (ou você não tem acesso a ela).";
+                return;
+            }
+
+            ficha.Dados ??= new FichaDados();
+            ficha.Dados.Normalizar();
+            classeOriginal = ficha.Classe;
+            racaOriginal = ficha.Raca;
+            erro = null;
+
+            comidas = await Catalogo.ComidasAsync();
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+    }
+
+    private void MarcarAlterado() => alterado = true;
+
+    private void AlternarPericia(string nome, bool marcada)
+    {
+        ficha!.Dados.Pericias.Remove(nome);
+        if (marcada) ficha.Dados.Pericias.Add(nome);
+        alterado = true;
+    }
+
+    private void AdicionarItem()
+    {
+        ficha!.Dados.Inventario.Add(new ItemInventario());
+        alterado = true;
+    }
+
+    private void AdicionarComida()
+    {
+        var co = comidas.FirstOrDefault(x => x.Id == comidaEscolhida);
+        if (co is null) return;
+        ficha!.Dados.Inventario.Add(new ItemInventario
+        {
+            Nome = co.Nome,
+            Quantidade = 1,
+            PesoUnitario = co.Peso,
+            Descricao = $"Fome {co.Fome} · Sede {co.Sede}"
+        });
+        comidaEscolhida = 0;
+        alterado = true;
+    }
+
+    private void AdicionarContato()
+    {
+        ficha!.Dados.Contatos.Add(new Contato());
+        alterado = true;
+    }
+
+    private void Remover<T>(List<T> lista, T item)
+    {
+        lista.Remove(item);
+        alterado = true;
+    }
+
+    private async Task SalvarAsync()
+    {
+        if (ficha is null) return;
+        salvando = true;
+        erro = null;
+        try
+        {
+            if (ficha.Nivel < 1) ficha.Nivel = 1;
+            await Db.AtualizarAsync($"fichas?id=eq.{ficha.Id}", new
+            {
+                nome_personagem = ficha.NomePersonagem.Trim(),
+                raca = Vazio(ficha.Raca),
+                classe = Vazio(ficha.Classe),
+                cor = Vazio(ficha.Cor),
+                nivel = ficha.Nivel,
+                dados = ficha.Dados
+            });
+            classeOriginal = ficha.Classe;
+            racaOriginal = ficha.Raca;
+            alterado = false;
+            salvoEm = DateTime.Now;
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+        finally
+        {
+            salvando = false;
+        }
+    }
+
+    private static string? Vazio(string? s) => string.IsNullOrWhiteSpace(s) ? null : s;
+
+    private static string Sinal(int v) => v >= 0 ? $"+{v}" : v.ToString();
+
+    private static string RotuloBonus(string chave) =>
+        Regras.Atributos.FirstOrDefault(a => a.Sigla == chave)?.Sigla
+        ?? Regras.BonusExtras.FirstOrDefault(b => b.Chave == chave).Nome
+        ?? chave;
+}

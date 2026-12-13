@@ -29,7 +29,7 @@ Site: https://gabrielalboguette.github.io/Genesis/
 
 1. [x] Contas e banco
 2. [x] Esqueleto do site (login, esqueci a senha, deploy)
-3. [ ] Ficha do jogador
+3. [x] Ficha do jogador (planilha 2.4) e painel do GM
 4. [ ] Skills e rolagens
 5. [ ] Painel do GM
 6. [ ] Livro do sistema (regras e lore do Homebrewery)

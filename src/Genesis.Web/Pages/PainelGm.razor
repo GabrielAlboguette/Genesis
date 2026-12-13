@@ -1,0 +1,174 @@
+@page "/gm"
+@inject AuthService Auth
+@inject PerfilService Perfis
+@inject DataApi Db
+@inject CatalogoService Catalogo
+
+<PageTitle>Painel do GM — Gênesis</PageTitle>
+
+@if (!carregou)
+{
+    <section class="painel"><p class="nota">Carregando...</p></section>
+}
+else if (!Perfis.EhGm)
+{
+    <section class="painel"><p>Esta página é só para o Mestre.</p></section>
+}
+else
+{
+    <section class="painel">
+        <h1>Painel do GM</h1>
+        @if (erro is not null)
+        {
+            <p class="erro">@erro</p>
+        }
+
+        <h2>Jogadores e fichas</h2>
+        <table class="tabela">
+            <thead><tr><th>Jogador</th><th>Papel</th><th>Fichas</th></tr></thead>
+            <tbody>
+                @foreach (var p in perfis)
+                {
+                    var dele = fichas.Where(f => f.DonoId == p.UserId).ToList();
+                    <tr>
+                        <td>@p.Nome</td>
+                        <td><span class="selo @(p.EhGm ? "gm" : "jogador")">@(p.EhGm ? "GM" : "Jogador")</span></td>
+                        <td>
+                            @if (dele.Count == 0)
+                            {
+                                <span class="nota">nenhuma</span>
+                            }
+                            @foreach (var f in dele)
+                            {
+                                var ficha = f;
+                                <div class="linha-ficha">
+                                    <a href="@($"ficha/{ficha.Id}")">@ficha.NomePersonagem</a>
+                                    <span class="nota">nv @ficha.Nivel @ficha.Classe</span>
+                                    @if (apagando == ficha.Id)
+                                    {
+                                        <button class="link perigo" @onclick="() => ApagarAsync(ficha.Id)">confirmar exclusão</button>
+                                        <button class="link" @onclick="() => apagando = null">cancelar</button>
+                                    }
+                                    else
+                                    {
+                                        <button class="link perigo" @onclick="() => apagando = ficha.Id">apagar</button>
+                                    }
+                                </div>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </section>
+
+    <div class="duas-colunas">
+        <section class="painel">
+            <h2>Classes liberadas</h2>
+            <p class="nota">Classes bloqueadas não aparecem para os jogadores escolherem. Quem já tem a classe continua com ela.</p>
+            @foreach (var cl in classes)
+            {
+                var classe = cl;
+                <label class="interruptor">
+                    <input type="checkbox" checked="@classe.Liberada"
+                           @onchange="e => AlternarClasseAsync(classe, e.Value is true)" />
+                    <span>@classe.Nome</span>
+                    <small class="nota">HP +@classe.BonusHp</small>
+                </label>
+            }
+        </section>
+
+        <section class="painel">
+            <h2>Raças liberadas</h2>
+            <p class="nota">Mesma regra das classes.</p>
+            @foreach (var r in racas)
+            {
+                var raca = r;
+                <label class="interruptor">
+                    <input type="checkbox" checked="@raca.Liberada"
+                           @onchange="e => AlternarRacaAsync(raca, e.Value is true)" />
+                    <span>@raca.Nome</span>
+                </label>
+            }
+        </section>
+    </div>
+}
+
+@code {
+    private bool carregou;
+    private List<Perfil> perfis = [];
+    private List<Ficha> fichas = [];
+    private List<Classe> classes = [];
+    private List<Raca> racas = [];
+    private Guid? apagando;
+    private string? erro;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            if (Auth.Logado)
+            {
+                await Perfis.GarantirAsync();
+                if (Perfis.EhGm)
+                    await CarregarAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+        carregou = true;
+    }
+
+    private async Task CarregarAsync()
+    {
+        perfis = await Db.ListarAsync<Perfil>("perfis?select=*&order=nome");
+        fichas = await Db.ListarAsync<Ficha>("fichas?select=id,dono_id,nome_personagem,classe,nivel&order=nome_personagem");
+        classes = await Catalogo.ClassesAsync();
+        racas = await Catalogo.RacasAsync();
+    }
+
+    private async Task AlternarClasseAsync(Classe classe, bool liberada)
+    {
+        erro = null;
+        try
+        {
+            await Catalogo.DefinirClasseLiberadaAsync(classe.Nome, liberada);
+            classes = await Catalogo.ClassesAsync();
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+    }
+
+    private async Task AlternarRacaAsync(Raca raca, bool liberada)
+    {
+        erro = null;
+        try
+        {
+            await Catalogo.DefinirRacaLiberadaAsync(raca.Nome, liberada);
+            racas = await Catalogo.RacasAsync();
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+    }
+
+    private async Task ApagarAsync(Guid id)
+    {
+        erro = null;
+        try
+        {
+            await Db.ApagarAsync($"fichas?id=eq.{id}");
+            fichas.RemoveAll(f => f.Id == id);
+            apagando = null;
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+    }
+}

@@ -1,0 +1,109 @@
+namespace Genesis.Web.Models;
+
+/// <summary>Linha da tabela "fichas".</summary>
+public sealed class Ficha
+{
+    public Guid Id { get; set; }
+    public string DonoId { get; set; } = "";
+    public string NomePersonagem { get; set; } = "";
+    public string? Raca { get; set; }
+    public string? Classe { get; set; }
+    public string? Cor { get; set; }
+    public int Nivel { get; set; } = 1;
+    public FichaDados Dados { get; set; } = new();
+    public DateTimeOffset AtualizadoEm { get; set; }
+
+    /// <summary>Vem de "fichas?select=*,perfis(nome)" (nome do jogador).</summary>
+    public PerfilNome? Perfis { get; set; }
+}
+
+public sealed class PerfilNome
+{
+    public string Nome { get; set; } = "";
+}
+
+/// <summary>Tudo o que fica em fichas.dados (JSON).</summary>
+public sealed class FichaDados
+{
+    // Identidade
+    public string Alias { get; set; } = "";
+    public string Altura { get; set; } = "";
+    public decimal PesoPersonagem { get; set; }
+    public string Idade { get; set; } = "";
+    public string Nascimento { get; set; } = "";
+    public string Alinhamento { get; set; } = "";
+    public string PassivaUnica { get; set; } = "";
+
+    // Atributos BASE (os totais somam os equipamentos). Cada um começa em 1.
+    public Dictionary<string, int> Atributos { get; set; } = Regras.Atributos.ToDictionary(a => a.Sigla, _ => 1);
+    public int PontosExtras { get; set; }
+
+    // Perícias em que o personagem é proficiente
+    public List<string> Pericias { get; set; } = [];
+
+    // Recursos (bônus / perdas, como na planilha)
+    public int HpBonus { get; set; }
+    public int HpDano { get; set; }
+    public int SanidadeBonus { get; set; }
+    public int SanidadePerda { get; set; }
+    public int BarreiraBonus { get; set; }
+    public int BarreiraDano { get; set; }
+
+    // Condições
+    public int Exaustao { get; set; } = 6;
+    public int Fome { get; set; } = 2;
+    public int Sede { get; set; } = 4;
+    public int Movimento { get; set; } = 10;
+    public int Afinidade { get; set; }
+
+    public Dictionary<string, Equipamento> Equipamentos { get; set; } = new();
+    public List<ItemInventario> Inventario { get; set; } = [];
+    public List<Contato> Contatos { get; set; } = [];
+    public string Anotacoes { get; set; } = "";
+
+    /// <summary>Garante que todos os atributos, slots e campos de bônus existem (para os formulários).</summary>
+    public void Normalizar()
+    {
+        Atributos ??= new();
+        foreach (var a in Regras.Atributos)
+            Atributos.TryAdd(a.Sigla, 1);
+
+        Pericias ??= [];
+        Inventario ??= [];
+        Contatos ??= [];
+        Equipamentos ??= new();
+
+        foreach (var slot in Regras.Slots)
+        {
+            if (!Equipamentos.TryGetValue(slot.Chave, out var eq) || eq is null)
+                Equipamentos[slot.Chave] = eq = new Equipamento();
+            eq.Bonus ??= new();
+            foreach (var chave in Regras.TodasChavesBonus)
+                eq.Bonus.TryAdd(chave, 0);
+        }
+    }
+}
+
+public sealed class Equipamento
+{
+    public string Nome { get; set; } = "";
+    public string Descricao { get; set; } = "";
+    public Dictionary<string, int> Bonus { get; set; } = new();
+}
+
+public sealed class ItemInventario
+{
+    public string Nome { get; set; } = "";
+    public decimal Quantidade { get; set; } = 1;
+    public decimal PesoUnitario { get; set; }
+    public string Descricao { get; set; } = "";
+}
+
+public sealed class Contato
+{
+    public string Nome { get; set; } = "";
+    public string Altura { get; set; } = "";
+    public string Faccao { get; set; } = "";
+    public string Observacoes { get; set; } = "";
+    public string Quests { get; set; } = "";
+}

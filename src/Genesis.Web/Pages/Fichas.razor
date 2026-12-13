@@ -1,0 +1,105 @@
+@page "/fichas"
+@inject AuthService Auth
+@inject PerfilService Perfis
+@inject DataApi Db
+@inject NavigationManager Nav
+
+<PageTitle>Fichas — Gênesis</PageTitle>
+
+<section class="painel">
+    <div class="cabecalho-linha">
+        <h1>@(Perfis.EhGm ? "Todas as fichas" : "Minhas fichas")</h1>
+        @if (Auth.Logado)
+        {
+            <button class="botao" @onclick="CriarAsync" disabled="@criando">
+                @(criando ? "Criando..." : "+ Nova ficha")
+            </button>
+        }
+    </div>
+
+    @if (!Auth.Logado)
+    {
+        <p>Você não está logado. <a href="entrar">Entrar</a></p>
+    }
+    else if (erro is not null)
+    {
+        <p class="erro">@erro</p>
+    }
+    else if (fichas is null)
+    {
+        <p class="nota">Carregando...</p>
+    }
+    else if (fichas.Count == 0)
+    {
+        <p>Nenhuma ficha ainda. Clique em <strong>+ Nova ficha</strong> para criar seu personagem.</p>
+    }
+    else
+    {
+        <div class="lista-fichas">
+            @foreach (var f in fichas)
+            {
+                <a class="cartao ficha-cartao" href="@($"ficha/{f.Id}")">
+                    <h2>@(string.IsNullOrWhiteSpace(f.NomePersonagem) ? "(sem nome)" : f.NomePersonagem)</h2>
+                    <p>
+                        Nível @f.Nivel
+                        @if (!string.IsNullOrEmpty(f.Raca)) { <span> · @f.Raca</span> }
+                        @if (!string.IsNullOrEmpty(f.Classe)) { <span> · @f.Classe</span> }
+                    </p>
+                    @if (!string.IsNullOrEmpty(f.Cor)) { <p class="nota">@f.Cor</p> }
+                    @if (Perfis.EhGm && f.DonoId != Auth.Usuario?.Id)
+                    {
+                        <p class="nota">Jogador: <strong>@(f.Perfis?.Nome ?? "?")</strong></p>
+                    }
+                </a>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private List<Ficha>? fichas;
+    private string? erro;
+    private bool criando;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Auth.Logado) return;
+        try
+        {
+            await Perfis.GarantirAsync();
+            fichas = await Db.ListarAsync<Ficha>(
+                "fichas?select=id,dono_id,nome_personagem,raca,classe,cor,nivel,atualizado_em,perfis(nome)&order=atualizado_em.desc");
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+    }
+
+    private async Task CriarAsync()
+    {
+        criando = true;
+        erro = null;
+        try
+        {
+            await Perfis.GarantirAsync();
+            var nova = await Db.InserirAsync<Ficha>("fichas", new
+            {
+                dono_id = Auth.Usuario!.Id,
+                nome_personagem = "Novo personagem",
+                nivel = 1,
+                dados = new FichaDados()
+            });
+            if (nova is not null)
+                Nav.NavigateTo($"ficha/{nova.Id}");
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+        finally
+        {
+            criando = false;
+        }
+    }
+}

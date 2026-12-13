@@ -19,6 +19,8 @@ builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(builder.H
 // Login e banco (um único cliente para a vida do app no navegador)
 builder.Services.AddSingleton(sp => new AuthService(new HttpClient(), sp.GetRequiredService<IJSRuntime>(), authUrl));
 builder.Services.AddSingleton(sp => new DataApi(new HttpClient(), sp.GetRequiredService<AuthService>(), dataApiUrl));
+builder.Services.AddSingleton<PerfilService>();
+builder.Services.AddSingleton<CatalogoService>();
 
 var host = builder.Build();
 await host.Services.GetRequiredService<AuthService>().InicializarAsync();
