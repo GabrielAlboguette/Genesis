@@ -1,0 +1,229 @@
+@page "/campanha"
+@inject AuthService Auth
+@inject PerfilService Perfis
+@inject DataApi Db
+
+<PageTitle>Campanha — Gênesis</PageTitle>
+
+<section class="painel">
+    <div class="cabecalho-linha">
+        <h1>Campanha</h1>
+        @if (Perfis.EhGm)
+        {
+            <button class="botao" @onclick="NovaAsync">+ Nova @NomeTipo(aba).ToLower()</button>
+        }
+    </div>
+
+    <nav class="abas abas-ficha">
+        @foreach (var (chave, nome) in Abas)
+        {
+            if (chave == "nota" && !Perfis.EhGm) continue;
+            <button type="button" class="@(aba == chave ? "ativa" : "")" @onclick="@(() => { aba = chave; editando = null; })">@nome</button>
+        }
+    </nav>
+
+    @if (!Auth.Logado)
+    {
+        <p>Você não está logado. <a href="entrar">Entrar</a></p>
+    }
+    else if (erro is not null)
+    {
+        <p class="erro">@erro</p>
+    }
+
+    @if (Perfis.EhGm)
+    {
+        <p class="nota">
+            @(aba == "nota"
+                ? "Notas privadas: nunca aparecem para os jogadores."
+                : "🔒 oculto = só você vê · 👁 revelado = os jogadores leem. Revele a lore aos poucos, conforme a história avança.")
+        </p>
+    }
+
+    @{ var lista = entradas.Where(e => e.Tipo == aba).ToList(); }
+    @if (lista.Count == 0 && carregou)
+    {
+        <p class="nota">@(Perfis.EhGm ? "Nada aqui ainda." : "O Mestre ainda não revelou nada aqui.")</p>
+    }
+
+    @foreach (var entrada in lista)
+    {
+        var e = entrada;
+        <article class="bloco entrada @(e.Visivel ? "" : "oculta") @(e.Status ?? "")">
+            @if (editando == e.Id)
+            {
+                <div class="ficha">
+                    <label>Título <input @bind="e.Titulo" /></label>
+                    @if (e.Tipo == "sessao")
+                    {
+                        <label>Data da sessão <input type="date" @bind="e.DataSessao" /></label>
+                    }
+                    @if (e.Tipo == "quest")
+                    {
+                        <label>
+                            Situação
+                            <select @bind="e.Status">
+                                <option value="ativa">Ativa</option>
+                                <option value="concluida">Concluída</option>
+                                <option value="falhou">Falhou</option>
+                            </select>
+                        </label>
+                    }
+                    <label>Texto <textarea rows="12" @bind="e.Conteudo"></textarea></label>
+                    @if (e.Tipo != "nota")
+                    {
+                        <label class="inline"><input type="checkbox" @bind="e.Visivel" /> Revelado aos jogadores</label>
+                    }
+                    <div class="acoes-linha">
+                        <button class="botao" @onclick="() => SalvarAsync(e)">Salvar</button>
+                        <button class="link" @onclick="@(() => editando = null)">fechar</button>
+                        @if (apagando == e.Id)
+                        {
+                            <button class="link perigo" @onclick="() => ApagarAsync(e)">confirmar exclusão</button>
+                        }
+                        else
+                        {
+                            <button class="link perigo" @onclick="@(() => apagando = e.Id)">apagar</button>
+                        }
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="cabecalho-linha">
+                    <h2>
+                        @(string.IsNullOrWhiteSpace(e.Titulo) ? "(sem título)" : e.Titulo)
+                        @if (e.Tipo == "quest") { <small class="selo-quest @e.Status">@NomeStatus(e.Status)</small> }
+                    </h2>
+                    @if (Perfis.EhGm)
+                    {
+                        <div class="acoes-linha">
+                            @if (e.Tipo != "nota")
+                            {
+                                <button class="link" title="Revelar ou ocultar" @onclick="() => AlternarVisivelAsync(e)">@(e.Visivel ? "👁 revelado" : "🔒 oculto")</button>
+                            }
+                            <button class="link" @onclick="@(() => editando = e.Id)">editar</button>
+                        </div>
+                    }
+                </div>
+                @if (e.DataSessao is { } data) { <p class="nota">Sessão de @data.ToString("dd/MM/yyyy")</p> }
+                <p class="skill-desc">@e.Conteudo</p>
+            }
+        </article>
+    }
+</section>
+
+@code {
+    private static readonly (string, string)[] Abas =
+    [
+        ("sessao", "Diário de sessões"),
+        ("quest", "Quests"),
+        ("lore", "Lore revelada"),
+        ("nota", "Notas do Mestre"),
+    ];
+
+    private List<EntradaCampanha> entradas = [];
+    private string aba = "sessao";
+    private Guid? editando;
+    private Guid? apagando;
+    private bool carregou;
+    private string? erro;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Auth.Logado) return;
+        try
+        {
+            await Perfis.GarantirAsync();
+            entradas = await Db.ListarAsync<EntradaCampanha>("campanha?select=*&order=data_sessao.desc.nullslast,criado_em.desc");
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+        carregou = true;
+    }
+
+    private static string NomeTipo(string tipo) => tipo switch
+    {
+        "sessao" => "Sessão", "quest" => "Quest", "lore" => "Lore", _ => "Nota"
+    };
+
+    private static string NomeStatus(string? s) => s switch
+    {
+        "concluida" => "concluída", "falhou" => "falhou", _ => "ativa"
+    };
+
+    private async Task NovaAsync()
+    {
+        erro = null;
+        try
+        {
+            var nova = await Db.InserirAsync<EntradaCampanha>("campanha", new
+            {
+                tipo = aba,
+                titulo = aba == "sessao" ? $"Sessão {entradas.Count(x => x.Tipo == "sessao") + 1}" : "",
+                visivel = false,
+                status = aba == "quest" ? "ativa" : null,
+                data_sessao = aba == "sessao" ? DateTime.Today.ToString("yyyy-MM-dd") : null
+            });
+            if (nova is null) return;
+            entradas.Insert(0, nova);
+            editando = nova.Id;
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+    }
+
+    private async Task SalvarAsync(EntradaCampanha e)
+    {
+        erro = null;
+        try
+        {
+            await Db.AtualizarAsync($"campanha?id=eq.{e.Id}", new
+            {
+                titulo = e.Titulo,
+                conteudo = e.Conteudo,
+                visivel = e.Tipo != "nota" && e.Visivel,
+                status = e.Status,
+                data_sessao = e.DataSessao?.ToString("yyyy-MM-dd")
+            });
+            editando = null;
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+    }
+
+    private async Task AlternarVisivelAsync(EntradaCampanha e)
+    {
+        e.Visivel = !e.Visivel;
+        try
+        {
+            await Db.AtualizarAsync($"campanha?id=eq.{e.Id}", new { visivel = e.Visivel });
+        }
+        catch (Exception ex)
+        {
+            e.Visivel = !e.Visivel;
+            erro = ex.Message;
+        }
+    }
+
+    private async Task ApagarAsync(EntradaCampanha e)
+    {
+        erro = null;
+        try
+        {
+            await Db.ApagarAsync($"campanha?id=eq.{e.Id}");
+            entradas.Remove(e);
+            apagando = null;
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+    }
+}

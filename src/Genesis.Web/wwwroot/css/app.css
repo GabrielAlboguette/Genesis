@@ -445,3 +445,11 @@ select option:disabled { color: #6b6480; }
     .folha { border: 0; padding: 0; max-width: none; }
     @page { margin: 1.4cm; }
 }
+
+/* ===== Campanha ===== */
+.entrada.oculta { border-style: dashed; opacity: .8; }
+.entrada h2 { margin: 0; }
+.selo-quest { font-family: Inter, sans-serif; font-size: .72rem; border-radius: 99px; padding: .05rem .5rem; margin-left: .4rem; vertical-align: middle; background: #ffb34733; color: #ffd28a; }
+.selo-quest.concluida { background: #5fd38d33; color: #5fd38d; }
+.selo-quest.falhou { background: #ff7a7a33; color: #ff9a9a; }
+.entrada.concluida h2, .entrada.falhou h2 { opacity: .75; }
