@@ -51,12 +51,21 @@ public sealed class Rolagem
     /// <summary>O d20 que valeu (só em rolagens de 1d20)</summary>
     public int? D20Natural { get; set; }
     public FichaDaRolagem? Fichas { get; set; }
+    public Guid? NpcId { get; set; }
+    public NpcNome? Npcs { get; set; }
+
+    public string QuemRolou => Fichas?.NomePersonagem ?? Npcs?.Nome ?? "?";
 
     public string DadosTexto => string.Join(", ", Dados);
     public bool Critico => D20Natural == 20;
     public bool FalhaCritica => D20Natural == 1;
     /// <summary>Jogador rolou em segredo: o servidor não devolve o resultado</summary>
     public bool Oculta => Secreta && Dados.Count == 0;
+}
+
+public sealed class NpcNome
+{
+    public string Nome { get; set; } = "";
 }
 
 public sealed class FichaDaRolagem

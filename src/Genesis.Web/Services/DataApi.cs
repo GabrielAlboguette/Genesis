@@ -56,6 +56,17 @@ public sealed class DataApi
         await GarantirSucessoAsync(resp);
     }
 
+    /// <summary>UPDATE devolvendo as linhas alteradas.</summary>
+    public async Task<List<T>> AtualizarRetornandoAsync<T>(string caminhoComFiltro, object campos)
+    {
+        using var req = await NovaRequisicaoAsync(HttpMethod.Patch, caminhoComFiltro);
+        req.Headers.TryAddWithoutValidation("Prefer", "return=representation");
+        req.Content = JsonContent.Create(campos, options: Json);
+        using var resp = await _http.SendAsync(req);
+        await GarantirSucessoAsync(resp);
+        return await resp.Content.ReadFromJsonAsync<List<T>>(Json) ?? [];
+    }
+
     /// <summary>DELETE. Ex.: ApagarAsync("fichas?id=eq.123")</summary>
     public async Task ApagarAsync(string caminhoComFiltro)
     {

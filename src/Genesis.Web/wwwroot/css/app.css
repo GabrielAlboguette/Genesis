@@ -350,3 +350,43 @@ select option:disabled { color: #6b6480; }
 .selo-critico { background: #5fd38d33; color: #5fd38d; }
 .selo-falha { background: #ff7a7a33; color: #ff9a9a; }
 .selo-secreta { background: #b55cf033; color: var(--gm); }
+
+/* ===== Combate e NPCs ===== */
+.selo-rodada { background: #c9a24d22; color: var(--ouro-claro); border: 1px solid #c9a24d66; border-radius: 99px; padding: .15rem .7rem; font-size: .85rem; }
+.selo-vez { background: #5fd38d33; color: #5fd38d; border-radius: 99px; padding: 0 .45rem; font-size: .72rem; margin-left: .3rem; font-family: Inter, sans-serif; }
+.titulo-input { background: transparent; border: 0; border-bottom: 1px dashed var(--borda); color: var(--ouro-claro); font: inherit; width: 100%; }
+.combate-lista { display: flex; flex-direction: column; gap: .5rem; margin-top: 1rem; }
+.combatente { border: 1px solid var(--borda); border-radius: 10px; padding: .55rem .8rem; background: #0000002a; }
+.combatente.vez { border-color: #5fd38d; box-shadow: 0 0 0 1px #5fd38d55 inset; }
+.combatente.npc { border-left: 4px solid #b8452f; }
+.combatente.ficha { border-left: 4px solid var(--jogador); }
+.combatente.oculto { opacity: .6; border-style: dashed; }
+.combatente-topo, .combatente-baixo { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.combatente-baixo { margin-top: .4rem; font-size: .85rem; }
+.combatente .nome { min-width: 9rem; }
+.combatente input, .combatente select { background: #100e18; color: var(--texto); border: 1px solid var(--borda); border-radius: 6px; padding: .2rem .4rem; font: inherit; font-size: .85rem; }
+.ini-input { width: 3.6rem !important; text-align: center; }
+.hp-barra { width: 110px; height: 8px; background: #ffffff14; border-radius: 99px; overflow: hidden; display: inline-block; }
+.hp-barra span { display: block; height: 100%; background: linear-gradient(90deg, #ff6b6b, #ffb347); }
+.hp-texto { font-size: .82rem; color: var(--texto-2); }
+.botao-mini { border: 1px solid var(--borda); background: transparent; color: var(--texto); border-radius: 6px; padding: .15rem .55rem; cursor: pointer; font: inherit; font-size: .82rem; }
+.botao-mini.dano { border-color: #ff7a7a88; color: #ff9a9a; }
+.botao-mini.cura { border-color: #5fd38d88; color: #5fd38d; }
+.cond { display: inline-flex; align-items: center; gap: .2rem; background: #b55cf022; color: #d7a6ff; border-radius: 99px; padding: .05rem .5rem; font-size: .78rem; }
+.cond .x { background: none; border: 0; color: inherit; cursor: pointer; padding: 0 .1rem; }
+.espaco { flex: 1; }
+.ordem-combate { list-style: none; padding: 0; display: flex; flex-direction: column; gap: .4rem; }
+.ordem-combate li { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; padding: .5rem .8rem; border: 1px solid var(--borda); border-radius: 10px; }
+.ordem-combate li.vez { border-color: #5fd38d; background: #5fd38d12; }
+.ordem-combate .ini { font-family: Cinzel, serif; color: var(--ouro-claro); width: 2rem; text-align: center; }
+.ordem-combate .nome { flex: 1; }
+.estado { font-size: .78rem; border-radius: 99px; padding: .05rem .5rem; background: #ffffff10; }
+.estado.ferido { color: #ffb347; }
+.estado.caído { color: #ff7a7a; }
+.npcs { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 1rem; margin-top: 1rem; }
+.npc.chefe { border-color: #b8452f; }
+.npc-status { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .88rem; color: var(--texto-2); margin: .2rem 0 .5rem; }
+.npc-status strong { color: var(--texto); }
+.npc-ataque { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin: .35rem 0; }
+.npc-editor { margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--borda); padding-bottom: 0; }
+.busca-npc { background: #100e18; color: var(--texto); border: 1px solid var(--borda); border-radius: 7px; padding: .4rem .6rem; font: inherit; }

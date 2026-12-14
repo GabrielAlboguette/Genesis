@@ -1,0 +1,284 @@
+@page "/npcs"
+@inject AuthService Auth
+@inject PerfilService Perfis
+@inject DataApi Db
+
+<PageTitle>NPCs e monstros — Gênesis</PageTitle>
+
+@if (!carregou)
+{
+    <section class="painel"><p class="nota">Carregando...</p></section>
+}
+else if (!Perfis.EhGm)
+{
+    <section class="painel"><p>Esta página é só para o Mestre.</p></section>
+}
+else
+{
+    <section class="painel">
+        <div class="cabecalho-linha">
+            <h1>NPCs e monstros</h1>
+            <div class="acoes-linha">
+                <input class="busca-npc" placeholder="Buscar..." @bind="busca" @bind:event="oninput" />
+                <button class="botao" @onclick="NovoAsync">+ Novo</button>
+            </div>
+        </div>
+        <p class="nota">Só você vê esta página. As rolagens dos NPCs aparecem só no seu log.</p>
+        @if (erro is not null) { <p class="erro">@erro</p> }
+        @if (ultima is not null)
+        {
+            <div class="resultado-rolagem @(ultima.Critico ? "critico" : "") @(ultima.FalhaCritica ? "falha" : "")">
+                <span>🎲 <strong>@ultima.Rotulo</strong></span>
+                <span class="nota">@ultima.Expressao · [@ultima.DadosTexto]</span>
+                <span class="total-rolagem">@ultima.Total</span>
+            </div>
+        }
+    </section>
+
+    <div class="npcs">
+        @foreach (var n in Filtrados)
+        {
+            var npc = n;
+            var aberto = editando == npc.Id;
+            <section class="bloco npc @npc.Tipo">
+                <div class="cabecalho-linha">
+                    <h2>@npc.Nome <small class="selo-nivel">@npc.Tipo · nv @npc.Nivel</small></h2>
+                    <div class="acoes-linha">
+                        <button class="link" @onclick="@(() => editando = aberto ? (Guid?)null : npc.Id)">@(aberto ? "fechar" : "editar")</button>
+                    </div>
+                </div>
+
+                <div class="npc-status">
+                    <span>HP <strong>@npc.Dados.Hp</strong></span>
+                    <span>Barreira <strong>@npc.Dados.Barreira</strong></span>
+                    <span>Resistência <strong>@npc.Dados.Resistencia</strong></span>
+                    <span>Iniciativa <strong>@Sinal(npc.Dados.Iniciativa)</strong></span>
+                </div>
+
+                <div class="skill-acoes">
+                    <button class="dado-btn" disabled="@rolando" @onclick="@(() => RolarAsync(npc, "Iniciativa", 1, 20, npc.Dados.Iniciativa))">🎲 Iniciativa</button>
+                    @foreach (var a in Regras.Atributos)
+                    {
+                        var at = a;
+                        <button class="dado-btn" disabled="@rolando"
+                                @onclick="@(() => RolarAsync(npc, at.Nome, 1, 20, npc.Dados.Atributos.GetValueOrDefault(at.Sigla)))">
+                            @at.Sigla @Sinal(npc.Dados.Atributos.GetValueOrDefault(at.Sigla))
+                        </button>
+                    }
+                </div>
+
+                @foreach (var ataque in npc.Dados.Ataques)
+                {
+                    var atq = ataque;
+                    <div class="npc-ataque">
+                        <strong>@atq.Nome</strong>
+                        <button class="dado-btn" disabled="@rolando" @onclick="@(() => RolarAsync(npc, atq.Nome + " — acerto", 1, 20, atq.Acerto))">🎲 Acerto @Sinal(atq.Acerto)</button>
+                        @if (ExpressaoDado.TentarLer(atq.Dano, out var dano))
+                        {
+                            <button class="dado-btn" disabled="@rolando" @onclick="@(() => RolarAsync(npc, atq.Nome + " — dano", dano.Qtd, dano.Lados, dano.Bonus))">🎲 Dano @atq.Dano</button>
+                        }
+                        else if (!string.IsNullOrWhiteSpace(atq.Dano))
+                        {
+                            <span class="nota">dano: @atq.Dano</span>
+                        }
+                    </div>
+                }
+
+                @if (!aberto && !string.IsNullOrWhiteSpace(npc.Dados.Habilidades))
+                {
+                    <p class="skill-desc">@npc.Dados.Habilidades</p>
+                }
+
+                @if (aberto)
+                {
+                    <div class="ficha npc-editor">
+                        <div class="campos campos-4">
+                            <label class="largo">Nome <input @bind="npc.Nome" /></label>
+                            <label>
+                                Tipo
+                                <select @bind="npc.Tipo">
+                                    <option value="npc">NPC</option>
+                                    <option value="monstro">Monstro</option>
+                                    <option value="chefe">Chefe</option>
+                                </select>
+                            </label>
+                            <label>Nível <input type="number" min="1" @bind="npc.Nivel" /></label>
+                            <label>HP <input type="number" @bind="npc.Dados.Hp" /></label>
+                            <label>Barreira <input type="number" @bind="npc.Dados.Barreira" /></label>
+                            <label>Resistência <input type="number" @bind="npc.Dados.Resistencia" /></label>
+                            <label>Iniciativa (bônus) <input type="number" @bind="npc.Dados.Iniciativa" /></label>
+                            @foreach (var a in Regras.Atributos)
+                            {
+                                var sigla = a.Sigla;
+                                <label>@a.Nome <input type="number" @bind="npc.Dados.Atributos[sigla]" /></label>
+                            }
+                        </div>
+
+                        <h3>Ataques</h3>
+                        @foreach (var ataque in npc.Dados.Ataques)
+                        {
+                            var atq = ataque;
+                            <div class="classe-linha">
+                                <input placeholder="Nome do ataque" @bind="atq.Nome" />
+                                <input class="mini" type="number" title="Bônus de acerto" @bind="atq.Acerto" />
+                                <input placeholder="Dano, ex.: 2d6+3" @bind="atq.Dano" />
+                                <button class="link perigo" @onclick="() => npc.Dados.Ataques.Remove(atq)">remover</button>
+                            </div>
+                        }
+                        <button class="link" @onclick="() => npc.Dados.Ataques.Add(new AtaqueNpc())">+ ataque</button>
+
+                        <label>Habilidades e traços <textarea rows="5" @bind="npc.Dados.Habilidades"></textarea></label>
+                        <label>Anotações <textarea rows="3" @bind="npc.Dados.Anotacoes"></textarea></label>
+
+                        <div class="acoes-linha">
+                            <button class="botao" @onclick="() => SalvarAsync(npc)">Salvar</button>
+                            <button class="botao secundario" @onclick="() => DuplicarAsync(npc)">Duplicar</button>
+                            @if (apagando == npc.Id)
+                            {
+                                <button class="link perigo" @onclick="() => ApagarAsync(npc)">confirmar exclusão</button>
+                                <button class="link" @onclick="@(() => apagando = null)">cancelar</button>
+                            }
+                            else
+                            {
+                                <button class="link perigo" @onclick="() => apagando = npc.Id">apagar</button>
+                            }
+                        </div>
+                    </div>
+                }
+            </section>
+        }
+    </div>
+}
+
+@code {
+    private bool carregou;
+    private List<Npc> npcs = [];
+    private Guid? editando;
+    private Guid? apagando;
+    private string busca = "";
+    private bool rolando;
+    private Rolagem? ultima;
+    private string? erro;
+
+    private IEnumerable<Npc> Filtrados => string.IsNullOrWhiteSpace(busca)
+        ? npcs
+        : npcs.Where(n => n.Nome.Contains(busca.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            if (Auth.Logado)
+            {
+                await Perfis.GarantirAsync();
+                if (Perfis.EhGm) await CarregarAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+        carregou = true;
+    }
+
+    private async Task CarregarAsync()
+    {
+        npcs = await Db.ListarAsync<Npc>("npcs?select=*&order=nome");
+        foreach (var n in npcs)
+        {
+            n.Dados ??= new NpcDados();
+            n.Dados.Normalizar();
+        }
+    }
+
+    private async Task NovoAsync()
+    {
+        erro = null;
+        try
+        {
+            var novo = await Db.InserirAsync<Npc>("npcs", new { nome = "Novo NPC", tipo = "npc", nivel = 1, dados = new NpcDados() });
+            if (novo is null) return;
+            novo.Dados.Normalizar();
+            npcs.Insert(0, novo);
+            editando = novo.Id;
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+    }
+
+    private async Task SalvarAsync(Npc npc)
+    {
+        erro = null;
+        try
+        {
+            await Db.AtualizarAsync($"npcs?id=eq.{npc.Id}", new { nome = npc.Nome, tipo = npc.Tipo, nivel = npc.Nivel, dados = npc.Dados });
+            editando = null;
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+    }
+
+    private async Task DuplicarAsync(Npc npc)
+    {
+        erro = null;
+        try
+        {
+            var copia = await Db.InserirAsync<Npc>("npcs", new { nome = npc.Nome + " (cópia)", tipo = npc.Tipo, nivel = npc.Nivel, dados = npc.Dados });
+            if (copia is null) return;
+            copia.Dados.Normalizar();
+            npcs.Insert(npcs.IndexOf(npc) + 1, copia);
+            editando = copia.Id;
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+    }
+
+    private async Task ApagarAsync(Npc npc)
+    {
+        erro = null;
+        try
+        {
+            await Db.ApagarAsync($"npcs?id=eq.{npc.Id}");
+            npcs.Remove(npc);
+            apagando = null;
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+    }
+
+    private async Task RolarAsync(Npc npc, string rotulo, int qtd, int lados, int bonus)
+    {
+        rolando = true;
+        erro = null;
+        try
+        {
+            ultima = await Db.RpcAsync<Rolagem>("rolar_npc", new
+            {
+                p_npc_id = npc.Id,
+                p_rotulo = $"{npc.Nome}: {rotulo}",
+                p_qtd = qtd,
+                p_lados = lados,
+                p_bonus = Math.Clamp(bonus, -100, 100),
+                p_modo = "normal"
+            });
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+        finally
+        {
+            rolando = false;
+        }
+    }
+
+    private static string Sinal(int v) => v >= 0 ? $"+{v}" : v.ToString();
+}

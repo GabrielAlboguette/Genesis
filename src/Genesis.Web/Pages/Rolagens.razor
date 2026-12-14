@@ -32,10 +32,10 @@
             <div class="linha-rolagem @(r.Id > ultimoVisto ? "nova" : "") @(r.Critico ? "critico" : "") @(r.FalhaCritica ? "falha" : "")">
                 <span class="hora">@r.CriadoEm.ToLocalTime().ToString("HH:mm:ss")</span>
                 <span class="quem">
-                    <strong>@(r.Fichas?.NomePersonagem ?? "?")</strong>
+                    <strong>@r.QuemRolou</strong>
                     @if (Perfis.EhGm)
                     {
-                        <small class="nota">@r.Fichas?.Perfis?.Nome</small>
+                        <small class="nota">@(r.NpcId is null ? r.Fichas?.Perfis?.Nome : "NPC")</small>
                     }
                 </span>
                 <span class="o-que">
@@ -91,7 +91,7 @@
         try
         {
             rolagens = await Db.ListarAsync<Rolagem>(
-                "rolagens?select=*,fichas(nome_personagem,perfis(nome))&order=id.desc&limit=60");
+                "rolagens?select=*,fichas(nome_personagem,perfis(nome)),npcs(nome)&order=id.desc&limit=60");
             atualizadoEm = DateTime.Now;
             erro = null;
         }

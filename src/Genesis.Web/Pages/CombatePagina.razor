@@ -1,0 +1,578 @@
+@page "/combate"
+@implements IDisposable
+@inject AuthService Auth
+@inject PerfilService Perfis
+@inject DataApi Db
+@inject CatalogoService Catalogo
+
+<PageTitle>Combate — Gênesis</PageTitle>
+
+@if (!carregou)
+{
+    <section class="painel"><p class="nota">Carregando...</p></section>
+}
+else if (!Auth.Logado)
+{
+    <section class="painel"><p>Você não está logado. <a href="entrar">Entrar</a></p></section>
+}
+else if (!Perfis.EhGm)
+{
+    @* ===================== VISÃO DO JOGADOR ===================== *@
+    <section class="painel">
+        @if (visaoJogador is null)
+        {
+            <h1>Combate</h1>
+            <p class="nota">Nenhum combate em andamento.</p>
+        }
+        else
+        {
+            <div class="cabecalho-linha">
+                <h1>@visaoJogador.Nome</h1>
+                <span class="selo-rodada">Rodada @visaoJogador.Rodada</span>
+            </div>
+            <ol class="ordem-combate">
+                @for (var i = 0; i < visaoJogador.Participantes.Count; i++)
+                {
+                    var p = visaoJogador.Participantes[i];
+                    <li class="@(i == visaoJogador.Turno ? "vez" : "") @p.Tipo">
+                        <span class="ini">@(p.Iniciativa?.ToString() ?? "—")</span>
+                        <span class="nome">@p.Nome @if (i == visaoJogador.Turno) { <small class="selo-vez">vez</small> }</span>
+                        @if (p.Estado is not null) { <span class="estado @(p.Estado.Replace(' ', '-'))">@p.Estado</span> }
+                        <span class="conds">@foreach (var c in p.Condicoes) { <span class="cond">@c</span> }</span>
+                    </li>
+                }
+            </ol>
+            <p class="nota">Atualiza sozinho. O Mestre controla a ordem e os turnos.</p>
+        }
+    </section>
+}
+else
+{
+    @* ===================== PAINEL DO MESTRE ===================== *@
+    <section class="painel">
+        @if (combate is null)
+        {
+            <h1>Combate</h1>
+            <p class="nota">Nenhum combate em andamento.</p>
+            <div class="acoes-linha">
+                <input placeholder="Nome do encontro (ex.: Emboscada na Estufa)" @bind="nomeNovo" />
+                <button class="botao" @onclick="IniciarAsync">Iniciar combate</button>
+            </div>
+        }
+        else
+        {
+            <div class="cabecalho-linha">
+                <h1><input class="titulo-input" @bind="combate.Nome" @bind:after="SalvarAsync" /></h1>
+                <div class="acoes-linha">
+                    <span class="selo-rodada">Rodada @combate.Rodada</span>
+                    <button class="botao secundario" @onclick="TurnoAnteriorAsync">◀ Anterior</button>
+                    <button class="botao" @onclick="ProximoTurnoAsync">Próximo turno ▶</button>
+                </div>
+            </div>
+
+            <div class="acoes-linha">
+                <button class="link" @onclick="OrdenarAsync">↕ Ordenar por iniciativa</button>
+                <button class="link" @onclick="RolarIniciativaNpcsAsync" disabled="@ocupado">🎲 Rolar iniciativa dos NPCs</button>
+                <span class="nota">@(salvoEm is null ? "" : $"salvo às {salvoEm:HH:mm:ss}")</span>
+                @if (encerrando)
+                {
+                    <button class="link perigo" @onclick="EncerrarAsync">confirmar: encerrar combate</button>
+                    <button class="link" @onclick="@(() => encerrando = false)">cancelar</button>
+                }
+                else
+                {
+                    <button class="link perigo" @onclick="@(() => encerrando = true)">encerrar combate</button>
+                }
+            </div>
+            @if (erro is not null) { <p class="erro">@erro</p> }
+            @if (ultima is not null)
+            {
+                <p class="nota">🎲 @ultima.Rotulo: <strong>@ultima.Total</strong> (@ultima.Expressao · [@ultima.DadosTexto])</p>
+            }
+
+            <div class="combate-lista">
+                @for (var i = 0; i < combate.Participantes.Count; i++)
+                {
+                    var p = combate.Participantes[i];
+                    var indice = i;
+                    var vez = i == combate.Turno;
+                    var f = p.Tipo == "ficha" ? fichas.FirstOrDefault(x => x.Id == p.RefId) : null;
+                    var calc = f is null ? null : Calculo(f);
+                    <div class="combatente @(vez ? "vez" : "") @p.Tipo @(p.Oculto ? "oculto" : "")">
+                        <div class="combatente-topo">
+                            <input class="mini ini-input" type="number" title="Iniciativa" @bind="p.Iniciativa" @bind:after="SalvarAsync" />
+                            <button class="dado-btn mini-dado" title="Rolar iniciativa" disabled="@ocupado" @onclick="() => RolarIniciativaAsync(p)">🎲</button>
+                            <strong class="nome">
+                                @if (f is not null) { <a href="@($"ficha/{f.Id}")">@p.Nome</a> } else { @p.Nome }
+                                @if (vez) { <small class="selo-vez">vez</small> }
+                            </strong>
+
+                            @if (calc is not null)
+                            {
+                                <span class="hp-barra" title="HP"><span style="width:@Pct(calc.HpAtual, calc.HpMaximo)%"></span></span>
+                                <span class="hp-texto">HP <strong>@calc.HpAtual</strong>/@calc.HpMaximo · Bar @calc.BarreiraAtual/@calc.BarreiraMaxima · San @calc.Sanidade · Res @calc.Resistencia</span>
+                            }
+                            else if (p.Tipo == "npc")
+                            {
+                                <span class="hp-barra" title="HP"><span style="width:@Pct(p.Hp ?? 0, p.HpMax ?? 1)%"></span></span>
+                                <span class="hp-texto">HP <strong>@p.Hp</strong>/@p.HpMax · Bar @(p.Barreira ?? 0)</span>
+                            }
+
+                            <input class="mini" type="number" min="0" placeholder="valor" @bind="valores[p.Id]" />
+                            <button class="botao-mini dano" disabled="@ocupado" @onclick="() => AplicarAsync(p, valores.GetValueOrDefault(p.Id))">Dano</button>
+                            <button class="botao-mini cura" disabled="@ocupado" @onclick="() => AplicarAsync(p, -valores.GetValueOrDefault(p.Id))">Cura</button>
+                        </div>
+
+                        <div class="combatente-baixo">
+                            @foreach (var c in p.Condicoes.ToList())
+                            {
+                                var cond = c;
+                                <span class="cond">@cond <button class="x" @onclick="() => RemoverCondicaoAsync(p, cond)">×</button></span>
+                            }
+                            <select @bind="novaCondicao[p.Id]" @bind:after="() => AdicionarCondicaoAsync(p)">
+                                <option value="">+ condição</option>
+                                @foreach (var c in Condicoes.Comuns.Where(x => !p.Condicoes.Contains(x)))
+                                {
+                                    <option value="@c">@c</option>
+                                }
+                            </select>
+                            @if (p.Tipo == "npc")
+                            {
+                                <label class="inline nota"><input type="checkbox" @bind="p.Oculto" @bind:after="SalvarAsync" /> oculto dos jogadores</label>
+                            }
+                            <span class="espaco"></span>
+                            <button class="link" disabled="@(indice == 0)" @onclick="() => MoverAsync(indice, -1)">↑</button>
+                            <button class="link" disabled="@(indice == combate.Participantes.Count - 1)" @onclick="() => MoverAsync(indice, 1)">↓</button>
+                            <button class="link perigo" @onclick="() => RemoverAsync(p)">remover</button>
+                        </div>
+                    </div>
+                }
+                @if (combate.Participantes.Count == 0)
+                {
+                    <p class="nota">Adicione personagens e NPCs abaixo.</p>
+                }
+            </div>
+        }
+    </section>
+
+    @if (combate is not null)
+    {
+        <div class="duas-colunas">
+            <section class="painel">
+                <h2>Adicionar personagens</h2>
+                <div class="acoes-linha">
+                    <select @bind="fichaEscolhida">
+                        <option value="">Escolha uma ficha...</option>
+                        @foreach (var f in fichas.Where(x => !combate.Participantes.Any(p => p.RefId == x.Id)))
+                        {
+                            <option value="@f.Id">@f.NomePersonagem (@(f.Perfis?.Nome ?? "?"))</option>
+                        }
+                    </select>
+                    <button class="botao secundario" disabled="@string.IsNullOrEmpty(fichaEscolhida)" @onclick="AdicionarFichaAsync">Adicionar</button>
+                </div>
+                <button class="link" @onclick="AdicionarTodasFichasAsync">+ adicionar todas as fichas dos jogadores</button>
+            </section>
+
+            <section class="painel">
+                <h2>Adicionar NPCs e monstros</h2>
+                <div class="acoes-linha">
+                    <select @bind="npcEscolhido">
+                        <option value="">Escolha um NPC...</option>
+                        @foreach (var n in npcs)
+                        {
+                            <option value="@n.Id">@n.Nome (@n.Tipo, HP @n.Dados.Hp)</option>
+                        }
+                    </select>
+                    <input class="mini" type="number" min="1" max="20" title="Quantidade" @bind="quantidadeNpc" />
+                    <button class="botao secundario" disabled="@string.IsNullOrEmpty(npcEscolhido)" @onclick="AdicionarNpcAsync">Adicionar</button>
+                </div>
+                <p class="nota">Cada cópia tem HP próprio (ex.: "Deadrose Hunter 1", "2"…). Crie e edite NPCs em <a href="npcs">NPCs</a>.</p>
+            </section>
+        </div>
+    }
+}
+
+@code {
+    private bool carregou;
+    private Combate? combate;
+    private Combate? visaoJogador;
+    private List<Ficha> fichas = [];
+    private List<Npc> npcs = [];
+    private List<Classe> classes = [];
+    private List<Cor> cores = [];
+    private Dictionary<string, int> valores = new();
+    private Dictionary<string, string> novaCondicao = new();
+    private string nomeNovo = "";
+    private string fichaEscolhida = "";
+    private string npcEscolhido = "";
+    private int quantidadeNpc = 1;
+    private bool ocupado;
+    private bool encerrando;
+    private DateTime? salvoEm;
+    private Rolagem? ultima;
+    private string? erro;
+    private CancellationTokenSource? cts;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            if (Auth.Logado)
+            {
+                await Perfis.GarantirAsync();
+                if (Perfis.EhGm)
+                {
+                    classes = await Catalogo.ClassesAsync();
+                    cores = await Catalogo.CoresAsync();
+                    npcs = await Db.ListarAsync<Npc>("npcs?select=*&order=nome");
+                    foreach (var n in npcs) n.Dados.Normalizar();
+                    await CarregarFichasAsync();
+                    combate = (await Db.ListarAsync<Combate>("combates?select=*&ativo=eq.true&order=atualizado_em.desc&limit=1")).FirstOrDefault();
+                    PrepararCampos();
+                }
+                else
+                {
+                    await CarregarVisaoJogadorAsync();
+                }
+                cts = new CancellationTokenSource();
+                _ = AtualizarSempreAsync(cts.Token);
+            }
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+        carregou = true;
+    }
+
+    // Jogador: a cada 3 s. Mestre: HP das fichas a cada 5 s (os jogadores também mexem).
+    private async Task AtualizarSempreAsync(CancellationToken token)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(Perfis.EhGm ? 5 : 3));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(token))
+            {
+                try
+                {
+                    if (Perfis.EhGm) await CarregarFichasAsync();
+                    else await CarregarVisaoJogadorAsync();
+                    await InvokeAsync(StateHasChanged);
+                }
+                catch
+                {
+                    // tenta de novo no próximo ciclo
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private async Task CarregarVisaoJogadorAsync() =>
+        visaoJogador = await Db.RpcAsync<Combate?>("combate_atual", new { });
+
+    private async Task CarregarFichasAsync()
+    {
+        fichas = await Db.ListarAsync<Ficha>("fichas?select=*,perfis(nome)&order=nome_personagem");
+        foreach (var f in fichas)
+        {
+            f.Dados ??= new FichaDados();
+            f.Dados.Normalizar();
+        }
+    }
+
+    private void PrepararCampos()
+    {
+        if (combate is null) return;
+        foreach (var p in combate.Participantes)
+        {
+            p.Condicoes ??= [];
+            valores.TryAdd(p.Id, 0);
+            novaCondicao.TryAdd(p.Id, "");
+        }
+    }
+
+    private FichaCalculo Calculo(Ficha f) => new(
+        f,
+        classes.FirstOrDefault(c => c.Nome == f.Classe)?.BonusHp ?? 0,
+        cores.FirstOrDefault(c => c.Nome == f.Cor)?.BonusHp ?? 0);
+
+    private static int Pct(int atual, int max) => max <= 0 ? 0 : Math.Clamp(atual * 100 / max, 0, 100);
+
+    private async Task SalvarAsync()
+    {
+        if (combate is null) return;
+        try
+        {
+            await Db.AtualizarAsync($"combates?id=eq.{combate.Id}", new
+            {
+                nome = combate.Nome,
+                rodada = combate.Rodada,
+                turno = combate.Turno,
+                participantes = combate.Participantes
+            });
+            salvoEm = DateTime.Now;
+            erro = null;
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+    }
+
+    private async Task IniciarAsync()
+    {
+        try
+        {
+            combate = await Db.InserirAsync<Combate>("combates", new
+            {
+                nome = string.IsNullOrWhiteSpace(nomeNovo) ? "Combate" : nomeNovo.Trim(),
+                ativo = true,
+                rodada = 1,
+                turno = 0,
+                participantes = Array.Empty<Participante>()
+            });
+            PrepararCampos();
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+    }
+
+    private async Task EncerrarAsync()
+    {
+        if (combate is null) return;
+        try
+        {
+            await Db.AtualizarAsync($"combates?id=eq.{combate.Id}", new { ativo = false });
+            combate = null;
+            encerrando = false;
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+    }
+
+    private async Task ProximoTurnoAsync()
+    {
+        if (combate is null || combate.Participantes.Count == 0) return;
+        combate.Turno++;
+        if (combate.Turno >= combate.Participantes.Count)
+        {
+            combate.Turno = 0;
+            combate.Rodada++;
+        }
+        await SalvarAsync();
+    }
+
+    private async Task TurnoAnteriorAsync()
+    {
+        if (combate is null || combate.Participantes.Count == 0) return;
+        combate.Turno--;
+        if (combate.Turno < 0)
+        {
+            if (combate.Rodada > 1)
+            {
+                combate.Rodada--;
+                combate.Turno = combate.Participantes.Count - 1;
+            }
+            else
+            {
+                combate.Turno = 0;
+            }
+        }
+        await SalvarAsync();
+    }
+
+    private async Task OrdenarAsync()
+    {
+        if (combate is null) return;
+        combate.Participantes = combate.Participantes
+            .OrderByDescending(p => p.Iniciativa ?? int.MinValue)
+            .ToList();
+        combate.Turno = 0;
+        await SalvarAsync();
+    }
+
+    private async Task MoverAsync(int indice, int direcao)
+    {
+        if (combate is null) return;
+        var alvo = indice + direcao;
+        if (alvo < 0 || alvo >= combate.Participantes.Count) return;
+        (combate.Participantes[indice], combate.Participantes[alvo]) = (combate.Participantes[alvo], combate.Participantes[indice]);
+        await SalvarAsync();
+    }
+
+    private async Task RemoverAsync(Participante p)
+    {
+        if (combate is null) return;
+        var indice = combate.Participantes.IndexOf(p);
+        combate.Participantes.Remove(p);
+        if (indice < combate.Turno) combate.Turno--;
+        if (combate.Turno >= combate.Participantes.Count) combate.Turno = 0;
+        await SalvarAsync();
+    }
+
+    private async Task AdicionarFichaAsync()
+    {
+        var f = fichas.FirstOrDefault(x => x.Id.ToString() == fichaEscolhida);
+        if (combate is null || f is null) return;
+        combate.Participantes.Add(new Participante { Tipo = "ficha", RefId = f.Id, Nome = f.NomePersonagem });
+        fichaEscolhida = "";
+        PrepararCampos();
+        await SalvarAsync();
+    }
+
+    private async Task AdicionarTodasFichasAsync()
+    {
+        if (combate is null) return;
+        foreach (var f in fichas.Where(x => !combate.Participantes.Any(p => p.RefId == x.Id)))
+            combate.Participantes.Add(new Participante { Tipo = "ficha", RefId = f.Id, Nome = f.NomePersonagem });
+        PrepararCampos();
+        await SalvarAsync();
+    }
+
+    private async Task AdicionarNpcAsync()
+    {
+        var n = npcs.FirstOrDefault(x => x.Id.ToString() == npcEscolhido);
+        if (combate is null || n is null) return;
+        var qtd = Math.Clamp(quantidadeNpc, 1, 20);
+        var existentes = combate.Participantes.Count(p => p.RefId == n.Id);
+        for (var i = 1; i <= qtd; i++)
+        {
+            combate.Participantes.Add(new Participante
+            {
+                Tipo = "npc",
+                RefId = n.Id,
+                Nome = qtd == 1 && existentes == 0 ? n.Nome : $"{n.Nome} {existentes + i}",
+                Hp = n.Dados.Hp,
+                HpMax = n.Dados.Hp,
+                Barreira = n.Dados.Barreira
+            });
+        }
+        npcEscolhido = "";
+        quantidadeNpc = 1;
+        PrepararCampos();
+        await SalvarAsync();
+    }
+
+    /// <summary>valor &gt; 0 = dano (a Barreira absorve primeiro); valor &lt; 0 = cura</summary>
+    private async Task AplicarAsync(Participante p, int valor)
+    {
+        if (valor == 0) return;
+        ocupado = true;
+        erro = null;
+        try
+        {
+            if (p.Tipo == "ficha")
+            {
+                await Db.RpcAsync<System.Text.Json.JsonElement>("ficha_aplicar_dano", new { p_ficha_id = p.RefId, p_valor = valor });
+                await CarregarFichasAsync();
+            }
+            else
+            {
+                if (valor > 0)
+                {
+                    var absorvido = Math.Min(valor, Math.Max(p.Barreira ?? 0, 0));
+                    p.Barreira = (p.Barreira ?? 0) - absorvido;
+                    p.Hp = (p.Hp ?? 0) - (valor - absorvido);
+                }
+                else
+                {
+                    p.Hp = Math.Min((p.Hp ?? 0) - valor, p.HpMax ?? int.MaxValue);
+                }
+                await SalvarAsync();
+            }
+            valores[p.Id] = 0;
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+        finally
+        {
+            ocupado = false;
+        }
+    }
+
+    private async Task AdicionarCondicaoAsync(Participante p)
+    {
+        var c = novaCondicao.GetValueOrDefault(p.Id);
+        if (!string.IsNullOrEmpty(c) && !p.Condicoes.Contains(c))
+            p.Condicoes.Add(c);
+        novaCondicao[p.Id] = "";
+        await SalvarAsync();
+    }
+
+    private async Task RemoverCondicaoAsync(Participante p, string c)
+    {
+        p.Condicoes.Remove(c);
+        await SalvarAsync();
+    }
+
+    private async Task RolarIniciativaAsync(Participante p)
+    {
+        ocupado = true;
+        erro = null;
+        try
+        {
+            if (p.Tipo == "npc")
+            {
+                var n = npcs.FirstOrDefault(x => x.Id == p.RefId);
+                ultima = await Db.RpcAsync<Rolagem>("rolar_npc", new
+                {
+                    p_npc_id = p.RefId,
+                    p_rotulo = $"{p.Nome}: Iniciativa",
+                    p_qtd = 1,
+                    p_lados = 20,
+                    p_bonus = n?.Dados.Iniciativa ?? 0,
+                    p_modo = "normal"
+                });
+            }
+            else
+            {
+                var f = fichas.FirstOrDefault(x => x.Id == p.RefId);
+                var bonus = f is null ? 0 : Calculo(f).Iniciativa;
+                ultima = await Db.RpcAsync<Rolagem>("rolar", new
+                {
+                    p_ficha_id = p.RefId,
+                    p_rotulo = "Iniciativa",
+                    p_qtd = 1,
+                    p_lados = 20,
+                    p_atributo = (string?)null,
+                    p_proficiente = false,
+                    p_bonus = Math.Clamp(bonus, -20, 20),
+                    p_modo = "normal",
+                    p_secreta = false
+                });
+            }
+            if (ultima is not null) p.Iniciativa = ultima.Total;
+            await SalvarAsync();
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+        finally
+        {
+            ocupado = false;
+        }
+    }
+
+    private async Task RolarIniciativaNpcsAsync()
+    {
+        if (combate is null) return;
+        foreach (var p in combate.Participantes.Where(x => x.Tipo == "npc").ToList())
+            await RolarIniciativaAsync(p);
+    }
+
+    public void Dispose()
+    {
+        cts?.Cancel();
+        cts?.Dispose();
+    }
+}
