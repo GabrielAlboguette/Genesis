@@ -530,3 +530,18 @@ main.conteudo.com-chat { margin-right: 360px; }
 }
 @media print { .chat-lateral, .botao-chat { display: none !important; } }
 .confirmar-limpeza { display: inline-flex; gap: .5rem; align-items: center; font-size: .88rem; color: var(--erro); }
+
+/* ===== Texto com formatação (Campanha) ===== */
+.texto-rico { font-size: .95rem; line-height: 1.55; color: var(--texto); }
+.texto-rico h2 { font-size: 1.1rem; margin: 1.1rem 0 .4rem; color: var(--ouro-claro); }
+.texto-rico h3 { font-size: 1rem; margin: .9rem 0 .3rem; }
+.texto-rico p { margin: .4rem 0; }
+.texto-rico ul, .texto-rico ol { margin: .3rem 0 .6rem; padding-left: 1.4rem; }
+.texto-rico li { margin: .15rem 0; }
+.texto-rico blockquote { margin: .6rem 0; padding: .4rem .9rem; border-left: 3px solid var(--ouro); background: rgba(201,162,77,.07); font-style: italic; }
+.texto-rico table { border-collapse: collapse; width: 100%; margin: .6rem 0; font-size: .9rem; }
+.texto-rico th, .texto-rico td { border: 1px solid var(--borda); padding: .35rem .5rem; text-align: left; vertical-align: top; }
+.texto-rico th { background: rgba(255,255,255,.04); color: var(--ouro-claro); }
+.texto-rico strong { color: var(--ouro-claro); }
+details.texto-longo > summary { cursor: pointer; color: var(--ouro-claro); font-size: .9rem; margin: .2rem 0; user-select: none; }
+details.texto-longo[open] > summary { margin-bottom: .4rem; }

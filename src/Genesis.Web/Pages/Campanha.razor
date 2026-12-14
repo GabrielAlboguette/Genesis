@@ -69,7 +69,7 @@
                             </select>
                         </label>
                     }
-                    <label>Texto <textarea rows="12" @bind="e.Conteudo"></textarea></label>
+                    <label>Texto <small class="nota">(aceita **negrito**, *itálico*, listas com "- " e títulos com "## ")</small> <textarea rows="16" @bind="e.Conteudo"></textarea></label>
                     @if (e.Tipo != "nota")
                     {
                         <label class="inline"><input type="checkbox" @bind="e.Visivel" /> Revelado aos jogadores</label>
@@ -107,7 +107,17 @@
                     }
                 </div>
                 @if (e.DataSessao is { } data) { <p class="nota">Sessão de @data.ToString("dd/MM/yyyy")</p> }
-                <p class="skill-desc">@e.Conteudo</p>
+                @if (e.Tipo == "lore" || (e.Conteudo?.Length ?? 0) > 1500)
+                {
+                    <details class="texto-longo">
+                        <summary>@(e.Tipo == "lore" ? "Ler" : "Ler tudo")</summary>
+                        <div class="texto-rico">@TextoRico.Html(e.Conteudo)</div>
+                    </details>
+                }
+                else
+                {
+                    <div class="texto-rico">@TextoRico.Html(e.Conteudo)</div>
+                }
             }
         </article>
     }
@@ -118,7 +128,7 @@
     [
         ("sessao", "Diário de sessões"),
         ("quest", "Quests"),
-        ("lore", "Lore revelada"),
+        ("lore", "Lore"),
         ("nota", "Notas do Mestre"),
     ];
 
