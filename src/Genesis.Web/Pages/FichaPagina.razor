@@ -87,7 +87,7 @@ else
                             <label>Nível <input type="number" min="1" max="30" @bind="ficha.Nivel" /></label>
                             <label>
                                 Classe
-                                <select @bind="ficha.Classe">
+                                <select @bind="ficha.Classe" @bind:after="AoMudarClasse">
                                     <option value="">—</option>
                                     @foreach (var cl in classes)
                                     {
@@ -111,7 +111,7 @@ else
                             </label>
                             <label>
                                 Raça
-                                <select @bind="ficha.Raca">
+                                <select @bind="ficha.Raca" @bind:after="AoMudarRaca">
                                     <option value="">—</option>
                                     @foreach (var r in racas)
                                     {
@@ -259,13 +259,17 @@ else
                     <p class="nota">Mostrando as habilidades até o nível @c.Nivel. Os P.D. são usos por descanso longo, contados por habilidade.</p>
                     <button type="button" class="botao secundario" @onclick="DescansoLongo">🌙 Descanso longo (recupera todos os P.D.)</button>
                 </div>
-                @foreach (var (titulo, lista) in SecoesHabilidades(c.Nivel))
+                @if (AvisoSubclasse is string aviso)
+                {
+                    <p class="aviso">@aviso</p>
+                }
+                @foreach (var (titulo, lista, proximas) in SecoesHabilidades(c.Nivel))
                 {
                     <section class="bloco">
                         <h2>@titulo</h2>
                         @if (lista.Count == 0)
                         {
-                            <p class="nota">Nada aqui ainda.</p>
+                            <p class="nota">@(proximas.Count > 0 ? $"Nenhuma habilidade liberada ainda — a primeira chega no nível {proximas[0].Nivel}." : "Nada aqui ainda.")</p>
                         }
                         <div class="skills">
                             @foreach (var sk in lista)
@@ -276,6 +280,18 @@ else
                                              AoRolar="@(d => RolarAsync($"{sk.Nome} — {d.Texto}", d.Qtd, d.Lados, d.Atributo, false))" />
                             }
                         </div>
+                        @if (proximas.Count > 0)
+                        {
+                            <details class="proximas">
+                                <summary>Próximas habilidades (@proximas.Count)</summary>
+                                <ul>
+                                    @foreach (var p in proximas)
+                                    {
+                                        <li><strong>nv @p.Nivel</strong> — @p.Nome</li>
+                                    }
+                                </ul>
+                            </details>
+                        }
                     </section>
                 }
 
@@ -545,24 +561,62 @@ else
 
     private void MarcarAlterado() => alterado = true;
 
-    private IEnumerable<(string Titulo, List<Skill> Lista)> SecoesHabilidades(int nivel)
+    private IEnumerable<(string Titulo, List<Skill> Lista, List<Skill> Proximas)> SecoesHabilidades(int nivel)
     {
         var f = ficha!;
         var d = f.Dados;
+        (string, List<Skill>, List<Skill>) Secao(string titulo, IEnumerable<Skill> todas)
+        {
+            var lista = todas.ToList();
+            return (titulo,
+                lista.Where(x => (x.Nivel ?? 0) <= nivel).ToList(),
+                lista.Where(x => (x.Nivel ?? 0) > nivel).OrderBy(x => x.Nivel).ToList());
+        }
+
         if (!string.IsNullOrEmpty(f.Classe))
         {
-            yield return ($"Classe — {f.Classe}", skills.Where(x => x.Tipo == "classe" && x.Origem == f.Classe && (x.Nivel ?? 0) <= nivel).ToList());
-            if (!string.IsNullOrEmpty(d.Subclasse))
-                yield return ($"Subclasse — {d.Subclasse}", skills.Where(x => x.Tipo == "subclasse" && x.Origem == f.Classe && x.Sub == d.Subclasse && (x.Nivel ?? 0) <= nivel).ToList());
+            yield return Secao($"Classe — {f.Classe}", skills.Where(x => x.Tipo == "classe" && x.Origem == f.Classe));
+            if (!string.IsNullOrEmpty(d.Subclasse) && SubclasseValida)
+                yield return Secao($"Subclasse — {d.Subclasse}", skills.Where(x => x.Tipo == "subclasse" && x.Origem == f.Classe && x.Sub == d.Subclasse));
         }
         if (!string.IsNullOrEmpty(f.Raca))
         {
-            yield return ($"Raça — {f.Raca}", skills.Where(x => x.Tipo == "raca" && x.Origem == f.Raca).ToList());
+            yield return Secao($"Raça — {f.Raca}", skills.Where(x => x.Tipo == "raca" && x.Origem == f.Raca));
             if (!string.IsNullOrEmpty(d.SubRaca))
-                yield return ($"Sub-raça — {d.SubRaca}", skills.Where(x => x.Tipo == "subraca" && x.Origem == f.Raca && x.Sub == d.SubRaca).ToList());
+                yield return Secao($"Sub-raça — {d.SubRaca}", skills.Where(x => x.Tipo == "subraca" && x.Origem == f.Raca && x.Sub == d.SubRaca));
         }
         if (!string.IsNullOrEmpty(f.Cor))
-            yield return ($"Cor — {f.Cor}", skills.Where(x => x.Tipo == "cor" && x.Origem == f.Cor).ToList());
+            yield return Secao($"Cor — {f.Cor}", skills.Where(x => x.Tipo == "cor" && x.Origem == f.Cor));
+    }
+
+    private bool SubclasseValida =>
+        SkillService.Subclasses(skills, ficha!.Classe).Contains(ficha.Dados.Subclasse);
+
+    private string? AvisoSubclasse
+    {
+        get
+        {
+            var f = ficha!;
+            if (string.IsNullOrEmpty(f.Classe)) return null;
+            if (!string.IsNullOrEmpty(f.Dados.Subclasse) && !SubclasseValida)
+                return $"A subclasse \"{f.Dados.Subclasse}\" não pertence à classe {f.Classe}. Escolha outra na aba Personagem.";
+            if (string.IsNullOrEmpty(f.Dados.Subclasse) && SkillService.Subclasses(skills, f.Classe).Any())
+                return "Nenhuma subclasse escolhida. Escolha uma na aba Personagem para ver as habilidades dela.";
+            return null;
+        }
+    }
+
+    private void AoMudarClasse()
+    {
+        if (!SubclasseValida) ficha!.Dados.Subclasse = "";
+        alterado = true;
+    }
+
+    private void AoMudarRaca()
+    {
+        if (!subRacas.Any(x => x.Raca == ficha!.Raca && x.Nome == ficha.Dados.SubRaca))
+            ficha!.Dados.SubRaca = "";
+        alterado = true;
     }
 
     private IEnumerable<Skill> Escolhidas(List<string> ids) =>

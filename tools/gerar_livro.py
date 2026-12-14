@@ -66,6 +66,22 @@ def converter_blocos(md):
     return '\n'.join(saida)
 
 
+def filtrar_imagens(pagina):
+    """Mantém só as artes dos Personagens Notáveis (sem fundos e decorações)."""
+    notavel = re.search(r'^#{1,4}\s.*Notáv', pagina, flags=re.M) or \
+        re.search(r'^#\s+(Orkan de Ferro|Fenix)', pagina, flags=re.M)
+
+    def trocar(m):
+        url, attrs = m.group(2), m.group(3) or ''
+        largura = re.search(r'width:\s*(\d+)px', attrs)
+        fundo = largura and int(largura.group(1)) >= 900
+        if notavel and url.startswith('http') and not fundo:
+            return f'\n\n<img class="personagem" alt="{m.group(1)}" src="{url}">\n\n'
+        return ''
+    pagina = re.sub(r'<img\b[^>]*>', '', pagina)   # fundos de página em HTML
+    return re.sub(r'!\[([^\]]*)\]\(([^)]*)\)\s*(\{[^}]*\})?', trocar, pagina)
+
+
 def limpar(md):
     md = re.sub(r'\{\{wide\s*\n\s*#####\s*.+?\n\s*\}\}', '', md, count=1)       # cabeçalho da página
     md = re.sub(r'^\s*\{\{(pageNumber|footnote|skipCounting|resetCounting)[^\n]*\}\}\s*$', '', md, flags=re.M)
@@ -100,7 +116,7 @@ for pagina in paginas:
     elif not atual:
         atual = {'grupo': 'Introdução', 'titulo': 'Genesis', 'md': []}
         capitulos.append(atual)
-    atual['md'].append(limpar(pagina))
+    atual['md'].append(limpar(filtrar_imagens(pagina)))
 
 os.makedirs(destino, exist_ok=True)
 for f in os.listdir(destino):

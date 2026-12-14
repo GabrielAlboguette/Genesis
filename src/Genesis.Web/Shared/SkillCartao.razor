@@ -48,7 +48,7 @@
         }
         @foreach (var dado in Skill.Dados)
         {
-            var d = ComPoderCrescente(dado);
+            var d = Ajustar(dado);
             <button type="button" class="dado-btn" disabled="@Rolando" @onclick="() => AoRolar.InvokeAsync(d)">🎲 @d.Texto</button>
         }
     </div>
@@ -83,8 +83,17 @@
             ? new[] { 5, 10, 15, 20 }.Count(n => NivelPersonagem >= n)
             : 0;
 
-    private SkillDado ComPoderCrescente(SkillDado d) =>
-        DadosExtras == 0 ? d : new SkillDado { Qtd = d.Qtd + DadosExtras, Lados = d.Lados, Atributo = d.Atributo };
+    /// <summary>
+    /// Magias e truques: o dado soma o atributo da escola (INT/SAB/CAR).
+    /// Truques: + Poder Crescente.
+    /// </summary>
+    private SkillDado Ajustar(SkillDado d)
+    {
+        var atributo = d.Atributo;
+        if (Skill.Tipo == "magia" && atributo is null && Skill.Atributo is { Length: 3 } escola)
+            atributo = escola;
+        return new SkillDado { Qtd = d.Qtd + DadosExtras, Lados = d.Lados, Atributo = atributo };
+    }
 
     private Task MudarPd(int valor) => AoMudarPd.InvokeAsync(valor);
 }
