@@ -568,3 +568,14 @@ input.medio { max-width: 10rem; }
 .pd-btn.vontade { border-color: #9b6fd6; }
 .lista-descanso { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .3rem .8rem; margin: .6rem 0; }
 .chip-grupo { display: inline-flex; gap: .2rem; align-items: center; border: 1px solid var(--borda); border-radius: 99px; padding: 0 .5rem; }
+
+/* ===== Faixas de Sanidade ===== */
+.aviso-sanidade { display: flex; flex-direction: column; gap: .2rem; margin: .6rem 0; padding: .6rem .9rem; border-radius: 10px; border: 1px solid; }
+.aviso-sanidade.san-1 { border-color: #d6b54f; background: rgba(214,181,79,.08); }
+.aviso-sanidade.san-2 { border-color: #e08a3c; background: rgba(224,138,60,.10); }
+.aviso-sanidade.san-3 { border-color: #e05a5a; background: rgba(224,90,90,.12); }
+.aviso-sanidade.san-0 { border-color: #b55cf0; background: rgba(181,92,240,.16); }
+.status.sanidade.san-1 strong { color: #d6b54f; }
+.status.sanidade.san-2 strong { color: #e08a3c; }
+.status.sanidade.san-3 strong { color: #e05a5a; }
+.status.sanidade.san-0 strong { color: #b55cf0; }

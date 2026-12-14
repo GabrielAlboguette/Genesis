@@ -170,10 +170,23 @@ else
             </section>
         }
 
+        @{ var faixaSan = Sanidade.De(c.Sanidade); }
+        @if (faixaSan.Classe != "san-ok")
+        {
+            <div class="aviso-sanidade @faixaSan.Classe">
+                <strong>🧠 @faixaSan.Nome (Sanidade @c.Sanidade)</strong>
+                <span>@faixaSan.Efeito</span>
+                @if (faixaSan.Classe != "san-0")
+                {
+                    <small class="nota">A desvantagem já entra sozinha nas rolagens de teste.</small>
+                }
+            </div>
+        }
+
         <div class="status-grade">
             <div class="status hp"><span>HP</span><strong>@c.HpAtual<small> / @c.HpMaximo</small></strong></div>
             <div class="status barreira"><span>Barreira</span><strong>@c.BarreiraAtual<small> / @c.BarreiraMaxima</small></strong></div>
-            <div class="status sanidade"><span>Sanidade</span><strong>@c.Sanidade</strong></div>
+            <div class="status sanidade @Sanidade.De(c.Sanidade).Classe" title="@Sanidade.De(c.Sanidade).Efeito"><span>Sanidade</span><strong>@c.Sanidade</strong></div>
             <div class="status"><span>Resistência</span><strong>@c.Resistencia</strong></div>
             <div class="status"><span>Iniciativa</span><strong>@c.Iniciativa</strong></div>
             <div class="status"><span>Proficiência</span><strong>+@c.Proficiencia</strong></div>
@@ -374,7 +387,7 @@ else
                                         <td class="nota">@Sinal(c.BonusItens(sigla))</td>
                                         <td><strong>@c.Total(sigla)</strong></td>
                                         <td><button type="button" class="dado-btn" disabled="@rolando"
-                                                    @onclick="@(() => RolarAsync($"Teste de {a.Nome}", 1, 20, sigla, false))">🎲</button></td>
+                                                    @onclick="@(() => RolarTesteAsync($"Teste de {a.Nome}", sigla, false, null))">🎲</button></td>
                                     </tr>
                                 }
                             </tbody>
@@ -434,7 +447,7 @@ else
                                         <strong>@Sinal(c.Pericia(pericia))</strong>
                                         <button type="button" class="dado-btn mini-dado" disabled="@rolando"
                                                 @onclick:preventDefault="true"
-                                                @onclick="() => RolarAsync(pericia.Nome, 1, 20, pericia.Atributo, c.Proficiente(pericia.Nome))">🎲</button>
+                                                @onclick="() => RolarTesteAsync(pericia.Nome, pericia.Atributo, c.Proficiente(pericia.Nome), pericia.Nome)">🎲</button>
                                     </label>
                                 }
                             </div>
@@ -1275,9 +1288,24 @@ else
         await SalvarAsync();
     }
 
-    private async Task RolarAsync(string rotulo, int qtd, int lados, string? atributo, bool proficiente, int bonusExtra = 0)
+    /// <summary>Teste de atributo ou perícia: aplica a desvantagem da Sanidade sozinho.</summary>
+    private Task RolarTesteAsync(string rotulo, string atributo, bool proficiente, string? pericia)
+    {
+        var motivo = Sanidade.Desvantagem(CalculoDe(ficha!).Sanidade, atributo, pericia);
+        if (motivo is null) return RolarAsync(rotulo, 1, 20, atributo, proficiente);
+        // vantagem + desvantagem se anulam
+        var modo = modoRolagem == "vantagem" ? "normal" : "desvantagem";
+        return RolarAsync($"{rotulo} (Sanidade: desvantagem)", 1, 20, atributo, proficiente, modoForcado: modo);
+    }
+
+    private async Task RolarAsync(string rotulo, int qtd, int lados, string? atributo, bool proficiente, int bonusExtra = 0, string? modoForcado = null)
     {
         if (ficha is null) return;
+        if (CalculoDe(ficha).Sanidade <= 0 && !Perfis.EhGm)
+        {
+            erroRolagem = "Sanidade 0: o Mestre assume as ações do personagem até ele recuperar ao menos 1 ponto.";
+            return;
+        }
         rolando = true;
         erroRolagem = null;
         try
@@ -1293,7 +1321,7 @@ else
                 p_atributo = atributo,
                 p_proficiente = proficiente,
                 p_bonus = Math.Clamp(bonusRolagem + bonusExtra, -20, 20),
-                p_modo = modoRolagem,
+                p_modo = modoForcado ?? modoRolagem,
                 p_secreta = rolagemSecreta
             });
             if (ultimaRolagem is not null)
