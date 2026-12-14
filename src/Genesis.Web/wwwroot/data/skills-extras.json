@@ -1,0 +1,38 @@
+[
+  {
+    "id": "classe-feiticeiro-3-multicast",
+    "tipo": "classe",
+    "origem": "Feiticeiro",
+    "nivel": 3,
+    "nome": "Multicast",
+    "tags": "Ação Grande",
+    "descricao": "Conjura 2 Truques (Cantrips) na mesma ação."
+  },
+  {
+    "id": "classe-feiticeiro-6-multicast-ii",
+    "tipo": "classe",
+    "origem": "Feiticeiro",
+    "nivel": 6,
+    "nome": "Multicast II",
+    "tags": "Ação Grande",
+    "descricao": "Conjura 2 magias de 1º Nível na mesma ação."
+  },
+  {
+    "id": "classe-feiticeiro-14-multicast-iii",
+    "tipo": "classe",
+    "origem": "Feiticeiro",
+    "nivel": 14,
+    "nome": "Multicast III",
+    "tags": "Ação Grande",
+    "descricao": "Conjura 2 magias de 2º Nível na mesma ação."
+  },
+  {
+    "id": "classe-feiticeiro-20-multicast-iv",
+    "tipo": "classe",
+    "origem": "Feiticeiro",
+    "nivel": 20,
+    "nome": "Multicast IV",
+    "tags": "Ação Grande",
+    "descricao": "Conjura 2 magias de 3º Nível na mesma ação."
+  }
+]
