@@ -552,3 +552,12 @@ body:has(.barra-salvar) .botao-chat { bottom: 4.6rem; }
 @media (min-width: 801px) {
   body:has(.chat-lateral.aberto) .barra-salvar { right: 360px; }
 }
+
+/* ===== Habilidades únicas ===== */
+.skill.unica { border-color: #c9a24d66; }
+.skill.unica.editando { gap: .5rem; }
+.skill.unica label { display: flex; flex-direction: column; gap: .2rem; font-size: .85rem; color: var(--texto-2); }
+.skill.unica label.inline { flex-direction: row; align-items: center; gap: .4rem; }
+.linha-campos { display: flex; gap: .8rem; flex-wrap: wrap; }
+.linha-campos > label { flex: 1; min-width: 8rem; }
+input.medio { max-width: 10rem; }

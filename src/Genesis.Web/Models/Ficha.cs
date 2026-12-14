@@ -87,6 +87,9 @@ public sealed class FichaDados
     public List<string> Feats { get; set; } = [];
     public List<string> Magias { get; set; } = [];
 
+    /// <summary>Habilidades criadas pelo próprio jogador durante as sessões.</summary>
+    public List<HabilidadeUnica> HabilidadesUnicas { get; set; } = [];
+
     /// <summary>P.D. gastos por habilidade (id → usos). Zera no descanso longo.</summary>
     public Dictionary<string, int> PdUsados { get; set; } = new();
 
@@ -131,6 +134,7 @@ public sealed class FichaDados
         Classes ??= [];
         Feats ??= [];
         Magias ??= [];
+        HabilidadesUnicas ??= [];
         PdUsados ??= new();
         Subclasse ??= "";
         SubRaca ??= "";
@@ -171,4 +175,23 @@ public sealed class Contato
     public string Faccao { get; set; } = "";
     public string Observacoes { get; set; } = "";
     public string Quests { get; set; } = "";
+}
+
+
+/// <summary>Habilidade única do personagem (criada pelo jogador, com dado próprio).</summary>
+public sealed class HabilidadeUnica
+{
+    public string Id { get; set; } = "unica-" + Guid.NewGuid().ToString("N")[..8];
+    public string Nome { get; set; } = "";
+    /// <summary>Ação Grande, Ação Bônus, Reação, Livre, Passiva</summary>
+    public string Acao { get; set; } = "Ação Grande";
+    public string Descricao { get; set; } = "";
+    /// <summary>Dado de dano/efeito, ex.: "2d6", "1d8+3". Vazio = sem rolagem.</summary>
+    public string Dado { get; set; } = "";
+    /// <summary>Atributo somado ao dado (opcional)</summary>
+    public string? Atributo { get; set; }
+    /// <summary>Tem rolagem de acerto: 1d20 + atributo + proficiência</summary>
+    public bool Acerto { get; set; }
+    /// <summary>Usos por descanso longo (0 = sem limite)</summary>
+    public int Pd { get; set; }
 }

@@ -486,6 +486,122 @@ else
                 }
 
                 <section class="bloco">
+                    <div class="cabecalho-linha">
+                        <h2>✨ Habilidades únicas</h2>
+                        <button type="button" class="botao secundario" @onclick="NovaUnica">+ Nova habilidade única</button>
+                    </div>
+                    <p class="nota">Habilidades que o seu personagem desenvolveu nas sessões. Você mesmo cria e escolhe o dado.</p>
+                    @if (ficha.Dados.HabilidadesUnicas.Count == 0)
+                    {
+                        <p class="nota">Nenhuma ainda.</p>
+                    }
+                    <div class="skills">
+                        @foreach (var hab in ficha.Dados.HabilidadesUnicas)
+                        {
+                            var h = hab;
+                            var usados = ficha.Dados.PdUsados.GetValueOrDefault(h.Id);
+                            var dadoOk = ExpressaoDado.TentarLer(h.Dado, out var expr) && expr.Qtd <= 20 && Math.Abs(expr.Bonus) <= 20;
+                            @if (editandoUnica == h.Id)
+                            {
+                                <div class="skill unica editando">
+                                    <label>Nome <input @bind="h.Nome" @bind:after="Alterou" placeholder="Ex.: Golpe do Corvo" /></label>
+                                    <div class="linha-campos">
+                                        <label>
+                                            Tipo
+                                            <select @bind="h.Acao" @bind:after="Alterou">
+                                                @foreach (var tipo in TiposAcao)
+                                                {
+                                                    <option value="@tipo">@tipo</option>
+                                                }
+                                            </select>
+                                        </label>
+                                        <label>
+                                            Usos por descanso (P.D.)
+                                            <input class="mini" type="number" min="0" max="20" @bind="h.Pd" @bind:after="Alterou" />
+                                        </label>
+                                    </div>
+                                    <div class="linha-campos">
+                                        <label>
+                                            Dado
+                                            <input class="medio" @bind="h.Dado" @bind:event="oninput" @bind:after="Alterou" placeholder="2d6 ou 1d8+3" />
+                                        </label>
+                                        <label>
+                                            Somar atributo
+                                            <select @bind="h.Atributo" @bind:after="Alterou">
+                                                <option value="">— nenhum —</option>
+                                                @foreach (var a in Regras.Atributos)
+                                                {
+                                                    <option value="@a.Sigla">@a.Sigla</option>
+                                                }
+                                            </select>
+                                        </label>
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(h.Dado) && !dadoOk)
+                                    {
+                                        <p class="erro">Use o formato 2d6 ou 1d8+3 (dados de 2, 4, 6, 8, 10, 12, 20 ou 100 lados; até 20 dados e bônus até +20).</p>
+                                    }
+                                    <label class="inline">
+                                        <input type="checkbox" @bind="h.Acerto" @bind:after="Alterou" />
+                                        Tem rolagem de acerto (1d20 + @(string.IsNullOrEmpty(h.Atributo) ? "atributo" : h.Atributo) + Proficiência)
+                                    </label>
+                                    <label>Descrição <textarea rows="4" @bind="h.Descricao" @bind:after="Alterou" placeholder="O que a habilidade faz, alcance, condições..."></textarea></label>
+                                    <div class="acoes-linha">
+                                        <button type="button" class="botao" disabled="@string.IsNullOrWhiteSpace(h.Nome)" @onclick="@(() => editandoUnica = null)">Pronto</button>
+                                        @if (apagandoUnica == h.Id)
+                                        {
+                                            <button type="button" class="link perigo" @onclick="() => ApagarUnica(h)">confirmar: apagar</button>
+                                            <button type="button" class="link" @onclick="@(() => apagandoUnica = null)">não</button>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" class="link perigo" @onclick="@(() => apagandoUnica = h.Id)">apagar</button>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="skill unica @(h.Pd > 0 && usados >= h.Pd ? "esgotada" : "")">
+                                    <div class="skill-topo">
+                                        <h4>@h.Nome <small class="selo-nivel">única</small></h4>
+                                        <button type="button" class="link" @onclick="@(() => editandoUnica = h.Id)">editar</button>
+                                    </div>
+                                    <p class="skill-tags">@h.Acao@(string.IsNullOrEmpty(h.Atributo) ? "" : $" · {h.Atributo}")</p>
+                                    @if (!string.IsNullOrWhiteSpace(h.Descricao))
+                                    {
+                                        <p class="skill-desc">@h.Descricao</p>
+                                    }
+                                    <div class="skill-acoes">
+                                        @if (h.Pd > 0)
+                                        {
+                                            <span class="pd">
+                                                P.D.
+                                                <button type="button" class="pd-btn" @onclick="() => MudarPd(h.Id, usados - 1)" disabled="@(usados <= 0)">−</button>
+                                                <strong>@(h.Pd - usados)</strong>/@h.Pd
+                                                <button type="button" class="pd-btn" @onclick="() => MudarPd(h.Id, usados + 1)" disabled="@(usados >= h.Pd)">usar</button>
+                                            </span>
+                                        }
+                                        @if (h.Acerto)
+                                        {
+                                            var atrAcerto = string.IsNullOrEmpty(h.Atributo) ? null : h.Atributo;
+                                            <button type="button" class="dado-btn" disabled="@rolando"
+                                                    @onclick="@(() => RolarAsync($"{h.Nome} — acerto", 1, 20, atrAcerto, true))">🎲 Acerto (1d20@(atrAcerto is null ? "" : " + " + atrAcerto) + Prof)</button>
+                                        }
+                                        @if (dadoOk)
+                                        {
+                                            var atrDado = string.IsNullOrEmpty(h.Atributo) ? null : h.Atributo;
+                                            var e2 = expr;
+                                            <button type="button" class="dado-btn" disabled="@rolando"
+                                                    @onclick="@(() => RolarAsync($"{h.Nome} — {h.Dado}", e2.Qtd, e2.Lados, atrDado, false, e2.Bonus))">🎲 @h.Dado.Replace(" ", "")@(atrDado is null ? "" : " + " + atrDado)</button>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        }
+                    </div>
+                </section>
+
+                <section class="bloco">
                     <h2>Feats</h2>
                     <div class="skills">
                         @foreach (var sk in Escolhidas(ficha.Dados.Feats))
@@ -1040,6 +1156,29 @@ else
         alterado = true;
     }
 
+    private static readonly string[] TiposAcao = ["Ação Grande", "Ação Bônus", "Reação", "Ação Livre", "Passiva"];
+    private string? editandoUnica;
+    private string? apagandoUnica;
+
+    private void Alterou() => alterado = true;
+
+    private void NovaUnica()
+    {
+        var nova = new HabilidadeUnica();
+        ficha!.Dados.HabilidadesUnicas.Add(nova);
+        editandoUnica = nova.Id;
+        alterado = true;
+    }
+
+    private void ApagarUnica(HabilidadeUnica h)
+    {
+        ficha!.Dados.HabilidadesUnicas.Remove(h);
+        ficha.Dados.PdUsados.Remove(h.Id);
+        editandoUnica = null;
+        apagandoUnica = null;
+        alterado = true;
+    }
+
     private void MudarPd(string id, int usados)
     {
         if (usados <= 0) ficha!.Dados.PdUsados.Remove(id);
@@ -1053,7 +1192,7 @@ else
         alterado = true;
     }
 
-    private async Task RolarAsync(string rotulo, int qtd, int lados, string? atributo, bool proficiente)
+    private async Task RolarAsync(string rotulo, int qtd, int lados, string? atributo, bool proficiente, int bonusExtra = 0)
     {
         if (ficha is null) return;
         rolando = true;
@@ -1070,7 +1209,7 @@ else
                 p_lados = lados,
                 p_atributo = atributo,
                 p_proficiente = proficiente,
-                p_bonus = Math.Clamp(bonusRolagem, -20, 20),
+                p_bonus = Math.Clamp(bonusRolagem + bonusExtra, -20, 20),
                 p_modo = modoRolagem,
                 p_secreta = rolagemSecreta
             });
