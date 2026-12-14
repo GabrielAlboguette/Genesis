@@ -218,7 +218,8 @@ else
         <nav class="abas abas-ficha">
             @foreach (var (chave, nome) in Abas)
             {
-                <button type="button" class="@(aba == chave ? "ativa" : "")" @onclick="() => aba = chave">@nome</button>
+                if (chave == "historico" && !Perfis.EhGm) continue;
+                <button type="button" class="@(aba == chave ? "ativa" : "")" @onclick="() => AbrirAbaAsync(chave)">@nome</button>
             }
         </nav>
 
@@ -681,6 +682,55 @@ else
                 </section>
                 break;
 
+            case "historico":
+                <section class="bloco">
+                    <div class="cabecalho-linha">
+                        <h2>Histórico de alterações</h2>
+                        <button type="button" class="link" @onclick="CarregarHistoricoAsync">atualizar</button>
+                    </div>
+                    <p class="nota">Só você vê. "Desfazer" volta a ficha para como estava <strong>antes</strong> daquela alteração (o que veio depois também é desfeito, e o desfazer fica registrado aqui).</p>
+                    @if (historico is null)
+                    {
+                        <p class="nota">Carregando...</p>
+                    }
+                    else if (historico.Count == 0)
+                    {
+                        <p class="nota">Nenhuma alteração registrada ainda.</p>
+                    }
+                    else
+                    {
+                        <div class="historico">
+                            @foreach (var h in historico)
+                            {
+                                var item = h;
+                                <div class="hist-item">
+                                    <div class="hist-topo">
+                                        <span class="nota">@item.Quando.ToLocalTime().ToString("dd/MM HH:mm")</span>
+                                        <strong>@(item.Perfis?.Nome ?? "sistema")</strong>
+                                        <span class="espaco"></span>
+                                        @if (desfazendo == item.Id)
+                                        {
+                                            <button type="button" class="link perigo" @onclick="() => DesfazerAsync(item)">confirmar: voltar para antes disto</button>
+                                            <button type="button" class="link" @onclick="@(() => desfazendo = null)">cancelar</button>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" class="link" @onclick="@(() => desfazendo = item.Id)">↶ desfazer</button>
+                                        }
+                                    </div>
+                                    <ul>
+                                        @foreach (var m in item.Mudancas)
+                                        {
+                                            <li><span class="nota">@m.Rotulo:</span> @m.Texto</li>
+                                        }
+                                    </ul>
+                                </div>
+                            }
+                        </div>
+                    }
+                </section>
+                break;
+
             case "anotacoes":
                 <section class="bloco">
                     <h2>Anotações</h2>
@@ -719,6 +769,7 @@ else
         ("loja", "Loja"),
         ("contatos", "Contatos"),
         ("anotacoes", "Anotações"),
+        ("historico", "Histórico"),
     ];
 
     private Ficha? ficha;
@@ -753,6 +804,47 @@ else
     private string featEscolhido = "";
     private string magiaEscolhida = "";
     private bool rolando;
+    private List<HistoricoFicha>? historico;
+    private long? desfazendo;
+
+    private async Task AbrirAbaAsync(string chave)
+    {
+        aba = chave;
+        if (chave == "historico") await CarregarHistoricoAsync();
+    }
+
+    private async Task CarregarHistoricoAsync()
+    {
+        if (ficha is null) return;
+        historico = null;
+        try
+        {
+            historico = await Db.ListarAsync<HistoricoFicha>(
+                $"fichas_historico?select=id,quando,mudancas,perfis(nome)&ficha_id=eq.{ficha.Id}&order=id.desc&limit=100");
+        }
+        catch (Exception ex)
+        {
+            historico = [];
+            erro = ex.Message;
+        }
+    }
+
+    private async Task DesfazerAsync(HistoricoFicha item)
+    {
+        try
+        {
+            await Db.RpcAsync<System.Text.Json.JsonElement?>("ficha_restaurar", new { p_historico_id = item.Id });
+            desfazendo = null;
+            alterado = false;
+            await OnParametersSetAsync();
+            aba = "historico";
+            await CarregarHistoricoAsync();
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+    }
     private string? retratoEnviado;
     private bool enviandoRetrato;
     private string? msgRetrato;
