@@ -625,3 +625,13 @@ input.nome-grupo { min-width: 16rem; flex: 0 1 20rem; }
 
 /* linhas de ações empilhadas não ficam grudadas */
 .acoes-linha + .acoes-linha { margin-top: .75rem; }
+
+/* ===== Livro: botão do índice (só no celular) ===== */
+/* .botao.so-celular ganha da regra geral dos botões, que deixava o botão aparecer no computador */
+.botao.so-celular { display: none; }
+.livro-indice .campo-busca { margin-bottom: .75rem; }
+@media (max-width: 860px) {
+    .botao.so-celular { display: inline-flex; margin: 0 0 .75rem; padding: .55rem 1.1rem; }
+    .livro-indice.aberto > .campo-busca { display: flex; }
+    .livro-indice.aberto { background: var(--painel); border: 1px solid var(--borda); border-radius: 12px; padding: .9rem 1rem; }
+}
