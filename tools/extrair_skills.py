@@ -55,6 +55,11 @@ def add(tipo, origem, nome, descricao, sub=None, nivel=None, categoria=None, ext
     if mt and len(nome) > len(mt.group(0)) + 2:
         tags, nome = mt.group(1).strip(), nome[:mt.start()].strip(' :—–-')
     descricao = '\n'.join(x for x in (limpar(d) for d in descricao) if x).strip()
+    # "**Criados por SIRA, a IA Suprema**, os APEX são..." é uma frase de apresentação, não uma habilidade:
+    # vira "Origem" com a frase inteira (antes o texto começava com vírgula).
+    if descricao.startswith(','):
+        descricao = nome + descricao
+        nome = 'Origem'
     if not nome or nome in ('Traços', 'Traços Adicionais', 'Cultura') or nome.lower().startswith('obs'):
         return
     if tipo == 'classe' and re.match(r'^(Feat( Inicial)?|Skill d[ae] Subclasse|Habilidade da Subclasse|Escolha (uma|sua) Subclasse)$', nome):
