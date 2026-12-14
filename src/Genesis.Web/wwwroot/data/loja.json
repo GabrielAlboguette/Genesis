@@ -1,0 +1,634 @@
+[
+ {
+  "id": "armas-comuns-espada-curta",
+  "nome": "Espada Curta",
+  "categoria": "Armas Comuns",
+  "descricao": "Tipo: Leve · Dano Base: 1d6 cortante · Propriedades: Leve, Furtiva",
+  "preco": 15,
+  "raridade": null
+ },
+ {
+  "id": "armas-comuns-espada-normal",
+  "nome": "Espada Normal",
+  "categoria": "Armas Comuns",
+  "descricao": "Tipo: Versátil · Dano Base: 1d8 cortante · Propriedades: Versátil",
+  "preco": 15,
+  "raridade": null
+ },
+ {
+  "id": "armas-comuns-espada-grande",
+  "nome": "Espada Grande",
+  "categoria": "Armas Comuns",
+  "descricao": "Tipo: Pesada · Dano Base: 1d10 cortante · Propriedades: Duas Mãos",
+  "preco": 35,
+  "raridade": null
+ },
+ {
+  "id": "armas-comuns-machado-de-mao",
+  "nome": "Machado de Mão",
+  "categoria": "Armas Comuns",
+  "descricao": "Tipo: Leve · Dano Base: 1d6 cortante · Propriedades: Leve, Arremessável (6m)",
+  "preco": 12,
+  "raridade": null
+ },
+ {
+  "id": "armas-comuns-machado-de-batalha",
+  "nome": "Machado de Batalha",
+  "categoria": "Armas Comuns",
+  "descricao": "Tipo: Pesada · Dano Base: 1d10 cortante",
+  "preco": 30,
+  "raridade": null
+ },
+ {
+  "id": "armas-comuns-lanca",
+  "nome": "Lança",
+  "categoria": "Armas Comuns",
+  "descricao": "Tipo: Versátil · Dano Base: 1d8 perfurante · Propriedades: Alcance (3m), Arremessável (6m)",
+  "preco": 18,
+  "raridade": null
+ },
+ {
+  "id": "armas-comuns-lanca-longa",
+  "nome": "Lança Longa",
+  "categoria": "Armas Comuns",
+  "descricao": "Tipo: Pesada · Dano Base: 1d10 perfurante · Propriedades: Alcance (4,5m), Duas Mãos",
+  "preco": 28,
+  "raridade": null
+ },
+ {
+  "id": "armas-comuns-cajado-de-guerra",
+  "nome": "Cajado de Guerra",
+  "categoria": "Armas Comuns",
+  "descricao": "Tipo: Mágica/Leve · Dano Base: 1d6 mágico · Propriedades: Canaliza magias (conjuradores)",
+  "preco": 20,
+  "raridade": null
+ },
+ {
+  "id": "armas-comuns-foice-curva",
+  "nome": "Foice Curva",
+  "categoria": "Armas Comuns",
+  "descricao": "Tipo: Leve · Dano Base: 1d6 cortante · Propriedades: Crítico com 19-20",
+  "preco": 14,
+  "raridade": null
+ },
+ {
+  "id": "armas-comuns-arco-curto",
+  "nome": "Arco Curto",
+  "categoria": "Armas Comuns",
+  "descricao": "Tipo: Distância · Dano Base: 1d6 perfurante · Propriedades: Alcance 18m, 10 flechas inclusas",
+  "preco": 25,
+  "raridade": null
+ },
+ {
+  "id": "armas-comuns-arco-longo",
+  "nome": "Arco Longo",
+  "categoria": "Armas Comuns",
+  "descricao": "Tipo: Distância · Dano Base: 1d8 perfurante · Propriedades: Alcance 30m, requer 2 mãos",
+  "preco": 40,
+  "raridade": null
+ },
+ {
+  "id": "armas-comuns-besta-de-pulso",
+  "nome": "Besta de Pulso",
+  "categoria": "Armas Comuns",
+  "descricao": "Tipo: Distância · Dano Base: 1d10 perfurante · Propriedades: Alcance 24m, Recarga, 5 virotes",
+  "preco": 55,
+  "raridade": null
+ },
+ {
+  "id": "escudos-e-armaduras-escudo-de-madeira",
+  "nome": "Escudo de Madeira",
+  "categoria": "Escudos e Armaduras",
+  "descricao": "Tipo: Leve · Bônus: +1 Constituição",
+  "preco": 10,
+  "raridade": null
+ },
+ {
+  "id": "escudos-e-armaduras-escudo-reforcado",
+  "nome": "Escudo Reforçado",
+  "categoria": "Escudos e Armaduras",
+  "descricao": "Tipo: Médio · Bônus: +2 Constituição",
+  "preco": 25,
+  "raridade": null
+ },
+ {
+  "id": "escudos-e-armaduras-armadura-de-couro",
+  "nome": "Armadura de Couro",
+  "categoria": "Escudos e Armaduras",
+  "descricao": "Tipo: Leve · Bônus: +10 Barreira",
+  "preco": 20,
+  "raridade": null
+ },
+ {
+  "id": "escudos-e-armaduras-malha-de-cobre",
+  "nome": "Malha de Cobre",
+  "categoria": "Escudos e Armaduras",
+  "descricao": "Tipo: Média · Bônus: +20 Barreira · Penalidade de Destreza: -1 em testes de Furtividade",
+  "preco": 35,
+  "raridade": null
+ },
+ {
+  "id": "escudos-e-armaduras-armadura-de-ossos",
+  "nome": "Armadura de Ossos",
+  "categoria": "Escudos e Armaduras",
+  "descricao": "Tipo: Pesada · Bônus: +30 Barreira · Penalidade de Destreza: -2 Destreza",
+  "preco": 50,
+  "raridade": null
+ },
+ {
+  "id": "escudos-e-armaduras-couraca-de-mythril",
+  "nome": "Couraça de Mythril",
+  "categoria": "Escudos e Armaduras",
+  "descricao": "Tipo: Leve (rara) · Bônus: +30 Barreira e +10 HP · Penalidade de Destreza: Nenhuma",
+  "preco": 90,
+  "raridade": null
+ },
+ {
+  "id": "itens-e-suprimentos-kit-de-aventureiro",
+  "nome": "Kit de Aventureiro",
+  "categoria": "Itens e Suprimentos",
+  "descricao": "Descrição: Corda, pederneira, ração x3, cantil, tocha x2",
+  "preco": 10,
+  "raridade": null
+ },
+ {
+  "id": "itens-e-suprimentos-pocao-de-cura-leve",
+  "nome": "Poção de Cura Leve",
+  "categoria": "Itens e Suprimentos",
+  "descricao": "Descrição: Restaura 2d6 + Sab. PV",
+  "preco": 25,
+  "raridade": null
+ },
+ {
+  "id": "itens-e-suprimentos-pocao-de-mana-leve",
+  "nome": "Poção de Mana Leve",
+  "categoria": "Itens e Suprimentos",
+  "descricao": "Descrição: Recupera 1 slot de magia de até 2º nível",
+  "preco": 30,
+  "raridade": null
+ },
+ {
+  "id": "itens-e-suprimentos-kit-de-furtividade",
+  "nome": "Kit de Furtividade",
+  "categoria": "Itens e Suprimentos",
+  "descricao": "Descrição: Reduz ruído e trilha em terrenos difíceis",
+  "preco": 12,
+  "raridade": null
+ },
+ {
+  "id": "itens-e-suprimentos-kit-de-venenos",
+  "nome": "Kit de Venenos",
+  "categoria": "Itens e Suprimentos",
+  "descricao": "Descrição: Permite criar 1 dose fraca com teste de alquimia",
+  "preco": 15,
+  "raridade": null
+ },
+ {
+  "id": "itens-e-suprimentos-espelho-de-prata",
+  "nome": "Espelho de Prata",
+  "categoria": "Itens e Suprimentos",
+  "descricao": "Descrição: Reflete ilusões, dura 1 uso",
+  "preco": 18,
+  "raridade": null
+ },
+ {
+  "id": "itens-e-suprimentos-mapa-de-fragmento",
+  "nome": "Mapa de Fragmento",
+  "categoria": "Itens e Suprimentos",
+  "descricao": "Descrição: Revela parte do território local",
+  "preco": 5,
+  "raridade": null
+ },
+ {
+  "id": "itens-e-suprimentos-grimorio-vazio",
+  "nome": "Grimório Vazio",
+  "categoria": "Itens e Suprimentos",
+  "descricao": "Descrição: Armazena até 10 magias conhecidas",
+  "preco": 40,
+  "raridade": null
+ },
+ {
+  "id": "itens-e-suprimentos-frasco-de-tinta-arcana",
+  "nome": "Frasco de Tinta Arcana",
+  "categoria": "Itens e Suprimentos",
+  "descricao": "Descrição: Necessária para copiar magias no grimório",
+  "preco": 8,
+  "raridade": null
+ },
+ {
+  "id": "armas-magicas-lamina-do-eclipse",
+  "nome": "Lâmina do Eclipse",
+  "categoria": "Armas Mágicas",
+  "descricao": "Tipo: Pesada · Efeitos: +1d6 Trevas. Crítico: alvo testa CON ou fica Cego 1 turno",
+  "preco": 750,
+  "raridade": "Raro"
+ },
+ {
+  "id": "armas-magicas-cajado-da-memoria",
+  "nome": "Cajado da Memória",
+  "categoria": "Armas Mágicas",
+  "descricao": "Tipo: Mágica · Efeitos: 1 P.D.: reconjura magia de até 2º nível já usada",
+  "preco": 700,
+  "raridade": "Raro"
+ },
+ {
+  "id": "armas-magicas-machado-devorador",
+  "nome": "Machado Devorador",
+  "categoria": "Armas Mágicas",
+  "descricao": "Tipo: Pesada · Efeitos: +2d6 de dano contra alvos abaixo da metade do PV",
+  "preco": 700,
+  "raridade": "Raro"
+ },
+ {
+  "id": "armas-magicas-adaga-da-distorcao",
+  "nome": "Adaga da Distorção",
+  "categoria": "Armas Mágicas",
+  "descricao": "Tipo: Leve · Efeitos: Ao acertar, teleporta 3m sem provocar ataques (1x/turno)",
+  "preco": 450,
+  "raridade": "Incomum"
+ },
+ {
+  "id": "armas-magicas-arco-sussurrante",
+  "nome": "Arco Sussurrante",
+  "categoria": "Armas Mágicas",
+  "descricao": "Tipo: Distância · Efeitos: Atacar Escondido não revela sua posição; +2 Furtividade na sombra",
+  "preco": 400,
+  "raridade": "Incomum"
+ },
+ {
+  "id": "armas-magicas-lanca-da-serpente-lunar",
+  "nome": "Lança da Serpente Lunar",
+  "categoria": "Armas Mágicas",
+  "descricao": "Tipo: Versátil · Efeitos: +1d6 Veneno; alvo testa CON ou fica Envenenado 1 turno",
+  "preco": 700,
+  "raridade": "Raro"
+ },
+ {
+  "id": "armaduras-escudos-misticos-couraca-de-ferro",
+  "nome": "Couraça de Ferro",
+  "categoria": "Armaduras & Escudos Místicos",
+  "descricao": "Tipo: Leve · Efeitos: +10 Barreira; −3 dano Cortante/Perfurante; vantagem contra Natureza",
+  "preco": 750,
+  "raridade": "Raro"
+ },
+ {
+  "id": "armaduras-escudos-misticos-armadura-do-esquecido",
+  "nome": "Armadura do Esquecido",
+  "categoria": "Armaduras & Escudos Místicos",
+  "descricao": "Tipo: Média · Efeitos: +20 Barreira, +2 Resistência; imune a detecção e adivinhação",
+  "preco": 750,
+  "raridade": "Raro"
+ },
+ {
+  "id": "armaduras-escudos-misticos-escudo-do-tita",
+  "nome": "Escudo do Titã",
+  "categoria": "Armaduras & Escudos Místicos",
+  "descricao": "Tipo: Escudo · Efeitos: +3 CON. Reação: ataque em aliado a 1,5m mira você",
+  "preco": 800,
+  "raridade": "Raro"
+ },
+ {
+  "id": "armaduras-escudos-misticos-pele-de-basilisco",
+  "nome": "Pele de Basilisco",
+  "categoria": "Armaduras & Escudos Místicos",
+  "descricao": "Tipo: Leve · Efeitos: +10 Barreira; −2d4 no 1º dano físico da rodada",
+  "preco": 650,
+  "raridade": "Raro"
+ },
+ {
+  "id": "armaduras-escudos-misticos-manto-das-brumas-eternas",
+  "nome": "Manto das Brumas Eternas",
+  "categoria": "Armaduras & Escudos Místicos",
+  "descricao": "Tipo: Capa · Efeitos: 1 P.D.: Voo de 9m por 3 turnos",
+  "preco": 400,
+  "raridade": "Incomum"
+ },
+ {
+  "id": "pocoes-consumiveis-magicos-pocao-de-sangue-estelar",
+  "nome": "Poção de Sangue Estelar",
+  "categoria": "Poções & Consumíveis Mágicos",
+  "descricao": "Efeitos: Cura 4d6 PV e remove 1 condição negativa",
+  "preco": 150,
+  "raridade": null
+ },
+ {
+  "id": "pocoes-consumiveis-magicos-pocao-de-invisibilidade",
+  "nome": "Poção de Invisibilidade",
+  "categoria": "Poções & Consumíveis Mágicos",
+  "descricao": "Efeitos: Fica Invisível por 3 turnos (atacar ou conjurar encerra)",
+  "preco": 180,
+  "raridade": null
+ },
+ {
+  "id": "pocoes-consumiveis-magicos-elixir-do-tita-caido",
+  "nome": "Elixir do Titã Caído",
+  "categoria": "Poções & Consumíveis Mágicos",
+  "descricao": "Efeitos: +3 em testes de Força e +1d4 de dano corpo a corpo por 5 turnos",
+  "preco": 160,
+  "raridade": null
+ },
+ {
+  "id": "pocoes-consumiveis-magicos-foco-mental-de-vorthax",
+  "nome": "Foco Mental de Vorthax",
+  "categoria": "Poções & Consumíveis Mágicos",
+  "descricao": "Efeitos: Recupera 1 magia gasta de até 3º nível e dá vantagem contra Pavor",
+  "preco": 220,
+  "raridade": null
+ },
+ {
+  "id": "pocoes-consumiveis-magicos-po-da-nuvem-distorcida",
+  "nome": "Pó da Nuvem Distorcida",
+  "categoria": "Poções & Consumíveis Mágicos",
+  "descricao": "Efeitos: Neblina de 6m por 3 turnos: bloqueia visão e magias de localização",
+  "preco": 100,
+  "raridade": null
+ },
+ {
+  "id": "pocoes-consumiveis-magicos-frasco-da-fenix",
+  "nome": "Frasco da Fênix",
+  "categoria": "Poções & Consumíveis Mágicos",
+  "descricao": "Efeitos: Ressuscita aliado morto há até 1 turno com 1d10 PV e 1 de Exaustão",
+  "preco": 300,
+  "raridade": null
+ },
+ {
+  "id": "reliquias-itens-singulares-anel-de-syrax",
+  "nome": "Anel de Syrax",
+  "categoria": "Relíquias & Itens Singulares",
+  "descricao": "Efeitos Únicos: 1 P.D.: sua próxima magia ignora resistências do alvo, que tem desvantagem no teste",
+  "preco": 750,
+  "raridade": "Raro"
+ },
+ {
+  "id": "reliquias-itens-singulares-amuleto-de-pan-gu",
+  "nome": "Amuleto de Pan Gu",
+  "categoria": "Relíquias & Itens Singulares",
+  "descricao": "Efeitos Únicos: Resistência a dano de Luz e vantagem em testes contra Charme",
+  "preco": 700,
+  "raridade": "Raro"
+ },
+ {
+  "id": "reliquias-itens-singulares-espelho-da-alma-velada",
+  "nome": "Espelho da Alma Velada",
+  "categoria": "Relíquias & Itens Singulares",
+  "descricao": "Efeitos Únicos: 1 P.D. (reação): reflete uma magia de até 3º nível ao conjurador",
+  "preco": 800,
+  "raridade": "Raro"
+ },
+ {
+  "id": "reliquias-itens-singulares-mascara-de-morana",
+  "nome": "Máscara de Morana",
+  "categoria": "Relíquias & Itens Singulares",
+  "descricao": "Efeitos Únicos: 1 P.D.: fala com mortos por 1 min. Recupera 1d8 PV quando alguém morre a 9m",
+  "preco": 700,
+  "raridade": "Raro"
+ },
+ {
+  "id": "reliquias-itens-singulares-relicario-da-senhora-prata",
+  "nome": "Relicário da Senhora Prata",
+  "categoria": "Relíquias & Itens Singulares",
+  "descricao": "Efeitos Únicos: 1 P.D.: +5 em todos os testes por 2 turnos (não soma em ataques)",
+  "preco": 800,
+  "raridade": "Raro"
+ },
+ {
+  "id": "tabela-de-aneis-e-acessorios-aneis-de-atributo-1-forca",
+  "nome": "Anéis de Atributo +1: Força",
+  "categoria": "Tabela de Anéis e Acessórios",
+  "descricao": "Bônus de Combate: +1d4 de dano com Armas Pesadas · Material: Pedra de Aço Vivo",
+  "preco": 350,
+  "raridade": "Incomum"
+ },
+ {
+  "id": "tabela-de-aneis-e-acessorios-aneis-de-atributo-1-destreza",
+  "nome": "Anéis de Atributo +1: Destreza",
+  "categoria": "Tabela de Anéis e Acessórios",
+  "descricao": "Bônus de Combate: +1d4 de dano com Armas Leves/Distância · Material: Essência do Vento",
+  "preco": 350,
+  "raridade": "Incomum"
+ },
+ {
+  "id": "tabela-de-aneis-e-acessorios-aneis-de-atributo-1-inteligencia",
+  "nome": "Anéis de Atributo +1: Inteligência",
+  "categoria": "Tabela de Anéis e Acessórios",
+  "descricao": "Bônus de Combate: +1d4 de dano em 1 alvo por magia · Material: Cristal Azul",
+  "preco": 350,
+  "raridade": "Incomum"
+ },
+ {
+  "id": "tabela-de-aneis-e-acessorios-aneis-de-atributo-1-sabedoria",
+  "nome": "Anéis de Atributo +1: Sabedoria",
+  "categoria": "Tabela de Anéis e Acessórios",
+  "descricao": "Bônus de Combate: +2 em testes para resistir a magias · Material: Pó Lunar",
+  "preco": 350,
+  "raridade": "Incomum"
+ },
+ {
+  "id": "tabela-de-aneis-e-acessorios-aneis-de-atributo-1-carisma",
+  "nome": "Anéis de Atributo +1: Carisma",
+  "categoria": "Tabela de Anéis e Acessórios",
+  "descricao": "Bônus de Combate: +1d4 Sônico em 1 alvo por Magia Sonora · Material: Eco de Voz",
+  "preco": 350,
+  "raridade": "Incomum"
+ },
+ {
+  "id": "tabela-de-aneis-e-acessorios-aneis-de-atributo-1-constituicao",
+  "nome": "Anéis de Atributo +1: Constituição",
+  "categoria": "Tabela de Anéis e Acessórios",
+  "descricao": "Bônus de Combate: +2 Resistência · Material: Escama de Besta",
+  "preco": 350,
+  "raridade": "Incomum"
+ },
+ {
+  "id": "tabela-de-aneis-e-acessorios-amuleto-de-vitalidade",
+  "nome": "Amuleto de Vitalidade",
+  "categoria": "Tabela de Anéis e Acessórios",
+  "descricao": "Efeito: 1 P.D. — ação bônus: recupera PV igual a Nível + Constituição. · Material: Cristal Verde, Semente Viva",
+  "preco": 400,
+  "raridade": "Incomum"
+ },
+ {
+  "id": "tabela-de-aneis-e-acessorios-anel-da-furia-menor",
+  "nome": "Anel da Fúria Menor",
+  "categoria": "Tabela de Anéis e Acessórios",
+  "descricao": "Efeito: 1 P.D. — reação ao cair abaixo de 50% do PV: por 2 turnos, +1d6 de dano corpo a corpo e vantagem contra Pavor. · Material: Núcleo Rubro, Sangue de Besta",
+  "preco": 400,
+  "raridade": "Incomum"
+ },
+ {
+  "id": "tabela-de-aneis-e-acessorios-anel-da-sombra-silenciosa",
+  "nome": "Anel da Sombra Silenciosa",
+  "categoria": "Tabela de Anéis e Acessórios",
+  "descricao": "Efeito: +2 em Furtividade. 1 P.D. — ação bônus: fica Invisível até o seu próximo turno (atacar encerra). · Material: Essência Sombria",
+  "preco": 450,
+  "raridade": "Incomum"
+ },
+ {
+  "id": "tabela-de-aneis-e-acessorios-anel-do-andarilho",
+  "nome": "Anel do Andarilho",
+  "categoria": "Tabela de Anéis e Acessórios",
+  "descricao": "Efeito: +3m de Movimento e ignora terreno difícil não mágico. · Material: Essência do Vento",
+  "preco": 300,
+  "raridade": "Incomum"
+ },
+ {
+  "id": "tabela-de-aneis-e-acessorios-amuleto-da-mente-serena",
+  "nome": "Amuleto da Mente Serena",
+  "categoria": "Tabela de Anéis e Acessórios",
+  "descricao": "Efeito: Perdas de Sanidade são reduzidas em 2 (mínimo 1). · Material: Pó de Âmbar",
+  "preco": 400,
+  "raridade": "Incomum"
+ },
+ {
+  "id": "tabela-de-aneis-e-acessorios-pingente-do-foco-arcano",
+  "nome": "Pingente do Foco Arcano",
+  "categoria": "Tabela de Anéis e Acessórios",
+  "descricao": "Efeito: +2 nas rolagens de ataque mágico e +1 na CD Mágica. · Material: Cristal Lapidado",
+  "preco": 700,
+  "raridade": "Raro"
+ },
+ {
+  "id": "tabela-de-aneis-e-acessorios-anel-de-resistencia-elemental",
+  "nome": "Anel de Resistência Elemental",
+  "categoria": "Tabela de Anéis e Acessórios",
+  "descricao": "Efeito: Escolha ao forjar: Fogo, Gelo, Raio, Água, Terra ou Ar. Reduz o dano desse tipo em 3 + Proficiência e dá vantagem contra a condição do elemento. · Material: Essência Elemental",
+  "preco": 650,
+  "raridade": "Raro"
+ },
+ {
+  "id": "tabela-de-aneis-e-acessorios-colar-da-serenidade",
+  "nome": "Colar da Serenidade",
+  "categoria": "Tabela de Anéis e Acessórios",
+  "descricao": "Efeito: Vantagem contra Pavor e Charme. 1 P.D. — reação: encerra um desses efeitos em você ou num aliado a até 9m. · Material: Essência Etérea",
+  "preco": 700,
+  "raridade": "Raro"
+ },
+ {
+  "id": "tabela-de-aneis-e-acessorios-anel-do-luar-de-argenta",
+  "nome": "Anel do Luar de Argenta",
+  "categoria": "Tabela de Anéis e Acessórios",
+  "descricao": "Efeito: +2 Resistência à noite. 1 P.D. — reação ao ser atingido: reduz o dano em 2d6 + Sabedoria. · Material: Pó Lunar, Catalisador Lunar",
+  "preco": 750,
+  "raridade": "Raro"
+ },
+ {
+  "id": "tabela-de-aneis-e-acessorios-anel-cromatico",
+  "nome": "Anel Cromático",
+  "categoria": "Tabela de Anéis e Acessórios",
+  "descricao": "Efeito: Ressoa com sua Cor da Alma: +PV máximo igual ao Bônus de HP da Cor × Proficiência. · Material: Essência Prismática",
+  "preco": 800,
+  "raridade": "Raro"
+ },
+ {
+  "id": "catalogo-de-minerios-ferro",
+  "nome": "Ferro",
+  "categoria": "Catálogo de Minérios",
+  "descricao": "Raridade: Comum · Onde se encontra: Qualquer cordilheira ou mina",
+  "preco": 3,
+  "raridade": "Comum"
+ },
+ {
+  "id": "catalogo-de-minerios-cobre",
+  "nome": "Cobre",
+  "categoria": "Catálogo de Minérios",
+  "descricao": "Raridade: Comum · Onde se encontra: Colinas e minas do Sul",
+  "preco": 4,
+  "raridade": "Comum"
+ },
+ {
+  "id": "catalogo-de-minerios-estanho",
+  "nome": "Estanho",
+  "categoria": "Catálogo de Minérios",
+  "descricao": "Raridade: Comum · Onde se encontra: Rios e veios do Sul",
+  "preco": 4,
+  "raridade": "Comum"
+ },
+ {
+  "id": "catalogo-de-minerios-aco-vivo",
+  "nome": "Aço Vivo",
+  "categoria": "Catálogo de Minérios",
+  "descricao": "Raridade: Incomum · Onde se encontra: Ruínas dos Filhos da Aurora, no Norte. A pedra pulsa devagar, como um coração dormindo.",
+  "preco": 25,
+  "raridade": "Incomum"
+ },
+ {
+  "id": "catalogo-de-minerios-prata",
+  "nome": "Prata",
+  "categoria": "Catálogo de Minérios",
+  "descricao": "Raridade: Incomum · Onde se encontra: Veios consagrados nas montanhas. Dizem que é sangue de eras passadas.",
+  "preco": 28,
+  "raridade": "Incomum"
+ },
+ {
+  "id": "catalogo-de-minerios-sal-gema",
+  "nome": "Sal-Gema",
+  "categoria": "Catálogo de Minérios",
+  "descricao": "Raridade: Incomum · Onde se encontra: Planícies de Sal do Norte. O sal que guarda memória.",
+  "preco": 15,
+  "raridade": "Incomum"
+ },
+ {
+  "id": "catalogo-de-minerios-mythril",
+  "nome": "Mythril",
+  "categoria": "Catálogo de Minérios",
+  "descricao": "Raridade: Raro · Onde se encontra: Veios profundos sob as cidades anãs",
+  "preco": 80,
+  "raridade": "Raro"
+ },
+ {
+  "id": "catalogo-de-minerios-aco-lunar",
+  "nome": "Aço Lunar",
+  "categoria": "Catálogo de Minérios",
+  "descricao": "Raridade: Raro · Onde se encontra: Crateras de meteoros, nos Campos de Sal",
+  "preco": 75,
+  "raridade": "Raro"
+ },
+ {
+  "id": "catalogo-de-minerios-vidro-lunar",
+  "nome": "Vidro Lunar",
+  "categoria": "Catálogo de Minérios",
+  "descricao": "Raridade: Raro · Onde se encontra: Deserto de Dak, onde a areia foi fundida pelo tempo",
+  "preco": 60,
+  "raridade": "Raro"
+ },
+ {
+  "id": "catalogo-de-minerios-aco-de-hiljorda",
+  "nome": "Aço de Hiljorda",
+  "categoria": "Catálogo de Minérios",
+  "descricao": "Raridade: Épico · Onde se encontra: Fornalhas vulcânicas de Hiljorda",
+  "preco": 220,
+  "raridade": "Épico"
+ },
+ {
+  "id": "catalogo-de-minerios-ferro-raiz",
+  "nome": "Ferro-Raiz",
+  "categoria": "Catálogo de Minérios",
+  "descricao": "Raridade: Épico · Onde se encontra: Raízes petrificadas de Yggdrasil e terras draconianas",
+  "preco": 240,
+  "raridade": "Épico"
+ },
+ {
+  "id": "catalogo-de-minerios-umbrita",
+  "nome": "Umbrita",
+  "categoria": "Catálogo de Minérios",
+  "descricao": "Raridade: Épico · Onde se encontra: Fundo do Abismo de Umbrum",
+  "preco": 260,
+  "raridade": "Épico"
+ },
+ {
+  "id": "catalogo-de-minerios-metal-vivo",
+  "nome": "Metal Vivo",
+  "categoria": "Catálogo de Minérios",
+  "descricao": "Raridade: Lendário · Onde se encontra: Destroços das naves do Império, montanhas de metal que ainda se mexem",
+  "preco": 700,
+  "raridade": "Lendário"
+ },
+ {
+  "id": "catalogo-de-minerios-cristal-de-dak",
+  "nome": "Cristal de Dak",
+  "categoria": "Catálogo de Minérios",
+  "descricao": "Raridade: Lendário · Onde se encontra: Ruínas do Reino de Cristal, sob a Cascata do Olho do Tempo",
+  "preco": 900,
+  "raridade": "Lendário"
+ }
+]

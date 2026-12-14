@@ -100,6 +100,9 @@ public sealed class FichaDados
     public int BarreiraBonus { get; set; }
     public int BarreiraDano { get; set; }
 
+    /// <summary>Carteira em Korins (₭)</summary>
+    public int Korins { get; set; }
+
     // Condições
     public int Exaustao { get; set; } = 6;
     public int Fome { get; set; } = 2;

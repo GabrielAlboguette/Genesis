@@ -33,6 +33,7 @@ jobs:
         run: |
           python tools/gerar_livro.py fonte/homebrewery.md src/Genesis.Web/wwwroot/data/livro
           python tools/extrair_skills.py fonte/homebrewery.md src/Genesis.Web/wwwroot/data/skills.json
+          python tools/extrair_loja.py fonte/homebrewery.md src/Genesis.Web/wwwroot/data/loja.json
 
       - name: Salvar no repositório
         id: commit

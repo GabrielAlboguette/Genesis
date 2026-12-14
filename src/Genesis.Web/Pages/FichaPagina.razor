@@ -553,6 +553,11 @@ else
 
             case "inventario":
                 <section class="bloco">
+                    <div class="carteira">
+                        <span>💰 Korins</span>
+                        <input class="mini" type="number" @bind="ficha.Dados.Korins" />
+                        <strong>₭</strong>
+                    </div>
                     <div class="cabecalho-linha">
                         <h2>Inventário</h2>
                         <p class="nota">Itens: @c.PesoItens.ToString("0.##") kg · Peso total (com o personagem): <strong>@c.PesoTotal.ToString("0.##") kg</strong></p>
@@ -585,6 +590,41 @@ else
                         </select>
                         <button type="button" class="botao secundario" @onclick="AdicionarComida" disabled="@(comidaEscolhida == 0)">Adicionar</button>
                     </div>
+                </section>
+                break;
+
+            case "loja":
+                <section class="bloco">
+                    <div class="cabecalho-linha">
+                        <h2>Loja de Genesis</h2>
+                        <span class="carteira">💰 <strong>@ficha.Dados.Korins ₭</strong></span>
+                    </div>
+                    <div class="acoes-linha">
+                        <input placeholder="Buscar item..." @bind="buscaLoja" @bind:event="oninput" />
+                        <select @bind="categoriaLoja">
+                            <option value="">Todas as categorias</option>
+                            @foreach (var cat in loja.Select(x => x.Categoria).Distinct())
+                            {
+                                <option value="@cat">@cat</option>
+                            }
+                        </select>
+                    </div>
+                    @if (mensagemLoja is not null) { <p class="nota">@mensagemLoja</p> }
+                    <table class="tabela loja">
+                        <thead><tr><th>Item</th><th>Descrição</th><th>Preço</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var item in LojaFiltrada)
+                            {
+                                var it = item;
+                                <tr>
+                                    <td><strong>@it.Nome</strong>@if (it.Raridade is not null) { <br /><small class="raridade @it.Raridade">@it.Raridade</small> }</td>
+                                    <td class="nota">@it.Descricao</td>
+                                    <td>@it.Preco.ToString("N0") ₭</td>
+                                    <td><button type="button" class="botao-mini" disabled="@(ficha.Dados.Korins < it.Preco || salvando)" @onclick="() => ComprarAsync(it)">Comprar</button></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
                 </section>
                 break;
 
@@ -650,6 +690,7 @@ else
         ("habilidades", "Habilidades"),
         ("equipamentos", "Equipamentos"),
         ("inventario", "Inventário"),
+        ("loja", "Loja"),
         ("contatos", "Contatos"),
         ("anotacoes", "Anotações"),
     ];
@@ -659,6 +700,29 @@ else
     private List<Raca> racas = [];
     private List<Cor> cores = [];
     private List<Comida> comidas = [];
+    private List<ItemLoja> loja = [];
+    private string buscaLoja = "";
+    private string categoriaLoja = "";
+    private string? mensagemLoja;
+
+    private IEnumerable<ItemLoja> LojaFiltrada => loja
+        .Where(x => string.IsNullOrEmpty(categoriaLoja) || x.Categoria == categoriaLoja)
+        .Where(x => string.IsNullOrWhiteSpace(buscaLoja)
+                    || (x.Nome + " " + x.Descricao).Contains(buscaLoja.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private async Task ComprarAsync(ItemLoja item)
+    {
+        if (ficha is null || ficha.Dados.Korins < item.Preco) return;
+        ficha.Dados.Korins -= item.Preco;
+        var existente = ficha.Dados.Inventario.FirstOrDefault(x => x.Nome == item.Nome);
+        if (existente is not null)
+            existente.Quantidade++;
+        else
+            ficha.Dados.Inventario.Add(new ItemInventario { Nome = item.Nome, Quantidade = 1, Descricao = item.Descricao });
+        alterado = true;
+        await SalvarAsync();
+        mensagemLoja = erro is null ? $"Comprou {item.Nome} por {item.Preco:N0} ₭. Está no Inventário." : null;
+    }
     private List<Skill> skills = [];
     private string featEscolhido = "";
     private string magiaEscolhida = "";
@@ -734,6 +798,7 @@ else
             comidas = await Catalogo.ComidasAsync();
             skills = await Skills.TodasAsync();
             progressao = await Skills.ProgressaoAsync();
+            loja = await Skills.LojaAsync();
         }
         catch (Exception ex)
         {

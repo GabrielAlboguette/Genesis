@@ -399,3 +399,14 @@ select option:disabled { color: #6b6480; }
 .atributos-subida { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; margin-bottom: .8rem; }
 .attr-subida { display: inline-flex; align-items: center; gap: .35rem; }
 .attr-subida span { color: var(--texto-2); width: 2.2rem; }
+
+/* ===== Loja ===== */
+.carteira { display: inline-flex; align-items: center; gap: .5rem; color: var(--ouro-claro); margin-bottom: .6rem; }
+.tabela.loja td { vertical-align: top; }
+.tabela.loja .nota { font-size: .85rem; }
+.raridade { font-size: .72rem; border-radius: 99px; padding: 0 .45rem; }
+.raridade.Comum { background: #ffffff14; }
+.raridade.Incomum { background: #5fd38d26; color: #5fd38d; }
+.raridade.Raro { background: #4f9dff26; color: #8fc7ff; }
+.raridade.Épico { background: #b55cf033; color: #d7a6ff; }
+.raridade.Lendário { background: #ffb34733; color: #ffd28a; }

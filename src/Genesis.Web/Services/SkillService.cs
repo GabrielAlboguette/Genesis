@@ -8,6 +8,11 @@ public sealed class SkillService(HttpClient http)
 {
     private List<Skill>? _todas;
     private Dictionary<string, MarcosClasse>? _progressao;
+    private List<ItemLoja>? _loja;
+
+    /// <summary>Itens da Loja de Genesis (data/loja.json)</summary>
+    public async Task<List<ItemLoja>> LojaAsync() =>
+        _loja ??= await http.GetFromJsonAsync<List<ItemLoja>>("data/loja.json", DataApi.Json) ?? [];
 
     /// <summary>Em que nível de cada classe se escolhe feat e subclasse (data/progressao.json)</summary>
     public async Task<Dictionary<string, MarcosClasse>> ProgressaoAsync() =>

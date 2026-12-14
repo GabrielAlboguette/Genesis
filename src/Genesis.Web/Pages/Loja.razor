@@ -1,0 +1,52 @@
+@page "/loja"
+@inject SkillService Skills
+
+<PageTitle>Loja de Genesis</PageTitle>
+
+<section class="painel">
+    <div class="cabecalho-linha">
+        <h1>Loja de Genesis</h1>
+        <div class="acoes-linha">
+            <input placeholder="Buscar item..." @bind="busca" @bind:event="oninput" />
+            <select @bind="categoria">
+                <option value="">Todas as categorias</option>
+                @foreach (var cat in itens.Select(x => x.Categoria).Distinct())
+                {
+                    <option value="@cat">@cat</option>
+                }
+            </select>
+        </div>
+    </div>
+    <p class="nota">Para comprar, abra sua ficha e use a aba <strong>Loja</strong>: o preço sai dos Korins do personagem e o item vai para o Inventário.</p>
+
+    @foreach (var grupo in Filtrados.GroupBy(x => x.Categoria))
+    {
+        <h2>@grupo.Key</h2>
+        <table class="tabela loja">
+            <thead><tr><th>Item</th><th>Descrição</th><th>Preço</th></tr></thead>
+            <tbody>
+                @foreach (var it in grupo)
+                {
+                    <tr>
+                        <td><strong>@it.Nome</strong>@if (it.Raridade is not null) { <br /><small class="raridade @it.Raridade">@it.Raridade</small> }</td>
+                        <td class="nota">@it.Descricao</td>
+                        <td>@it.Preco.ToString("N0") ₭</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+@code {
+    private List<ItemLoja> itens = [];
+    private string busca = "";
+    private string categoria = "";
+
+    private IEnumerable<ItemLoja> Filtrados => itens
+        .Where(x => string.IsNullOrEmpty(categoria) || x.Categoria == categoria)
+        .Where(x => string.IsNullOrWhiteSpace(busca)
+                    || (x.Nome + " " + x.Descricao).Contains(busca.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync() => itens = await Skills.LojaAsync();
+}
