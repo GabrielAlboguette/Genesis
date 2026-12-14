@@ -1,0 +1,193 @@
+@page "/ficha/{Id:guid}/imprimir"
+@layout ImprimirLayout
+@inject AuthService Auth
+@inject DataApi Db
+@inject CatalogoService Catalogo
+@inject SkillService Skills
+@inject IJSRuntime Js
+
+<PageTitle>@(ficha?.NomePersonagem ?? "Ficha") — imprimir</PageTitle>
+
+@if (erro is not null)
+{
+    <p class="erro">@erro</p>
+}
+else if (ficha is null)
+{
+    <p>Carregando...</p>
+}
+else
+{
+    var c = Calc;
+    var d = ficha.Dados;
+    <div class="barra-imprimir">
+        <a href="@($"ficha/{ficha.Id}")">← Voltar para a ficha</a>
+        <button class="botao" @onclick="ImprimirAsync">🖨 Imprimir / Salvar em PDF</button>
+        <span class="nota">Na janela de impressão, escolha "Salvar como PDF".</span>
+    </div>
+
+    <article class="folha">
+        <header class="folha-topo">
+            @if (!string.IsNullOrWhiteSpace(d.RetratoUrl))
+            {
+                <img class="folha-retrato" src="@d.RetratoUrl" alt="" />
+            }
+            <div>
+                <h1>@ficha.NomePersonagem</h1>
+                @if (!string.IsNullOrWhiteSpace(d.Alias)) { <p class="alias">“@d.Alias”</p> }
+                <p>Nível @c.Nivel · @ficha.Raca@(string.IsNullOrEmpty(d.SubRaca) ? "" : $" ({d.SubRaca})") · @Ficha.TextoClasses(d.Classes, ficha.Classe, ficha.Nivel) · @ficha.Cor</p>
+                <p class="pequeno">
+                    @if (d.Classes.Any(x => !string.IsNullOrEmpty(x.Subclasse))) { <span>Subclasses: @string.Join(", ", d.Classes.Where(x => !string.IsNullOrEmpty(x.Subclasse)).Select(x => x.Subclasse)) · </span> }
+                    Altura @d.Altura · Peso @d.PesoPersonagem kg · Idade @d.Idade · Nascimento @d.Nascimento · @d.Alinhamento
+                </p>
+            </div>
+        </header>
+
+        <div class="folha-stats">
+            <div><span>HP</span><strong>@c.HpAtual / @c.HpMaximo</strong></div>
+            <div><span>Barreira</span><strong>@c.BarreiraAtual / @c.BarreiraMaxima</strong></div>
+            <div><span>Sanidade</span><strong>@c.Sanidade</strong></div>
+            <div><span>Resistência</span><strong>@c.Resistencia</strong></div>
+            <div><span>Iniciativa</span><strong>@c.Iniciativa</strong></div>
+            <div><span>Proficiência</span><strong>+@c.Proficiencia</strong></div>
+            <div><span>Percepção passiva</span><strong>@c.PercepcaoPassiva</strong></div>
+            <div><span>Movimento</span><strong>@d.Movimento</strong></div>
+            <div><span>Korins</span><strong>@d.Korins ₭</strong></div>
+        </div>
+
+        <div class="folha-colunas">
+            <section>
+                <h2>Atributos</h2>
+                <table>
+                    @foreach (var a in Regras.Atributos)
+                    {
+                        <tr><td>@a.Nome</td><td>@c.Base(a.Sigla)</td><td>@(c.BonusItens(a.Sigla) == 0 ? "" : $"+{c.BonusItens(a.Sigla)}")</td><td><strong>@c.Total(a.Sigla)</strong></td></tr>
+                    }
+                </table>
+                <h2>Condições</h2>
+                <p>Exaustão @d.Exaustao · Fome @d.Fome · Sede @d.Sede · Afinidade @d.Afinidade</p>
+            </section>
+            <section>
+                <h2>Perícias</h2>
+                <table>
+                    @foreach (var p in Regras.Pericias)
+                    {
+                        <tr><td>@(c.Proficiente(p.Nome) ? "●" : "○")</td><td>@p.Nome <small>(@p.Atributo)</small></td><td><strong>@c.Pericia(p)</strong></td></tr>
+                    }
+                </table>
+            </section>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(d.PassivaUnica))
+        {
+            <h2>Passiva única</h2>
+            <p class="texto">@d.PassivaUnica</p>
+        }
+
+        @{ var equipados = Regras.Slots.Where(s => d.Equipamentos.TryGetValue(s.Chave, out var e) && !string.IsNullOrWhiteSpace(e.Nome)).ToList(); }
+        @if (equipados.Count > 0)
+        {
+            <h2>Equipamentos</h2>
+            <table>
+                @foreach (var s in equipados)
+                {
+                    var e = d.Equipamentos[s.Chave];
+                    <tr>
+                        <td>@s.Nome</td>
+                        <td><strong>@e.Nome</strong> <small>@string.Join(" ", e.Bonus.Where(b => b.Value != 0).Select(b => $"{b.Key} {(b.Value > 0 ? "+" : "")}{b.Value}"))</small>
+                            @if (!string.IsNullOrWhiteSpace(e.Descricao)) { <br /><small>@e.Descricao</small> }</td>
+                    </tr>
+                }
+            </table>
+        }
+
+        @if (d.Inventario.Count > 0)
+        {
+            <h2>Inventário <small>(@c.PesoItens.ToString("0.##") kg)</small></h2>
+            <table>
+                @foreach (var i in d.Inventario)
+                {
+                    <tr><td>@i.Quantidade.ToString("0.##")×</td><td><strong>@i.Nome</strong> <small>@i.Descricao</small></td><td>@((i.Quantidade * i.PesoUnitario).ToString("0.##")) kg</td></tr>
+                }
+            </table>
+        }
+
+        <h2>Habilidades</h2>
+        @foreach (var sk in Habilidades())
+        {
+            <div class="hab">
+                <strong>@sk.Nome</strong>
+                <small>@(sk.Tipo switch { "classe" => $"{sk.Origem} nv {sk.Nivel}", "subclasse" => $"{sk.Sub} nv {sk.Nivel}", "magia" => sk.Nivel == 0 ? "truque" : $"magia {sk.Nivel}º", "feat" => "feat", _ => sk.Sub ?? sk.Origem })@(sk.Pd is int pd ? $" · {pd} P.D." : "")</small>
+                <p>@sk.Descricao</p>
+            </div>
+        }
+
+        @if (d.Contatos.Count > 0)
+        {
+            <h2>Contatos</h2>
+            @foreach (var ct in d.Contatos)
+            {
+                <p><strong>@ct.Nome</strong> <small>@ct.Faccao</small> — @ct.Observacoes @if (!string.IsNullOrWhiteSpace(ct.Quests)) { <em>Quests: @ct.Quests</em> }</p>
+            }
+        }
+
+        @if (!string.IsNullOrWhiteSpace(d.Anotacoes))
+        {
+            <h2>Anotações</h2>
+            <p class="texto">@d.Anotacoes</p>
+        }
+    </article>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private Ficha? ficha;
+    private List<Classe> classes = [];
+    private List<Cor> cores = [];
+    private List<Skill> skills = [];
+    private string? erro;
+
+    private FichaCalculo Calc => new(
+        ficha!,
+        classes.FirstOrDefault(x => x.Nome == ficha!.Classe)?.BonusHp ?? 0,
+        cores.FirstOrDefault(x => x.Nome == ficha!.Cor)?.BonusHp ?? 0);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!Auth.Logado) { erro = "Você não está logado."; return; }
+        try
+        {
+            classes = await Catalogo.ClassesAsync();
+            cores = await Catalogo.CoresAsync();
+            skills = await Skills.TodasAsync();
+            ficha = (await Db.ListarAsync<Ficha>($"fichas?select=*&id=eq.{Id}")).FirstOrDefault();
+            if (ficha is null) { erro = "Ficha não encontrada."; return; }
+            ficha.Dados ??= new FichaDados();
+            ficha.Dados.Normalizar();
+            ficha.SincronizarClasses();
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+    }
+
+    private IEnumerable<Skill> Habilidades()
+    {
+        var f = ficha!;
+        var d = f.Dados;
+        foreach (var cn in d.Classes.Where(x => !string.IsNullOrEmpty(x.Classe)))
+        {
+            foreach (var s in skills.Where(x => x.Tipo == "classe" && x.Origem == cn.Classe && (x.Nivel ?? 0) <= cn.Nivel)) yield return s;
+            foreach (var s in skills.Where(x => x.Tipo == "subclasse" && x.Origem == cn.Classe && x.Sub == cn.Subclasse && (x.Nivel ?? 0) <= cn.Nivel)) yield return s;
+        }
+        foreach (var s in skills.Where(x => x.Tipo == "raca" && x.Origem == f.Raca)) yield return s;
+        foreach (var s in skills.Where(x => x.Tipo == "subraca" && x.Origem == f.Raca && x.Sub == d.SubRaca)) yield return s;
+        foreach (var s in skills.Where(x => x.Tipo == "cor" && x.Origem == f.Cor)) yield return s;
+        foreach (var id in d.Feats.Concat(d.Magias))
+            if (skills.FirstOrDefault(x => x.Id == id) is { } s) yield return s;
+    }
+
+    private async Task ImprimirAsync() => await Js.InvokeVoidAsync("print");
+}

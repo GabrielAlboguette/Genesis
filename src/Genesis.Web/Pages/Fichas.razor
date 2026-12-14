@@ -39,6 +39,10 @@
             @foreach (var f in fichas)
             {
                 <a class="cartao ficha-cartao" href="@($"ficha/{f.Id}")">
+                    @if (!string.IsNullOrWhiteSpace(f.Retrato))
+                    {
+                        <img class="retrato-mini" src="@f.Retrato" alt="" />
+                    }
                     <h2>@(string.IsNullOrWhiteSpace(f.NomePersonagem) ? "(sem nome)" : f.NomePersonagem)</h2>
                     <p>
                         Nível @f.Nivel
@@ -68,7 +72,7 @@
         {
             await Perfis.GarantirAsync();
             fichas = await Db.ListarAsync<Ficha>(
-                "fichas?select=id,dono_id,nome_personagem,raca,classe,cor,nivel,atualizado_em,perfis(nome),classes_resumo:dados->classes&order=atualizado_em.desc");
+                "fichas?select=id,dono_id,nome_personagem,raca,classe,cor,nivel,atualizado_em,perfis(nome),classes_resumo:dados->classes,retrato:dados->>retrato_url&order=atualizado_em.desc");
         }
         catch (Exception ex)
         {

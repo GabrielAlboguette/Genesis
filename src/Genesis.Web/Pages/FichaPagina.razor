@@ -24,8 +24,12 @@ else
     <div class="ficha" @onchange="MarcarAlterado" @oninput="MarcarAlterado">
 
         <div class="ficha-topo">
+            @if (!string.IsNullOrWhiteSpace(ficha.Dados.RetratoUrl))
+            {
+                <img class="retrato" src="@ficha.Dados.RetratoUrl" alt="Retrato de @ficha.NomePersonagem" />
+            }
             <div>
-                <p class="nota"><a href="fichas">← Fichas</a>
+                <p class="nota"><a href="fichas">← Fichas</a> · <a href="@($"ficha/{ficha.Id}/imprimir")">🖨 Imprimir / PDF</a>
                     @if (Perfis.EhGm && ficha.DonoId != Auth.Usuario?.Id)
                     {
                         <span> · Ficha de <strong>@(ficha.Perfis?.Nome ?? "jogador")</strong></span>
@@ -314,6 +318,7 @@ else
                             <label>Nascimento <input @bind="ficha.Dados.Nascimento" placeholder="ex.: 7° Período" /></label>
                             <label class="largo">Alinhamento <input @bind="ficha.Dados.Alinhamento" /></label>
                             <label class="largo">Passiva única <textarea rows="3" @bind="ficha.Dados.PassivaUnica"></textarea></label>
+                            <label class="largo">Retrato (link da imagem) <input @bind="ficha.Dados.RetratoUrl" placeholder="https://i.imgur.com/....png" /></label>
                         </div>
 
                         @if (corAtual is not null)

@@ -16,6 +16,9 @@ public sealed class Ficha
     /// <summary>Vem de "fichas?select=*,perfis(nome)" (nome do jogador).</summary>
     public PerfilNome? Perfis { get; set; }
 
+    /// <summary>Só nas listas: "retrato:dados->>retrato_url"</summary>
+    public string? Retrato { get; set; }
+
     /// <summary>Só nas listas: "classes_resumo:dados->classes"</summary>
     public List<ClasseNivel>? ClassesResumo { get; set; }
 
@@ -70,6 +73,8 @@ public sealed class FichaDados
     public string Nascimento { get; set; } = "";
     public string Alinhamento { get; set; } = "";
     public string PassivaUnica { get; set; } = "";
+    /// <summary>Link de uma imagem do personagem (Imgur, Discord, etc.)</summary>
+    public string RetratoUrl { get; set; } = "";
 
     /// <summary>Classes do personagem (multiclasse). A primeira é a principal.</summary>
     public List<ClasseNivel> Classes { get; set; } = [];
