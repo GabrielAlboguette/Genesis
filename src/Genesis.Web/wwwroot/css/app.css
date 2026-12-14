@@ -635,3 +635,13 @@ input.nome-grupo { min-width: 16rem; flex: 0 1 20rem; }
     .livro-indice.aberto > .campo-busca { display: flex; }
     .livro-indice.aberto { background: var(--painel); border: 1px solid var(--borda); border-radius: 12px; padding: .9rem 1rem; }
 }
+@media (max-width: 860px) {
+    /* índice fechado: só o botão aparece (a busca também se esconde) */
+    .livro-indice:not(.aberto) > .campo-busca { display: none; }
+}
+/* Cabeçalho no celular: marca numa linha, menu embaixo dela */
+.marca { white-space: nowrap; }
+@media (max-width: 640px) {
+    .topo { flex-wrap: wrap; padding: .7rem 1rem; gap: .4rem; }
+    .topo nav { width: 100%; gap: .3rem 1rem; }
+}
