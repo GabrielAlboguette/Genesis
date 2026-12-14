@@ -3,6 +3,7 @@
 @inject AuthService Auth
 @inject PerfilService Perfis
 @inject NavigationManager Nav
+@inject IJSRuntime JS
 
 <header class="topo">
     <a class="marca" href="">GÊNESIS <span>Ascension</span></a>
@@ -32,15 +33,61 @@
     </nav>
 </header>
 
-<main class="conteudo">
+<main class="conteudo @(LateralVisivel && chatAberto ? "com-chat" : "")">
     @Body
 </main>
+
+@if (LateralVisivel)
+{
+    @* Fica montado em todas as páginas: assim o chat não perde o fio ao navegar *@
+    <aside class="chat-lateral @(chatAberto ? "aberto" : "")">
+        <ChatPainel Lateral="true" Aberto="chatAberto" NaoLidasMudou="AoMudarNaoLidas" Fechar="FecharChatAsync" />
+    </aside>
+    @if (!chatAberto)
+    {
+        <button type="button" class="botao-chat" title="Abrir o chat" @onclick="() => DefinirChatAsync(true)">
+            💬 Chat
+            @if (naoLidas > 0) { <span class="selo-nao-lidas">@naoLidas</span> }
+        </button>
+    }
+}
 
 <footer class="rodape">Gênesis: Ascension — sistema de RPG de mesa</footer>
 
 @code {
+    private bool chatAberto;
+    private int naoLidas;
+
+    /// <summary>Painel lateral: só logado, e não na própria página do chat</summary>
+    private bool LateralVisivel => Auth.Logado && Perfis.Atual is not null
+        && !Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0].Equals("chat", StringComparison.OrdinalIgnoreCase);
+
+    private async Task DefinirChatAsync(bool aberto)
+    {
+        chatAberto = aberto;
+        if (aberto) naoLidas = 0;
+        try { await JS.InvokeVoidAsync("localStorage.setItem", "genesis.chatAberto", aberto ? "1" : "0"); } catch { }
+    }
+
+    private void AoMudarNaoLidas(int n) => naoLidas = n;
+    private Task FecharChatAsync() => DefinirChatAsync(false);
+
+    private void AoNavegar(object? _, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
+
+    protected override async Task OnAfterRenderAsync(bool primeira)
+    {
+        if (!primeira) return;
+        try
+        {
+            chatAberto = await JS.InvokeAsync<string?>("localStorage.getItem", "genesis.chatAberto") == "1";
+            StateHasChanged();
+        }
+        catch { }
+    }
+
     protected override async Task OnInitializedAsync()
     {
+        Nav.LocationChanged += AoNavegar;
         Auth.Mudou += AoMudar;
         Perfis.Mudou += AoMudar;
         await CarregarPerfilAsync();
@@ -73,6 +120,7 @@
 
     public void Dispose()
     {
+        Nav.LocationChanged -= AoNavegar;
         Auth.Mudou -= AoMudar;
         Perfis.Mudou -= AoMudar;
     }
