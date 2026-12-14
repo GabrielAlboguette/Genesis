@@ -773,3 +773,34 @@ input.nome-grupo { min-width: 16rem; flex: 0 1 20rem; }
     .inicio-numeros { grid-template-columns: repeat(2, 1fr); margin-top: -1rem; }
     .inicio-mestre { flex-direction: column; text-align: center; padding: 1.4rem 1.2rem; }
 }
+
+/* ===== Habilidades únicas: formulário alinhado ===== */
+.skill.unica.editando { display: flex; flex-direction: column; gap: .7rem; }
+.skill.unica .linha-campos { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; align-items: end; }
+.skill.unica .linha-campos > label { min-width: 0; }
+.skill.unica label > input, .skill.unica label > select, .skill.unica label > textarea { width: 100%; margin: 0; }
+.skill.unica label.inline { flex-direction: row; align-items: flex-start; gap: .5rem; line-height: 1.35; }
+.skill.unica label.inline input[type=checkbox] { margin-top: .15rem; }
+.rotulo-campo { font-size: .85rem; color: var(--texto-2); }
+.bonus-unica { display: flex; flex-direction: column; gap: .4rem; align-items: flex-start; }
+.linha-bonus { display: grid; grid-template-columns: 1fr 5rem auto; gap: .5rem; align-items: center; width: 100%; }
+.linha-bonus select, .linha-bonus input { width: 100%; margin: 0; }
+.skill-auto { margin: .3rem 0 0; font-size: .82rem; color: #5fd38d; }
+.skill-aviso { margin: .3rem 0 0; font-size: .82rem; color: #e0a84f; }
+.pericia input[type=checkbox]:disabled { opacity: .85; cursor: help; }
+
+/* ===== Macros do chat ===== */
+.chat-macros { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .6rem; }
+.macro-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .3rem; line-height: 1.2;
+    background: #c9a24d1f; border: 1px solid #c9a24d66; color: var(--ouro-claro); border-radius: 99px;
+    padding: .3rem .75rem; cursor: pointer; font: inherit; font-size: .85rem;
+}
+.macro-btn:hover { background: #c9a24d40; }
+.macro-btn:disabled { opacity: .5; cursor: wait; }
+.chat-macros-editor { margin-top: .6rem; padding: .7rem .8rem; border: 1px dashed var(--borda); border-radius: 10px; display: flex; flex-direction: column; gap: .5rem; }
+.chat-macros-editor .nota { margin: 0; }
+.linha-macro { display: grid; grid-template-columns: minmax(6rem, 1fr) 2fr auto auto; gap: .5rem; align-items: center; }
+.linha-macro input { width: 100%; margin: 0; min-width: 0; }
+.chat-no-lado .linha-macro { grid-template-columns: 1fr auto auto; }
+.chat-no-lado .linha-macro input:first-child { grid-column: 1 / -1; }

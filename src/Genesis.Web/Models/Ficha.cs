@@ -137,6 +137,7 @@ public sealed class FichaDados
         Feats ??= [];
         Magias ??= [];
         HabilidadesUnicas ??= [];
+        foreach (var h in HabilidadesUnicas) h.Bonus ??= new();
         PdUsados ??= new();
         Subclasse ??= "";
         SubRaca ??= "";
@@ -158,6 +159,8 @@ public sealed class FichaDados
 public sealed class Equipamento
 {
     public string Nome { get; set; } = "";
+    /// <summary>Só no espaço da armadura: é armadura pesada (afeta feats como Brutamontes)</summary>
+    public bool Pesada { get; set; }
     public string Descricao { get; set; } = "";
     public Dictionary<string, int> Bonus { get; set; } = new();
 }
@@ -196,4 +199,6 @@ public sealed class HabilidadeUnica
     public bool Acerto { get; set; }
     /// <summary>Usos por descanso longo (0 = sem limite)</summary>
     public int Pd { get; set; }
+    /// <summary>Bônus passivos que a habilidade dá na ficha, ex.: {"FOR": 5}</summary>
+    public Dictionary<string, int> Bonus { get; set; } = new();
 }

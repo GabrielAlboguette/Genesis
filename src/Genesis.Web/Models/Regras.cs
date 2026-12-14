@@ -63,6 +63,12 @@ public static class Regras
         ("DEF_MAGICA", "Defesa Mágica"),
     ];
 
+    /// <summary>O que uma Habilidade única pode aumentar.</summary>
+    public static IEnumerable<(string Chave, string Nome)> ChavesHabilidadeUnica =>
+        Atributos.Select(a => (a.Sigla, a.Sigla))
+            .Concat([("HP", "HP"), ("RESISTENCIA", "Resistência"), ("BARREIRA", "Barreira"), ("INICIATIVA", "Iniciativa"), ("SANIDADE", "Sanidade")])
+            .Concat(BonusExtras.Where(b => b.Chave.StartsWith("DEF_")));
+
     public static IEnumerable<string> TodasChavesBonus =>
         Atributos.Select(a => a.Sigla).Concat(BonusExtras.Select(b => b.Chave));
 }

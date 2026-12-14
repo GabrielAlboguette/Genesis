@@ -165,6 +165,41 @@
             </div>
         }
 
+        <div class="chat-macros">
+            @foreach (var m in macros)
+            {
+                var mac = m;
+                <button type="button" class="macro-btn" title="@mac.Comando" disabled="@enviando" @onclick="() => EnviarTextoAsync(mac.Comando)">⚡ @mac.Nome</button>
+            }
+            <button type="button" class="link" @onclick="() => editandoMacros = !editandoMacros">@(editandoMacros ? "fechar macros" : macros.Count == 0 ? "+ criar macro" : "⚙ macros")</button>
+        </div>
+
+        @if (editandoMacros)
+        {
+            <div class="chat-macros-editor">
+                <p class="nota">
+                    Uma macro é um atalho: um clique envia o comando. Ex.: nome <code>Espada</code>, comando <code>/r 1d20+5 Ataque com espada</code>.
+                    Também vale texto comum. Usa o "Como" e o "Para" escolhidos acima.
+                </p>
+                @foreach (var m in macros)
+                {
+                    var mac = m;
+                    <div class="linha-macro">
+                        <input @bind="mac.Nome" maxlength="40" placeholder="Nome" />
+                        <input @bind="mac.Comando" maxlength="300" placeholder="/r 1d20+5 Ataque" />
+                        <button type="button" class="botao-mini" @onclick="() => SalvarMacroAsync(mac)">salvar</button>
+                        <button type="button" class="link perigo" title="Apagar a macro" @onclick="() => ApagarMacroAsync(mac)">✕</button>
+                    </div>
+                }
+                <div class="linha-macro">
+                    <input @bind="novaMacroNome" @bind:event="oninput" maxlength="40" placeholder="Nome (ex.: Espada)" />
+                    <input @bind="novaMacroComando" @bind:event="oninput" maxlength="300" placeholder="/r 1d20+5 Ataque com espada" />
+                    <button type="button" class="botao-mini" disabled="@(string.IsNullOrWhiteSpace(novaMacroNome) || string.IsNullOrWhiteSpace(novaMacroComando))" @onclick="CriarMacroAsync">+ criar</button>
+                    <span></span>
+                </div>
+            </div>
+        }
+
         <form class="chat-entrada" @onsubmit="EnviarAsync">
             <input @bind="texto" @bind:event="oninput" maxlength="2000"
                    placeholder="Mensagem… ou /r 1d20+5 ataque" disabled="@enviando" />
@@ -187,6 +222,56 @@
     [Parameter] public EventCallback Fechar { get; set; }
 
     private int naoLidas;
+
+    // ---- Macros ----
+    private sealed class Macro
+    {
+        public long Id { get; set; }
+        public string Nome { get; set; } = "";
+        public string Comando { get; set; } = "";
+    }
+    private List<Macro> macros = [];
+    private bool editandoMacros;
+    private string novaMacroNome = "";
+    private string novaMacroComando = "";
+
+    private async Task CarregarMacrosAsync()
+    {
+        try { macros = await Db.ListarAsync<Macro>("macros?select=id,nome,comando&order=ordem.asc,id.asc"); }
+        catch { macros = []; }
+    }
+
+    private async Task CriarMacroAsync()
+    {
+        try
+        {
+            await Db.InserirAsync<Macro>("macros", new { nome = novaMacroNome.Trim(), comando = novaMacroComando.Trim(), ordem = macros.Count });
+            novaMacroNome = novaMacroComando = "";
+            await CarregarMacrosAsync();
+        }
+        catch (Exception ex) { erro = ex.Message; }
+    }
+
+    private async Task SalvarMacroAsync(Macro m)
+    {
+        if (string.IsNullOrWhiteSpace(m.Nome) || string.IsNullOrWhiteSpace(m.Comando)) { erro = "A macro precisa de nome e comando."; return; }
+        try
+        {
+            await Db.AtualizarAsync($"macros?id=eq.{m.Id}", new { nome = m.Nome.Trim(), comando = m.Comando.Trim() });
+            aviso = $"Macro \"{m.Nome}\" salva.";
+        }
+        catch (Exception ex) { erro = ex.Message; }
+    }
+
+    private async Task ApagarMacroAsync(Macro m)
+    {
+        try
+        {
+            await Db.ApagarAsync($"macros?id=eq.{m.Id}");
+            macros.Remove(m);
+        }
+        catch (Exception ex) { erro = ex.Message; }
+    }
     private Task FecharAsync() => Fechar.InvokeAsync();
 
     protected override async Task OnParametersSetAsync()
@@ -244,6 +329,7 @@
         if (!Auth.Logado) return;
         await Perfis.GarantirAsync();
         meuId = Perfis.Atual?.UserId ?? "";
+        await CarregarMacrosAsync();
         try
         {
             fichas = Perfis.EhGm
@@ -347,8 +433,14 @@
 
     private async Task EnviarAsync()
     {
-        var t = texto.Trim();
-        if (t.Length == 0 || enviando) return;
+        if (await EnviarTextoAsync(texto)) texto = "";
+    }
+
+    /// <summary>Envia uma mensagem ou um comando (/r, /gr). Usado pela caixa de texto e pelas macros.</summary>
+    private async Task<bool> EnviarTextoAsync(string bruto)
+    {
+        var t = (bruto ?? "").Trim();
+        if (t.Length == 0 || enviando) return false;
         enviando = true;
         erro = null;
         aviso = null;
@@ -372,7 +464,7 @@
             else if (t.StartsWith('/'))
             {
                 erro = "Comando desconhecido. Use /r para rolar ou /gr para rolar só para o Mestre.";
-                return;
+                return false;
             }
             else
             {
@@ -385,12 +477,13 @@
                     para_gm = ParaMestre,
                 });
             }
-            texto = "";
             await BuscarNovasAsync();
+            return true;
         }
         catch (Exception ex)
         {
             erro = ex.Message;
+            return false;
         }
         finally
         {

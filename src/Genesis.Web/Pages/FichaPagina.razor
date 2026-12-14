@@ -157,7 +157,8 @@ else
                                     <optgroup label="@grupo.Key">
                                         @foreach (var f in grupo)
                                         {
-                                            <option value="@f.Id">@f.Nome</option>
+                                            var bloqueio = EfeitosFeat.Bloqueio(f.Id, c.ArmaduraPesada);
+                                            <option value="@f.Id" disabled="@(bloqueio is not null)">@f.Nome @bloqueio</option>
                                         }
                                     </optgroup>
                                 }
@@ -442,6 +443,8 @@ else
                                     var pericia = p;
                                     <label class="pericia">
                                         <input type="checkbox" checked="@c.Proficiente(pericia.Nome)"
+                                               disabled="@c.ProficienteDeFeat(pericia.Nome)"
+                                               title="@(c.ProficienteDeFeat(pericia.Nome) ? "Proficiência dada por um feat" : null)"
                                                @onchange="e => AlternarPericia(pericia.Nome, e.Value is true)" />
                                         <span>@pericia.Nome</span>
                                         <strong>@Sinal(c.Pericia(pericia))</strong>
@@ -535,9 +538,9 @@ else
                                                 }
                                             </select>
                                         </label>
-                                        <label>
-                                            Usos por descanso (P.D.)
-                                            <input class="mini" type="number" min="0" max="20" @bind="h.Pd" @bind:after="Alterou" />
+                                        <label title="Usos por descanso longo. 0 = sem limite">
+                                            Usos (P.D.)
+                                            <input type="number" min="0" max="20" @bind="h.Pd" @bind:after="Alterou" />
                                         </label>
                                     </div>
                                     <div class="linha-campos">
@@ -560,6 +563,25 @@ else
                                     {
                                         <p class="erro">Use o formato 2d6 ou 1d8+3 (dados de 2, 4, 6, 8, 10, 12, 20 ou 100 lados; até 20 dados e bônus até +20).</p>
                                     }
+                                    <div class="bonus-unica">
+                                        <span class="rotulo-campo">Bônus passivo na ficha <small class="nota">(ex.: +5 FOR)</small></span>
+                                        @foreach (var b in h.Bonus.ToList())
+                                        {
+                                            var chaveB = b.Key;
+                                            <div class="linha-bonus">
+                                                <select value="@chaveB" @onchange="@(e => TrocarChaveBonus(h, chaveB, e.Value?.ToString()))">
+                                                    @foreach (var (ch, nome) in Regras.ChavesHabilidadeUnica)
+                                                    {
+                                                        <option value="@ch" disabled="@(ch != chaveB && h.Bonus.ContainsKey(ch))">@nome</option>
+                                                    }
+                                                </select>
+                                                <input type="number" min="-50" max="50" value="@b.Value"
+                                                       @onchange="@(e => { h.Bonus[chaveB] = int.TryParse(e.Value?.ToString(), out var v) ? v : 0; Alterou(); })" />
+                                                <button type="button" class="link perigo" title="Tirar este bônus" @onclick="@(() => { h.Bonus.Remove(chaveB); Alterou(); })">✕</button>
+                                            </div>
+                                        }
+                                        <button type="button" class="link" @onclick="() => AdicionarBonusUnica(h)">+ adicionar bônus</button>
+                                    </div>
                                     <label class="inline">
                                         <input type="checkbox" @bind="h.Acerto" @bind:after="Alterou" />
                                         Tem rolagem de acerto (1d20 + @(string.IsNullOrEmpty(h.Atributo) ? "atributo" : h.Atributo) + Proficiência)
@@ -587,6 +609,10 @@ else
                                         <button type="button" class="link" @onclick="@(() => editandoUnica = h.Id)">editar</button>
                                     </div>
                                     <p class="skill-tags">@h.Acao@(string.IsNullOrEmpty(h.Atributo) ? "" : $" · {h.Atributo}")</p>
+                                    @if (h.Bonus.Any(b => b.Value != 0))
+                                    {
+                                        <p class="skill-auto">✔ @string.Join(" · ", h.Bonus.Where(b => b.Value != 0).Select(b => $"{(b.Value > 0 ? "+" : "")}{b.Value} {NomeChave(b.Key)}"))</p>
+                                    }
                                     @if (!string.IsNullOrWhiteSpace(h.Descricao))
                                     {
                                         <p class="skill-desc">@h.Descricao</p>
@@ -634,6 +660,10 @@ else
 
                 <section class="bloco">
                     <h2>Feats</h2>
+                    @if (c.ArmaduraPesada)
+                    {
+                        <p class="nota">🛡️ Usando armadura pesada: alguns feats mudam ou ficam indisponíveis.</p>
+                    }
                     <div class="skills">
                         @foreach (var sk in Escolhidas(ficha.Dados.Feats))
                         {
@@ -643,6 +673,7 @@ else
                                          AoMudarPd="v => MudarPd(sk.Id, v)"
                                          AoUsar="() => UsarAsync(sk.Id, sk.Pd)" AoConcluir="ConcluirUso" AoVontade="() => VontadeArcanaAsync(sk)"
                                          AoRolar="@(d => RolarHabilidadeAsync(sk.Id, sk.Pd, $"{sk.Nome} — {d.Texto}", d.Qtd, d.Lados, d.Atributo, false))"
+                                         Automatico="@EfeitosFeat.Resumo(sk.Id)" Aviso="@c.FeatInativo(sk.Id)"
                                          AoRemover="() => RemoverEscolha(ficha.Dados.Feats, sk.Id)" />
                         }
                     </div>
@@ -654,7 +685,8 @@ else
                                 <optgroup label="@grupo.Key">
                                     @foreach (var f in grupo)
                                     {
-                                        <option value="@f.Id">@f.Nome</option>
+                                        var bloqueio = EfeitosFeat.Bloqueio(f.Id, c.ArmaduraPesada);
+                                        <option value="@f.Id" disabled="@(bloqueio is not null)">@f.Nome @bloqueio</option>
                                     }
                                 </optgroup>
                             }
@@ -717,6 +749,13 @@ else
                         <section class="bloco slot">
                             <h3>@slot.Nome</h3>
                             <label>Nome <input @bind="eq.Nome" /></label>
+                            @if (slot.Armadura)
+                            {
+                                <label class="inline">
+                                    <input type="checkbox" @bind="eq.Pesada" />
+                                    Armadura pesada <small class="nota">(afeta feats como Brutamontes, Indestrutível e Mover-se com o vento)</small>
+                                </label>
+                            }
                             <label>Descrição e passivas <textarea rows="2" @bind="eq.Descricao"></textarea></label>
                             <div class="bonus-grade">
                                 @foreach (var chave in Regras.TodasChavesBonus)
@@ -1196,6 +1235,26 @@ else
     private string? apagandoUnica;
 
     private void Alterou() => alterado = true;
+
+    private static string NomeChave(string chave) =>
+        Regras.ChavesHabilidadeUnica.FirstOrDefault(x => x.Chave == chave).Nome ?? chave;
+
+    private void AdicionarBonusUnica(HabilidadeUnica h)
+    {
+        var livre = Regras.ChavesHabilidadeUnica.Select(x => x.Chave).FirstOrDefault(k => !h.Bonus.ContainsKey(k));
+        if (livre is null) return;
+        h.Bonus[livre] = 1;
+        alterado = true;
+    }
+
+    private void TrocarChaveBonus(HabilidadeUnica h, string antiga, string? nova)
+    {
+        if (string.IsNullOrEmpty(nova) || nova == antiga || h.Bonus.ContainsKey(nova)) return;
+        var valor = h.Bonus[antiga];
+        h.Bonus.Remove(antiga);
+        h.Bonus[nova] = valor;
+        alterado = true;
+    }
 
     private void NovaUnica()
     {

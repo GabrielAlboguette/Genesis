@@ -25,6 +25,14 @@
     }
 
     <p class="skill-desc">@Skill.Descricao</p>
+    @if (!string.IsNullOrEmpty(Automatico))
+    {
+        <p class="skill-auto">✔ @Automatico</p>
+    }
+    @if (!string.IsNullOrEmpty(Aviso))
+    {
+        <p class="skill-aviso">⚠ @Aviso</p>
+    }
 
     <div class="skill-acoes">
         @if (Skill.Pd is int pd)
@@ -83,6 +91,10 @@
     [Parameter] public EventCallback<int> AoMudarPd { get; set; }
     [Parameter] public EventCallback<SkillDado> AoRolar { get; set; }
     [Parameter] public EventCallback AoRemover { get; set; }
+    /// <summary>Efeito que o site já aplica sozinho na ficha</summary>
+    [Parameter] public string? Automatico { get; set; }
+    /// <summary>Aviso, ex.: feat inativo por causa da armadura</summary>
+    [Parameter] public string? Aviso { get; set; }
 
     /// <summary>Nível do personagem (para o Poder Crescente dos truques)</summary>
     [Parameter] public int NivelPersonagem { get; set; } = 1;

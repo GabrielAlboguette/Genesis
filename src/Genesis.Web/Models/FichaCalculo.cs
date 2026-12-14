@@ -15,7 +15,35 @@ public sealed class FichaCalculo(Ficha ficha, int bonusHpClasse, int bonusHpCor)
 
     public int Base(string atributo) => D.Atributos.GetValueOrDefault(atributo, 1);
 
-    public int Total(string atributo) => Base(atributo) + BonusItens(atributo);
+    /// <summary>Bônus passivos das Habilidades únicas (ex.: "Força de Aquiles: +5 FOR").</summary>
+    public int BonusUnicas(string chave) =>
+        D.HabilidadesUnicas.Sum(h => h.Bonus?.GetValueOrDefault(chave) ?? 0);
+
+    /// <summary>Equipamentos + habilidades únicas.</summary>
+    public int BonusPassivo(string chave) => BonusItens(chave) + BonusUnicas(chave);
+
+    public int Total(string atributo) => Base(atributo) + BonusPassivo(atributo);
+
+    // ---------- Armadura pesada e feats com efeito automático ----------
+
+    /// <summary>A armadura equipada está marcada como pesada.</summary>
+    public bool ArmaduraPesada =>
+        D.Equipamentos.TryGetValue("armadura", out var a) && a is { Pesada: true };
+
+    public bool TemFeat(string id) => D.Feats.Contains(id);
+
+    /// <summary>Brutamontes: +2 de HP por nível (+4 com armadura pesada), retroativo.</summary>
+    public int HpDeFeats => TemFeat(EfeitosFeat.Brutamontes) ? (ArmaduraPesada ? 4 : 2) * Nivel : 0;
+
+    /// <summary>Sempre Preparado: Proficiência na Iniciativa.</summary>
+    public int IniciativaDeFeats => TemFeat(EfeitosFeat.SemprePreparado) ? Proficiencia : 0;
+
+    /// <summary>Perícias que os feats tornam proficientes.</summary>
+    public IEnumerable<string> PericiasDeFeats =>
+        EfeitosFeat.Pericias.Where(x => TemFeat(x.Key)).Select(x => x.Value);
+
+    /// <summary>Motivo de um feat escolhido não estar funcionando agora (ou nulo).</summary>
+    public string? FeatInativo(string id) => EfeitosFeat.Inativo(id, ArmaduraPesada);
 
     /// <summary>2 + nível ÷ 2</summary>
     public int Proficiencia => Baixo(2 + Nivel / 2.0);
@@ -28,24 +56,27 @@ public sealed class FichaCalculo(Ficha ficha, int bonusHpClasse, int bonusHpCor)
     public int HpBaseTabela => bonusHpClasse + bonusHpCor;
 
     /// <summary>(HP base ÷ 2 × nível) + CON BASE × 2 + bônus + HP dos itens — o HP arredonda PARA CIMA</summary>
-    public int HpMaximo => Cima(HpBaseTabela / 2.0 * Nivel + Base("CON") * 2 + D.HpBonus + BonusItens("HP"));
+    public int HpMaximo => Cima(HpBaseTabela / 2.0 * Nivel + Base("CON") * 2 + D.HpBonus + BonusPassivo("HP") + HpDeFeats);
 
     public int HpAtual => HpMaximo - D.HpDano;
 
     /// <summary>10 + nível ÷ 2 + CON TOTAL ÷ 1,3 (arredonda para baixo) + Resistência dos equipamentos</summary>
-    public int Resistencia => Baixo(10 + Nivel / 2.0 + Total("CON") / 1.3) + BonusItens("RESISTENCIA");
+    public int Resistencia => Baixo(10 + Nivel / 2.0 + Total("CON") / 1.3) + BonusPassivo("RESISTENCIA");
 
     /// <summary>DES total ÷ 2 + nível</summary>
-    public int Iniciativa => Baixo(Total("DES") / 2.0 + Nivel);
+    public int Iniciativa => Baixo(Total("DES") / 2.0 + Nivel) + IniciativaDeFeats + BonusUnicas("INICIATIVA");
 
     /// <summary>100 − perdas + bônus</summary>
-    public int Sanidade => 100 - D.SanidadePerda + D.SanidadeBonus;
+    public int Sanidade => 100 - D.SanidadePerda + D.SanidadeBonus + BonusUnicas("SANIDADE");
 
-    public int BarreiraMaxima => BonusItens("BARREIRA") + D.BarreiraBonus;
+    public int BarreiraMaxima => BonusPassivo("BARREIRA") + D.BarreiraBonus;
 
     public int BarreiraAtual => BarreiraMaxima - D.BarreiraDano;
 
-    public bool Proficiente(string pericia) => D.Pericias.Contains(pericia);
+    public bool Proficiente(string pericia) => D.Pericias.Contains(pericia) || PericiasDeFeats.Contains(pericia);
+
+    /// <summary>Proficiência vinda de um feat (não dá para desmarcar na ficha).</summary>
+    public bool ProficienteDeFeat(string pericia) => PericiasDeFeats.Contains(pericia);
 
     /// <summary>Atributo total + Proficiência (se marcada)</summary>
     public int Pericia(Regras.Pericia p) => Total(p.Atributo) + (Proficiente(p.Nome) ? Proficiencia : 0);
@@ -59,4 +90,48 @@ public sealed class FichaCalculo(Ficha ficha, int bonusHpClasse, int bonusHpCor)
     private static int Baixo(double valor) => (int)Math.Floor(valor + 1e-9);
 
     private static int Cima(double valor) => (int)Math.Ceiling(valor - 1e-9);
+}
+
+
+/// <summary>Feats com efeito automático na ficha e as regras de armadura pesada.</summary>
+public static class EfeitosFeat
+{
+    public const string Brutamontes = "feat-feats-brutamontes";
+    public const string SemprePreparado = "feat-feats-sempre-preparado";
+    public const string MoverSeComOVento = "feat-feats-mover-se-com-o-vento";
+    public const string Indestrutivel = "feat-feats-indestrutivel";
+
+    /// <summary>Feats que dão proficiência numa perícia da ficha.</summary>
+    public static readonly Dictionary<string, string> Pericias = new()
+    {
+        ["feat-feats-detective"] = "Investigação",
+        ["feat-feats-visao-verdadeira"] = "Percepção",
+        ["feat-feats-forjador-de-batalha"] = "Forja",
+        ["feat-feats-chefe-de-cozinha"] = "Culinária",
+        ["feat-feats-venomancer"] = "Venomancer",
+    };
+
+    /// <summary>Feats que não podem ser escolhidos usando armadura pesada.</summary>
+    public static readonly HashSet<string> ProibidosComPesada = [MoverSeComOVento];
+
+    /// <summary>Feats que só funcionam com armadura pesada.</summary>
+    public static readonly HashSet<string> SoComPesada = [Indestrutivel];
+
+    public static string? Inativo(string id, bool pesada) =>
+        ProibidosComPesada.Contains(id) && pesada ? "Inativo: não funciona com armadura pesada."
+        : SoComPesada.Contains(id) && !pesada ? "Inativo: só funciona com armadura pesada."
+        : null;
+
+    /// <summary>Motivo para não deixar escolher o feat agora (ou nulo).</summary>
+    public static string? Bloqueio(string id, bool pesada) =>
+        ProibidosComPesada.Contains(id) && pesada ? "(não pode com armadura pesada)" : null;
+
+    /// <summary>Resumo do efeito automático, para mostrar no cartão do feat.</summary>
+    public static string? Resumo(string id) => id switch
+    {
+        Brutamontes => "Automático: +2 HP por nível (+4 com armadura pesada).",
+        SemprePreparado => "Automático: Proficiência somada à Iniciativa.",
+        _ when Pericias.TryGetValue(id, out var p) => $"Automático: proficiência em {p}.",
+        _ => null,
+    };
 }
