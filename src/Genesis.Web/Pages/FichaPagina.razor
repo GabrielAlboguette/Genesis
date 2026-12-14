@@ -4,6 +4,7 @@
 @inject DataApi Db
 @inject CatalogoService Catalogo
 @inject SkillService Skills
+@implements IDisposable
 
 <PageTitle>@(ficha?.NomePersonagem ?? "Ficha") — Gênesis</PageTitle>
 
@@ -540,6 +541,8 @@ else
     private string featEscolhido = "";
     private string magiaEscolhida = "";
     private bool rolando;
+    private DateTimeOffset carregadaEm;
+    private CancellationTokenSource? cts;
     private string modoRolagem = "normal";
     private int bonusRolagem;
     private bool rolagemSecreta;
@@ -593,7 +596,12 @@ else
             classeOriginal = ficha.Classe;
             racaOriginal = ficha.Raca;
             subRacaOriginal = ficha.Dados.SubRaca;
+            carregadaEm = ficha.AtualizadoEm;
             erro = null;
+
+            cts?.Cancel();
+            cts = new CancellationTokenSource();
+            _ = AcompanharAsync(cts.Token);
 
             comidas = await Catalogo.ComidasAsync();
             skills = await Skills.TodasAsync();
@@ -812,7 +820,8 @@ else
         try
         {
             ficha.SincronizarClasses();
-            await Db.AtualizarAsync($"fichas?id=eq.{ficha.Id}", new
+            await TrazerDanoDoServidorAsync();
+            var salvas = await Db.AtualizarRetornandoAsync<Ficha>($"fichas?id=eq.{ficha.Id}", new
             {
                 nome_personagem = ficha.NomePersonagem.Trim(),
                 raca = Vazio(ficha.Raca),
@@ -821,6 +830,7 @@ else
                 nivel = ficha.Nivel,
                 dados = ficha.Dados
             });
+            if (salvas.FirstOrDefault() is { } salva) carregadaEm = salva.AtualizadoEm;
             classeOriginal = ficha.Classe;
             classesOriginais = ficha.Dados.Classes.Select(x => x.Classe).ToHashSet();
             racaOriginal = ficha.Raca;
@@ -836,6 +846,73 @@ else
         {
             salvando = false;
         }
+    }
+
+    /// <summary>
+    /// O Mestre pode aplicar dano/cura pelo painel de combate enquanto a ficha está aberta.
+    /// Sem alterações locais, a ficha se atualiza sozinha; com alterações, o dano do servidor
+    /// é trazido antes de salvar, para não ser apagado.
+    /// </summary>
+    private async Task AcompanharAsync(CancellationToken token)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(6));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(token))
+            {
+                if (ficha is null || salvando || rolando) continue;
+                try
+                {
+                    var servidor = (await Db.ListarAsync<Ficha>($"fichas?select=*&id=eq.{ficha.Id}")).FirstOrDefault();
+                    if (servidor is null || servidor.AtualizadoEm <= carregadaEm) continue;
+                    if (alterado)
+                    {
+                        ficha.Dados.HpDano = servidor.Dados.HpDano;
+                        ficha.Dados.BarreiraDano = servidor.Dados.BarreiraDano;
+                    }
+                    else
+                    {
+                        servidor.Perfis = ficha.Perfis;
+                        servidor.Dados ??= new FichaDados();
+                        servidor.Dados.Normalizar();
+                        servidor.SincronizarClasses();
+                        ficha = servidor;
+                    }
+                    carregadaEm = servidor.AtualizadoEm;
+                    await InvokeAsync(StateHasChanged);
+                }
+                catch
+                {
+                    // tenta de novo no próximo ciclo
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private async Task TrazerDanoDoServidorAsync()
+    {
+        try
+        {
+            var servidor = (await Db.ListarAsync<Ficha>($"fichas?select=atualizado_em,dados&id=eq.{ficha!.Id}")).FirstOrDefault();
+            if (servidor is not null && servidor.AtualizadoEm > carregadaEm)
+            {
+                ficha.Dados.HpDano = servidor.Dados.HpDano;
+                ficha.Dados.BarreiraDano = servidor.Dados.BarreiraDano;
+            }
+        }
+        catch
+        {
+            // segue com o valor local
+        }
+    }
+
+    public void Dispose()
+    {
+        cts?.Cancel();
+        cts?.Dispose();
     }
 
     private static string? Vazio(string? s) => string.IsNullOrWhiteSpace(s) ? null : s;
