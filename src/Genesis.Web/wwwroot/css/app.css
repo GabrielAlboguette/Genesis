@@ -804,3 +804,9 @@ input.nome-grupo { min-width: 16rem; flex: 0 1 20rem; }
 .linha-macro input { width: 100%; margin: 0; min-width: 0; }
 .chat-no-lado .linha-macro { grid-template-columns: 1fr auto auto; }
 .chat-no-lado .linha-macro input:first-child { grid-column: 1 / -1; }
+
+/* Habilidade única: a caixinha não pode esticar (o texto ficava para fora) e os campos têm a mesma altura */
+.skill.unica label.inline > input[type=checkbox] { width: auto; flex: none; margin: .15rem 0 0; }
+.skill.unica label.inline { width: 100%; }
+.skill.unica label > input:not([type=checkbox]), .skill.unica label > select,
+.skill.unica .linha-bonus input, .skill.unica .linha-bonus select { height: 2.6rem; box-sizing: border-box; }
