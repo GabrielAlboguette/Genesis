@@ -622,3 +622,6 @@ label.inline input[type=checkbox], label.inline input[type=radio] { margin: 0; m
 .limpar-busca:hover { background: var(--ouro); color: #1a1405; }
 
 input.nome-grupo { min-width: 16rem; flex: 0 1 20rem; }
+
+/* linhas de ações empilhadas não ficam grudadas */
+.acoes-linha + .acoes-linha { margin-top: .75rem; }
