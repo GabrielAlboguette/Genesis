@@ -93,6 +93,10 @@
         {
             <p class="erro">@erro</p>
         }
+        @if (aviso is not null)
+        {
+            <p class="nota">@aviso</p>
+        }
 
         <div class="chat-opcoes">
             <label>
@@ -125,6 +129,18 @@
             @if (Perfis.EhGm)
             {
                 <button type="button" class="link" @onclick="() => mostrarHandout = !mostrarHandout">📜 handout</button>
+                @if (confirmandoLimpeza)
+                {
+                    <span class="confirmar-limpeza">
+                        Apagar todas as rolagens?
+                        <button type="button" class="link perigo" disabled="@enviando" @onclick="LimparRolagensAsync">sim, apagar</button>
+                        <button type="button" class="link" @onclick="@(() => confirmandoLimpeza = false)">não</button>
+                    </span>
+                }
+                else
+                {
+                    <button type="button" class="link" title="Apaga as rolagens do chat e da página Rolagens. Conversas e handouts ficam." @onclick="@(() => confirmandoLimpeza = true)">🧹 Limpar Rolagens</button>
+                }
             }
         </div>
 
@@ -195,6 +211,29 @@
     private string meuId = "";
 
     private bool mostrarHandout;
+    private bool confirmandoLimpeza;
+    private string? aviso;
+
+    private async Task LimparRolagensAsync()
+    {
+        enviando = true;
+        erro = null;
+        try
+        {
+            var n = await Db.RpcAsync<int>("limpar_rolagens", new { });
+            mensagens.RemoveAll(m => m.Tipo == "rolagem");
+            aviso = n == 1 ? "1 rolagem apagada." : $"{n} rolagens apagadas.";
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+        finally
+        {
+            enviando = false;
+            confirmandoLimpeza = false;
+        }
+    }
     private string? handoutImagem;
     private string handoutTexto = "";
 
@@ -287,6 +326,7 @@
         if (t.Length == 0 || enviando) return;
         enviando = true;
         erro = null;
+        aviso = null;
         try
         {
             var minusculo = t.ToLowerInvariant();

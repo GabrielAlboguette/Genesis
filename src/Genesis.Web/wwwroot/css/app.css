@@ -529,3 +529,4 @@ main.conteudo.com-chat { margin-right: 360px; }
   main.conteudo.com-chat { margin-right: 0; }
 }
 @media print { .chat-lateral, .botao-chat { display: none !important; } }
+.confirmar-limpeza { display: inline-flex; gap: .5rem; align-items: center; font-size: .88rem; color: var(--erro); }
