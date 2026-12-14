@@ -29,7 +29,7 @@
     <div class="lista-rolagens">
         @foreach (var r in rolagens)
         {
-            <div class="linha-rolagem @(r.Id > ultimoVisto ? "nova" : "")">
+            <div class="linha-rolagem @(r.Id > ultimoVisto ? "nova" : "") @(r.Critico ? "critico" : "") @(r.FalhaCritica ? "falha" : "")">
                 <span class="hora">@r.CriadoEm.ToLocalTime().ToString("HH:mm:ss")</span>
                 <span class="quem">
                     <strong>@(r.Fichas?.NomePersonagem ?? "?")</strong>
@@ -40,6 +40,9 @@
                 </span>
                 <span class="o-que">
                     @r.Rotulo
+                    @if (r.Secreta) { <span class="selo-secreta">secreta</span> }
+                    @if (r.Critico) { <span class="selo-critico">20 natural</span> }
+                    @if (r.FalhaCritica) { <span class="selo-falha">1 natural</span> }
                     <small class="nota">@r.Expressao · [@r.DadosTexto]</small>
                 </span>
                 <span class="total-rolagem">@r.Total</span>

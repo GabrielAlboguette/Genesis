@@ -46,9 +46,17 @@ public sealed class Rolagem
     public int Modificador { get; set; }
     public int Total { get; set; }
     public DateTimeOffset CriadoEm { get; set; }
+    public string Modo { get; set; } = "normal";
+    public bool Secreta { get; set; }
+    /// <summary>O d20 que valeu (só em rolagens de 1d20)</summary>
+    public int? D20Natural { get; set; }
     public FichaDaRolagem? Fichas { get; set; }
 
     public string DadosTexto => string.Join(", ", Dados);
+    public bool Critico => D20Natural == 20;
+    public bool FalhaCritica => D20Natural == 1;
+    /// <summary>Jogador rolou em segredo: o servidor não devolve o resultado</summary>
+    public bool Oculta => Secreta && Dados.Count == 0;
 }
 
 public sealed class FichaDaRolagem

@@ -1,0 +1,56 @@
+name: Atualizar livro do Homebrewery
+
+# Botão "Run workflow" na aba Actions: baixa o texto do Homebrewery,
+# regenera o livro (data/livro) e as habilidades (data/skills.json) e publica o site.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependências
+        run: pip install markdown
+
+      - name: Baixar o texto do Homebrewery
+        run: |
+          curl -fsSL "https://homebrewery.naturalcrit.com/download/3_txkloe11XZ" -o fonte/homebrewery.md
+          tamanho=$(wc -c < fonte/homebrewery.md)
+          echo "Baixados $tamanho bytes"
+          if [ "$tamanho" -lt 50000 ]; then echo "::error::Arquivo pequeno demais, algo deu errado no download"; exit 1; fi
+
+      - name: Gerar livro e habilidades
+        run: |
+          python tools/gerar_livro.py fonte/homebrewery.md src/Genesis.Web/wwwroot/data/livro
+          python tools/extrair_skills.py fonte/homebrewery.md src/Genesis.Web/wwwroot/data/skills.json
+
+      - name: Salvar no repositório
+        id: commit
+        run: |
+          git config user.name "Atualizador do livro"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add fonte src/Genesis.Web/wwwroot/data
+          if git diff --cached --quiet; then
+            echo "Nada mudou no livro."
+            echo "mudou=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "Livro atualizado a partir do Homebrewery"
+            git push
+            echo "mudou=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publicar o site
+        if: steps.commit.outputs.mudou == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --ref main

@@ -16,6 +16,9 @@ Site com as regras do sistema, as skills com rolagens e as fichas dos jogadores.
 
 ```
 db/                        scripts SQL do banco, em ordem (001, 002, ...)
+fonte/homebrewery.md       texto do livro (baixado do Homebrewery)
+tools/                     geradores do livro e das habilidades
+docs/backup.md             como funciona e como restaurar o backup
 src/Genesis.Web/           site (Blazor WebAssembly)
   Services/AuthService.cs  login (Neon Auth)
   Services/DataApi.cs      acesso ao banco (Neon Data API)
@@ -33,3 +36,8 @@ Site: https://gabrielalboguette.github.io/Genesis/
 4. [x] Skills e rolagens (extraídas do Homebrewery por tools/extrair_skills.py)
 5. [x] Painel do GM (fichas, liberar classes/raças, log de rolagens)
 6. [x] Livro do sistema (gerado por tools/gerar_livro.py a partir do Homebrewery)
+
+## Atualizar o livro
+
+Na aba **Actions**, escolha **Atualizar livro do Homebrewery** → **Run workflow**. O GitHub baixa o
+texto do Homebrewery, gera de novo o livro e as habilidades da ficha e publica o site.

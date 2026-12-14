@@ -51,17 +51,35 @@ else
             <div class="status"><span>Movimento</span><strong>@ficha.Dados.Movimento</strong></div>
         </div>
 
+        <div class="opcoes-rolagem">
+            <span class="nota">Próxima rolagem:</span>
+            <div class="seg">
+                <button type="button" class="@(modoRolagem == "normal" ? "ativo" : "")" @onclick="@(() => modoRolagem = "normal")">Normal</button>
+                <button type="button" class="@(modoRolagem == "vantagem" ? "ativo" : "")" @onclick="@(() => modoRolagem = "vantagem")">Vantagem</button>
+                <button type="button" class="@(modoRolagem == "desvantagem" ? "ativo" : "")" @onclick="@(() => modoRolagem = "desvantagem")">Desvantagem</button>
+            </div>
+            <label class="inline">Bônus <input class="mini" type="number" min="-20" max="20" @bind="bonusRolagem" /></label>
+            <label class="inline"><input type="checkbox" @bind="rolagemSecreta" /> Secreta (só o Mestre vê)</label>
+        </div>
+
         @if (ultimaRolagem is not null || erroRolagem is not null)
         {
-            <div class="resultado-rolagem">
+            <div class="resultado-rolagem @(ultimaRolagem?.Critico == true ? "critico" : "") @(ultimaRolagem?.FalhaCritica == true ? "falha" : "")">
                 @if (erroRolagem is not null)
                 {
                     <span class="erro">@erroRolagem</span>
                 }
+                else if (ultimaRolagem!.Oculta)
+                {
+                    <span>🤫 <strong>@ultimaRolagem.Rotulo</strong></span>
+                    <span class="nota">Rolagem secreta enviada ao Mestre. Só ele vê o resultado.</span>
+                }
                 else
                 {
-                    <span>🎲 <strong>@ultimaRolagem!.Rotulo</strong></span>
+                    <span>🎲 <strong>@ultimaRolagem.Rotulo</strong></span>
                     <span class="nota">@ultimaRolagem.Expressao · dados [@ultimaRolagem.DadosTexto]</span>
+                    @if (ultimaRolagem.Critico) { <span class="selo-critico">20 natural!</span> }
+                    @if (ultimaRolagem.FalhaCritica) { <span class="selo-falha">1 natural</span> }
                     <span class="total-rolagem">@ultimaRolagem.Total</span>
                 }
                 <button type="button" class="link" @onclick="() => { ultimaRolagem = null; erroRolagem = null; }">fechar</button>
@@ -522,6 +540,9 @@ else
     private string featEscolhido = "";
     private string magiaEscolhida = "";
     private bool rolando;
+    private string modoRolagem = "normal";
+    private int bonusRolagem;
+    private bool rolagemSecreta;
     private Rolagem? ultimaRolagem;
     private string? erroRolagem;
     private string? classeOriginal;
@@ -724,8 +745,14 @@ else
                 p_lados = lados,
                 p_atributo = atributo,
                 p_proficiente = proficiente,
-                p_bonus = 0
+                p_bonus = Math.Clamp(bonusRolagem, -20, 20),
+                p_modo = modoRolagem,
+                p_secreta = rolagemSecreta
             });
+            // as opções valem para uma rolagem só
+            modoRolagem = "normal";
+            bonusRolagem = 0;
+            rolagemSecreta = false;
         }
         catch (Exception ex)
         {

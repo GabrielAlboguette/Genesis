@@ -333,3 +333,20 @@ select option:disabled { color: #6b6480; }
 .classe-linha { display: grid; grid-template-columns: 1.2fr 4.8rem 1.4fr auto; gap: .5rem; align-items: center; margin: .35rem 0; }
 .classe-linha select, .classe-linha input { margin-top: 0 !important; }
 @media (max-width: 560px) { .classe-linha { grid-template-columns: 1fr 4.5rem; } }
+
+/* ===== Opções de rolagem ===== */
+.opcoes-rolagem { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin: .2rem 0 1rem; }
+.seg { display: inline-flex; border: 1px solid var(--borda); border-radius: 8px; overflow: hidden; }
+.seg button { background: transparent; border: 0; color: var(--texto-2); padding: .3rem .7rem; font: inherit; font-size: .85rem; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--borda); }
+.seg button.ativo { background: #c9a24d33; color: var(--ouro-claro); }
+.ficha label.inline { display: inline-flex; align-items: center; gap: .4rem; margin: 0; }
+.ficha label.inline input[type=number] { margin-top: 0; }
+.resultado-rolagem.critico { border-color: #5fd38d; background: #5fd38d1a; }
+.resultado-rolagem.falha { border-color: #ff7a7a; background: #ff7a7a14; }
+.linha-rolagem.critico .total-rolagem { color: #5fd38d; }
+.linha-rolagem.falha .total-rolagem { color: #ff7a7a; }
+.selo-critico, .selo-falha, .selo-secreta { font-size: .72rem; font-weight: 600; border-radius: 99px; padding: .05rem .5rem; margin-left: .3rem; vertical-align: middle; }
+.selo-critico { background: #5fd38d33; color: #5fd38d; }
+.selo-falha { background: #ff7a7a33; color: #ff9a9a; }
+.selo-secreta { background: #b55cf033; color: var(--gm); }

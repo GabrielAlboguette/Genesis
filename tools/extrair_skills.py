@@ -71,13 +71,26 @@ def add(tipo, origem, nome, descricao, sub=None, nivel=None, categoria=None, ext
         item['id'] = f'{base}-{n}'; n += 1
     skills.append(enriquecer(item))
 
+def h1(nome, depois=0):
+    """Linha (1-based) do título '# nome' — assim o script não depende de números de linha fixos."""
+    alvo = re.compile(r'^#\s+' + re.escape(nome) + r'\s*$')
+    for i in range(depois, len(linhas)):
+        if alvo.match(linhas[i]):
+            return i + 1
+    raise SystemExit(f'Título "# {nome}" não encontrado no livro')
+
+def proximo_h1(linha):
+    for i in range(linha, len(linhas)):
+        if re.match(r'^#\s+\S', linhas[i]):
+            return i + 1
+    return len(linhas) + 1
+
 def nivel_titulo(h):
     return len(h) - len(h.lstrip('#'))
 
 # ---------------------------------------------------------------- CLASSES
-CLASSES = [('Ladino', 4218), ('Bardo', 4383), ('Guardião', 4652), ('Selvagem', 4919),
-           ('Caçador', 5279), ('Feiticeiro', 5549), ('Necromante', 5824)]
-FIM_CLASSES = 6068
+CLASSES = [(n, h1(n)) for n in ('Ladino', 'Bardo', 'Guardião', 'Selvagem', 'Caçador', 'Feiticeiro', 'Necromante')]
+FIM_CLASSES = h1('Lista de Feitiços')
 RE_NIVEL = re.compile(r'^\s*-?\s*\*\*\s*N[íi]vel\s+(\d+)\s*(?:[–:-]\s*)?(.*?)\*\*\s*(.*)$')
 
 def bloco_classe(nome, ini, fim):
@@ -140,7 +153,7 @@ def fecha_feat():
     if atual:
         add('feat', 'Feats', atual['nome'], atual['desc'], categoria=atual['cat'])
     atual = None
-for l in linhas[1065:1374]:
+for l in linhas[h1('Feats') - 1:h1('Híbridos') - 1]:
     t = l.strip()
     if t.startswith('###') and not t.startswith('#####'):
         fecha_feat(); cat = limpar(t.lstrip('#')); continue
@@ -154,10 +167,12 @@ for l in linhas[1065:1374]:
 fecha_feat()
 
 # ---------------------------------------------------------------- RAÇAS
-RACAS = [('Híbrido', 1375), ('Dakar', 1561), ('Vampiro', 1741), ('Revenant', 1938), ('Fada', 2084),
-         ('Humano', 2274), ('Anjo', 2451), ('Thal’vorae', 2670), ('Anão', 2846), ('Draconiano', 3034),
-         ('Elfo', 3276), ('Yokai', 3614), ('Alvorion', 3870), ('Echo', 4056)]
-FIM_RACAS = 4218
+# (nome no catálogo, título do capítulo no livro)
+RACAS = [(n, h1(t)) for n, t in (('Híbrido', 'Híbridos'), ('Dakar', 'Dakar'), ('Vampiro', 'Vampiros'),
+         ('Revenant', 'Revenants'), ('Fada', 'Fadas'), ('Humano', 'Humanos'), ('Anjo', 'Anjos'),
+         ('Thal’vorae', 'Thal’vorae'), ('Anão', 'Anões'), ('Draconiano', 'Draconianos'), ('Elfo', 'Elfos'),
+         ('Yokai', 'Yokai'), ('Alvorion', 'Alvorions'), ('Echo', 'Echos'))]
+FIM_RACAS = h1('Ladino')
 ZONA_TRACO = ('traço', 'habilidades inatas', 'fisiologia', 'essência', 'magia natural', 'asas frágeis',
               'leveza', 'existência', 'amuleto')
 FORA = ('sociedade', 'cultura', 'nomes', 'notáv', 'equipamento', 'itens', 'lore', 'curiosidade', 'relíquia',
@@ -233,7 +248,8 @@ for i, (nome, ini) in enumerate(RACAS):
 
 # ---------------------------------------------------------------- MAGIAS (tabelas do grimório)
 nivel_magia = None
-for k in range(6067, 6240):
+_ini_magias = h1('Lista de Feitiços')
+for k in range(_ini_magias - 1, proximo_h1(_ini_magias) - 1):
     t = linhas[k].strip()
     if 'Lista de Truques' in t: nivel_magia = 0
     mm = re.search(r'Magias de (\d)º Nível', t)
@@ -251,7 +267,7 @@ for k in range(6067, 6240):
             add('magia', 'Grimório', nome, desc, nivel=nivel_magia, categoria=f'{nivel_magia}º nível', extra={'atributo': atr})
 
 # ---------------------------------------------------------------- DONS CROMÁTICOS
-for k in range(498, 555):
+for k in range(h1('Dons Cromáticos') - 1, h1('Tabela Cromática') - 1):
     t = linhas[k].strip()
     if t.startswith('| **') and 'Cor' not in t[:10]:
         cols = [limpar(c) for c in t.strip('|').split('|')]
