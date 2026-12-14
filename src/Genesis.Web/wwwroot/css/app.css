@@ -810,3 +810,6 @@ input.nome-grupo { min-width: 16rem; flex: 0 1 20rem; }
 .skill.unica label.inline { width: 100%; }
 .skill.unica label > input:not([type=checkbox]), .skill.unica label > select,
 .skill.unica .linha-bonus input, .skill.unica .linha-bonus select { height: 2.6rem; box-sizing: border-box; }
+.linha-macro-extra { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; margin: -.2rem 0 .3rem; }
+.linha-macro-extra select { width: auto; min-width: 10rem; margin: 0; }
+.linha-macro-extra .nota { font-family: ui-monospace, monospace; word-break: break-all; }

@@ -169,7 +169,7 @@
             @foreach (var m in macros)
             {
                 var mac = m;
-                <button type="button" class="macro-btn" title="@mac.Comando" disabled="@enviando" @onclick="() => EnviarTextoAsync(mac.Comando)">⚡ @mac.Nome</button>
+                <button type="button" class="macro-btn" title="@Expandir(mac.Comando)" disabled="@enviando" @onclick="() => RodarMacroAsync(mac)">⚡ @mac.Nome</button>
             }
             <button type="button" class="link" @onclick="() => editandoMacros = !editandoMacros">@(editandoMacros ? "fechar macros" : macros.Count == 0 ? "+ criar macro" : "⚙ macros")</button>
         </div>
@@ -178,25 +178,53 @@
         {
             <div class="chat-macros-editor">
                 <p class="nota">
-                    Uma macro é um atalho: um clique envia o comando. Ex.: nome <code>Espada</code>, comando <code>/r 1d20+5 Ataque com espada</code>.
-                    Também vale texto comum. Usa o "Como" e o "Para" escolhidos acima.
+                    Uma macro é um atalho: um clique envia o comando. Pode ser uma rolagem (<code>1d6+20</code> ou <code>/r 1d20+5 Ataque</code>) ou texto comum.
+                    Para usar uma macro dentro de outra, escolha em <em>inserir macro</em>: ela entra como <code>{Nome}</code>.
+                    Ex.: <code>Martelo divino</code> = <code>1d6+20</code> e <code>Tiro divino</code> = <code>{Martelo divino}+1d10</code> rola <code>(1d6+20)+1d10</code>.
+                    Usa o "Como" e o "Para" escolhidos acima.
                 </p>
                 @foreach (var m in macros)
                 {
                     var mac = m;
                     <div class="linha-macro">
                         <input @bind="mac.Nome" maxlength="40" placeholder="Nome" />
-                        <input @bind="mac.Comando" maxlength="300" placeholder="/r 1d20+5 Ataque" />
+                        <input @bind="mac.Comando" @bind:event="oninput" maxlength="300" placeholder="1d20+5 ou /r 1d20+5 Ataque" />
                         <button type="button" class="botao-mini" @onclick="() => SalvarMacroAsync(mac)">salvar</button>
                         <button type="button" class="link perigo" title="Apagar a macro" @onclick="() => ApagarMacroAsync(mac)">✕</button>
                     </div>
+                    <div class="linha-macro-extra">
+                        <select value="" @onchange="@(e => { mac.Comando = InserirReferencia(mac.Comando, e.Value?.ToString()); })">
+                            <option value="">inserir macro…</option>
+                            @foreach (var outra in macros.Where(o => o.Id != mac.Id))
+                            {
+                                <option value="@outra.Nome">@outra.Nome</option>
+                            }
+                        </select>
+                        <small class="nota">= @Expandir(mac.Comando, mac.Nome)</small>
+                    </div>
                 }
                 <div class="linha-macro">
-                    <input @bind="novaMacroNome" @bind:event="oninput" maxlength="40" placeholder="Nome (ex.: Espada)" />
-                    <input @bind="novaMacroComando" @bind:event="oninput" maxlength="300" placeholder="/r 1d20+5 Ataque com espada" />
+                    <input @bind="novaMacroNome" @bind:event="oninput" maxlength="40" placeholder="Nome (ex.: Martelo divino)" />
+                    <input @bind="novaMacroComando" @bind:event="oninput" maxlength="300" placeholder="1d6+20 ou {Outra macro}+1d10" />
                     <button type="button" class="botao-mini" disabled="@(string.IsNullOrWhiteSpace(novaMacroNome) || string.IsNullOrWhiteSpace(novaMacroComando))" @onclick="CriarMacroAsync">+ criar</button>
                     <span></span>
                 </div>
+                @if (macros.Count > 0)
+                {
+                    <div class="linha-macro-extra">
+                        <select value="" @onchange="@(e => { novaMacroComando = InserirReferencia(novaMacroComando, e.Value?.ToString()); })">
+                            <option value="">inserir macro…</option>
+                            @foreach (var outra in macros)
+                            {
+                                <option value="@outra.Nome">@outra.Nome</option>
+                            }
+                        </select>
+                        @if (!string.IsNullOrWhiteSpace(novaMacroComando))
+                        {
+                            <small class="nota">= @Expandir(novaMacroComando, novaMacroNome)</small>
+                        }
+                    </div>
+                }
             </div>
         }
 
@@ -234,6 +262,58 @@
     private bool editandoMacros;
     private string novaMacroNome = "";
     private string novaMacroComando = "";
+
+    private static readonly System.Text.RegularExpressions.Regex Referencia = new(@"\{([^{}]+)\}");
+
+    private static string InserirReferencia(string atual, string? nome) =>
+        string.IsNullOrEmpty(nome) ? atual : $"{atual}{(string.IsNullOrWhiteSpace(atual) ? "" : "+")}{{{nome}}}";
+
+    /// <summary>Tira "/r" ou "/gr" do começo e devolve só a expressão de dados de um comando.</summary>
+    private static string SoExpressao(string comando)
+    {
+        var t = comando.Trim();
+        if (t.StartsWith("/gr", StringComparison.OrdinalIgnoreCase)) t = t[3..];
+        else if (t.StartsWith("/r", StringComparison.OrdinalIgnoreCase)) t = t[2..];
+        return ComandoChat.Separar(t).Expressao;
+    }
+
+    /// <summary>
+    /// Troca cada {Nome} pela expressão da macro com esse nome, entre parênteses.
+    /// Ex.: "{Martelo divino}+1d10" → "(1d6+20)+1d10". Evita laços (uma macro dentro dela mesma).
+    /// </summary>
+    private string Expandir(string comando, string? proprioNome = null, int profundidade = 0, HashSet<string>? caminho = null)
+    {
+        caminho ??= new(StringComparer.OrdinalIgnoreCase);
+        if (!string.IsNullOrEmpty(proprioNome)) caminho.Add(proprioNome);
+        if (profundidade > 6) return comando;
+        return Referencia.Replace(comando ?? "", m =>
+        {
+            var nome = m.Groups[1].Value.Trim();
+            var alvo = macros.FirstOrDefault(x => x.Nome.Equals(nome, StringComparison.OrdinalIgnoreCase));
+            if (alvo is null || caminho.Contains(alvo.Nome)) return m.Value;
+            var dentro = Expandir(alvo.Comando, alvo.Nome, profundidade + 1, new(caminho, StringComparer.OrdinalIgnoreCase));
+            var expr = SoExpressao(dentro);
+            return string.IsNullOrEmpty(expr) ? m.Value : $"({expr})";
+        });
+    }
+
+    /// <summary>Roda a macro: expande as macros de dentro; se sobrar só uma rolagem, rola com o nome da macro.</summary>
+    private async Task RodarMacroAsync(Macro m)
+    {
+        var texto = Expandir(m.Comando, m.Nome).Trim();
+        if (Referencia.IsMatch(texto))
+        {
+            erro = "Esta macro usa uma macro que não existe mais (ou uma dentro da outra em laço): " + texto;
+            return;
+        }
+        if (!texto.StartsWith('/'))
+        {
+            var (expr, rotulo) = ComandoChat.Separar(texto);
+            if (expr.Length > 0 && expr.Any(char.IsDigit))
+                texto = $"/r {expr} {(string.IsNullOrWhiteSpace(rotulo) ? m.Nome : rotulo)}";
+        }
+        await EnviarTextoAsync(texto);
+    }
 
     private async Task CarregarMacrosAsync()
     {
