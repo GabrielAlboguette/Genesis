@@ -13,7 +13,14 @@
                 <small class="selo-nivel">@(Skill.Nivel == 0 ? "truque" : $"{Skill.Nivel}º nível")@(Skill.Atributo is null ? "" : $" · {Skill.Atributo}")</small>
             }
         </h4>
-        @if (AoRemover.HasDelegate)
+        @if (Organizando)
+        {
+            <span class="ordem-ctrl">
+                <button type="button" class="pd-btn" title="Mover para cima" disabled="@Primeiro" @onclick="AoSubir">▲</button>
+                <button type="button" class="pd-btn" title="Mover para baixo" disabled="@Ultimo" @onclick="AoDescer">▼</button>
+            </span>
+        }
+        else if (AoRemover.HasDelegate)
         {
             <button type="button" class="link perigo" @onclick="AoRemover">remover</button>
         }
@@ -91,6 +98,12 @@
     [Parameter] public EventCallback<int> AoMudarPd { get; set; }
     [Parameter] public EventCallback<SkillDado> AoRolar { get; set; }
     [Parameter] public EventCallback AoRemover { get; set; }
+    /// <summary>Modo "organizar": mostra ▲▼ para mudar a ordem</summary>
+    [Parameter] public bool Organizando { get; set; }
+    [Parameter] public bool Primeiro { get; set; }
+    [Parameter] public bool Ultimo { get; set; }
+    [Parameter] public EventCallback AoSubir { get; set; }
+    [Parameter] public EventCallback AoDescer { get; set; }
     /// <summary>Efeito que o site já aplica sozinho na ficha</summary>
     [Parameter] public string? Automatico { get; set; }
     /// <summary>Aviso, ex.: feat inativo por causa da armadura</summary>

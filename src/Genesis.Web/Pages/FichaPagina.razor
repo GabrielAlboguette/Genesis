@@ -463,11 +463,20 @@ else
             case "habilidades":
                 <div class="cabecalho-linha">
                     <p class="nota">Mostrando as habilidades até o nível @c.Nivel. Os P.D. são usos por descanso longo, contados por habilidade: rolar ou clicar em "usar" gasta 1. Eles voltam quando o Mestre dá o descanso longo.</p>
-                    @if (Perfis.EhGm)
-                    {
-                        <button type="button" class="botao secundario" @onclick="DescansoLongo">🌙 Descanso longo (recupera todos os P.D.)</button>
-                    }
+                    <div class="acoes-linha">
+                        <button type="button" class="botao @(organizando ? "" : "secundario")" @onclick="() => organizando = !organizando">
+                            @(organizando ? "✓ Concluir organização" : "↕ Organizar habilidades")
+                        </button>
+                        @if (Perfis.EhGm)
+                        {
+                            <button type="button" class="botao secundario" @onclick="DescansoLongo">🌙 Descanso longo (recupera todos os P.D.)</button>
+                        }
+                    </div>
                 </div>
+                @if (organizando)
+                {
+                    <p class="aviso">Use ▲ e ▼ em cada cartão para mudar a ordem dentro da seção. Depois clique em <strong>Salvar ficha</strong>.</p>
+                }
                 @if (AvisoSubclasse is string aviso)
                 {
                     <p class="aviso">@aviso</p>
@@ -481,9 +490,14 @@ else
                             <p class="nota">@(proximas.Count > 0 ? $"Nenhuma habilidade liberada ainda — a primeira chega no nível {proximas[0].Nivel}." : "Nada aqui ainda.")</p>
                         }
                         <div class="skills">
-                            @foreach (var sk in lista)
+                            @{ var ordenada = Ordenar(lista); }
+                            @for (var i = 0; i < ordenada.Count; i++)
                             {
+                                var sk = ordenada[i];
+                                var pos = i;
                                 <SkillCartao Skill="sk" NivelPersonagem="c.Nivel" Proficiencia="c.Proficiencia" TotalAtributo="c.Total" Rolando="rolando"
+                                             Organizando="organizando" Primeiro="@(pos == 0)" Ultimo="@(pos == ordenada.Count - 1)"
+                                             AoSubir="() => MoverNaSecao(ordenada, pos, -1)" AoDescer="() => MoverNaSecao(ordenada, pos, 1)"
                                              Usados="@ficha.Dados.PdUsados.GetValueOrDefault(sk.Id)"
                                              EhGm="Perfis.EhGm" EmUso="@(usoAtivo == sk.Id)" VontadeCusto="CustoVontade(sk)"
                                              AoMudarPd="v => MudarPd(sk.Id, v)"
@@ -606,7 +620,18 @@ else
                                 <div class="skill unica @(bloqueada ? "esgotada" : "") @(usoAtivo == h.Id ? "em-uso" : "")">
                                     <div class="skill-topo">
                                         <h4>@h.Nome <small class="selo-nivel">única</small></h4>
-                                        <button type="button" class="link" @onclick="@(() => editandoUnica = h.Id)">editar</button>
+                                        @if (organizando)
+                                        {
+                                            var idxU = ficha.Dados.HabilidadesUnicas.IndexOf(h);
+                                            <span class="ordem-ctrl">
+                                                <button type="button" class="pd-btn" title="Mover para cima" disabled="@(idxU == 0)" @onclick="() => MoverUnica(h, -1)">▲</button>
+                                                <button type="button" class="pd-btn" title="Mover para baixo" disabled="@(idxU == ficha.Dados.HabilidadesUnicas.Count - 1)" @onclick="() => MoverUnica(h, 1)">▼</button>
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" class="link" @onclick="@(() => editandoUnica = h.Id)">editar</button>
+                                        }
                                     </div>
                                     <p class="skill-tags">@h.Acao@(string.IsNullOrEmpty(h.Atributo) ? "" : $" · {h.Atributo}")</p>
                                     @if (h.Bonus.Any(b => b.Value != 0))
@@ -665,9 +690,14 @@ else
                         <p class="nota">🛡️ Usando armadura pesada: alguns feats mudam ou ficam indisponíveis.</p>
                     }
                     <div class="skills">
-                        @foreach (var sk in Escolhidas(ficha.Dados.Feats))
+                        @{ var feats = Escolhidas(ficha.Dados.Feats).ToList(); }
+                        @for (var i = 0; i < feats.Count; i++)
                         {
+                            var sk = feats[i];
+                            var pos = i;
                             <SkillCartao Skill="sk" NivelPersonagem="c.Nivel" Proficiencia="c.Proficiencia" TotalAtributo="c.Total" Rolando="rolando"
+                                         Organizando="organizando" Primeiro="@(pos == 0)" Ultimo="@(pos == feats.Count - 1)"
+                                         AoSubir="() => MoverId(ficha.Dados.Feats, sk.Id, -1)" AoDescer="() => MoverId(ficha.Dados.Feats, sk.Id, 1)"
                                          Usados="@ficha.Dados.PdUsados.GetValueOrDefault(sk.Id)"
                                          EhGm="Perfis.EhGm" EmUso="@(usoAtivo == sk.Id)" VontadeCusto="CustoVontade(sk)"
                                          AoMudarPd="v => MudarPd(sk.Id, v)"
@@ -700,9 +730,14 @@ else
                     <h2>Magias</h2>
                     <p class="nota">Liberadas até o @(SkillService.NivelMagiaMaximo(NivelConjurador))º nível pelo nível @NivelConjurador @(TemConjuradora ? "da classe conjuradora" : "do personagem") (1º no nv 1 · 2º no nv 5 · 3º no nv 10 · 4º no nv 15). Acerto mágico = 1d20 + atributo da escola; CD Mágica = Proficiência + atributo da escola.</p>
                     <div class="skills">
-                        @foreach (var sk in Escolhidas(ficha.Dados.Magias))
+                        @{ var magias = Escolhidas(ficha.Dados.Magias).ToList(); }
+                        @for (var i = 0; i < magias.Count; i++)
                         {
+                            var sk = magias[i];
+                            var pos = i;
                             <SkillCartao Skill="sk" NivelPersonagem="c.Nivel" Proficiencia="c.Proficiencia" TotalAtributo="c.Total" Rolando="rolando"
+                                         Organizando="organizando" Primeiro="@(pos == 0)" Ultimo="@(pos == magias.Count - 1)"
+                                         AoSubir="() => MoverId(ficha.Dados.Magias, sk.Id, -1)" AoDescer="() => MoverId(ficha.Dados.Magias, sk.Id, 1)"
                                          Usados="@ficha.Dados.PdUsados.GetValueOrDefault(sk.Id)"
                                          EhGm="Perfis.EhGm" EmUso="@(usoAtivo == sk.Id)" VontadeCusto="CustoVontade(sk)"
                                          AoMudarPd="v => MudarPd(sk.Id, v)"
@@ -1217,6 +1252,51 @@ else
     {
         if (!subRacas.Any(x => x.Raca == ficha!.Raca && x.Nome == ficha.Dados.SubRaca))
             ficha!.Dados.SubRaca = "";
+        alterado = true;
+    }
+
+    private bool organizando;
+
+    /// <summary>Aplica a ordem escolhida pelo jogador; o que nunca foi movido fica na ordem do livro.</summary>
+    private List<Skill> Ordenar(IEnumerable<Skill> lista)
+    {
+        var ordem = ficha!.Dados.OrdemHabilidades;
+        return lista.Select((sk, i) => (sk, i))
+            .OrderBy(x => ordem.IndexOf(x.sk.Id) is var p && p >= 0 ? p : int.MaxValue)
+            .ThenBy(x => x.i)
+            .Select(x => x.sk)
+            .ToList();
+    }
+
+    /// <summary>Troca a habilidade de lugar com a vizinha e grava a ordem da seção inteira.</summary>
+    private void MoverNaSecao(List<Skill> secao, int pos, int direcao)
+    {
+        var alvo = pos + direcao;
+        if (alvo < 0 || alvo >= secao.Count) return;
+        var ids = secao.Select(x => x.Id).ToList();
+        (ids[pos], ids[alvo]) = (ids[alvo], ids[pos]);
+        var ordem = ficha!.Dados.OrdemHabilidades;
+        ordem.RemoveAll(ids.Contains);
+        ordem.AddRange(ids);
+        alterado = true;
+    }
+
+    private void MoverId(List<string> lista, string id, int direcao)
+    {
+        var pos = lista.IndexOf(id);
+        var alvo = pos + direcao;
+        if (pos < 0 || alvo < 0 || alvo >= lista.Count) return;
+        (lista[pos], lista[alvo]) = (lista[alvo], lista[pos]);
+        alterado = true;
+    }
+
+    private void MoverUnica(HabilidadeUnica h, int direcao)
+    {
+        var lista = ficha!.Dados.HabilidadesUnicas;
+        var pos = lista.IndexOf(h);
+        var alvo = pos + direcao;
+        if (pos < 0 || alvo < 0 || alvo >= lista.Count) return;
+        (lista[pos], lista[alvo]) = (lista[alvo], lista[pos]);
         alterado = true;
     }
 
