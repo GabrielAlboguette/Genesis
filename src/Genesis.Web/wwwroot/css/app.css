@@ -648,3 +648,9 @@ input.nome-grupo { min-width: 16rem; flex: 0 1 20rem; }
 
 /* busca ocupa a mesma largura que a lista ao lado */
 .acoes-linha .campo-busca { flex: 1; min-width: 200px; }
+
+/* Índice do Livro: folga interna para a borda e o contorno de foco da busca não serem cortados pela rolagem */
+.livro-indice { padding: .4rem .6rem .4rem .4rem; }
+@media (max-width: 860px) {
+    .livro-indice:not(.aberto) { padding: 0; }
+}
