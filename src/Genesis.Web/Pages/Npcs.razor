@@ -79,7 +79,7 @@ else
                         }
                         else if (!string.IsNullOrWhiteSpace(atq.Dano))
                         {
-                            <span class="nota">dano: @atq.Dano</span>
+                            <span class="nota">@(int.TryParse(atq.Dano.Trim(), out _) ? $"dano fixo: {atq.Dano}" : $"dano: {atq.Dano} (use o formato 1d6+2 para ter botão)")</span>
                         }
                     </div>
                 }
