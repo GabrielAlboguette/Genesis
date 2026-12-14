@@ -645,3 +645,6 @@ input.nome-grupo { min-width: 16rem; flex: 0 1 20rem; }
     .topo { flex-wrap: wrap; padding: .7rem 1rem; gap: .4rem; }
     .topo nav { width: 100%; gap: .3rem 1rem; }
 }
+
+/* busca ocupa a mesma largura que a lista ao lado */
+.acoes-linha .campo-busca { flex: 1; min-width: 200px; }
