@@ -779,7 +779,7 @@ else
                         <span class="carteira">💰 <strong>@ficha.Dados.Korins ₭</strong></span>
                     </div>
                     <div class="acoes-linha">
-                        <input placeholder="Buscar item..." @bind="buscaLoja" @bind:event="oninput" />
+                        <CampoBusca @bind-Valor="buscaLoja" Placeholder="Buscar item..." />
                         <select @bind="categoriaLoja">
                             <option value="">Todas as categorias</option>
                             @foreach (var cat in loja.Select(x => x.Categoria).Distinct())

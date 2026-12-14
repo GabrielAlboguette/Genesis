@@ -10,7 +10,7 @@
         <button type="button" class="botao secundario so-celular" @onclick="() => indiceAberto = !indiceAberto">
             @(indiceAberto ? "Fechar índice" : "☰ Índice")
         </button>
-        <input class="busca" placeholder="Buscar capítulo..." @bind="busca" @bind:event="oninput" />
+        <CampoBusca @bind-Valor="busca" Placeholder="Buscar capítulo..." Classe="largo" />
         @foreach (var grupo in Filtrados.GroupBy(c => c.Grupo))
         {
             <h3>@grupo.Key</h3>

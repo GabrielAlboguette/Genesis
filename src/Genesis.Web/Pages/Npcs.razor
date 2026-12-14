@@ -19,7 +19,7 @@ else
         <div class="cabecalho-linha">
             <h1>NPCs e monstros</h1>
             <div class="acoes-linha">
-                <input class="busca-npc" placeholder="Buscar..." @bind="busca" @bind:event="oninput" />
+                <CampoBusca @bind-Valor="busca" Placeholder="Buscar NPC..." />
                 <button class="botao" @onclick="NovoAsync">+ Novo</button>
             </div>
         </div>

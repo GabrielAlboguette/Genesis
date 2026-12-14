@@ -7,7 +7,7 @@
     <div class="cabecalho-linha">
         <h1>Loja de Genesis</h1>
         <div class="acoes-linha">
-            <input placeholder="Buscar item..." @bind="busca" @bind:event="oninput" />
+            <CampoBusca @bind-Valor="busca" Placeholder="Buscar item..." />
             <select @bind="categoria">
                 <option value="">Todas as categorias</option>
                 @foreach (var cat in itens.Select(x => x.Categoria).Distinct())

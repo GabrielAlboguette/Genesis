@@ -583,3 +583,37 @@ input.medio { max-width: 10rem; }
 /* Painéis lado a lado começam na mesma altura */
 .duas-colunas > .painel + .painel { margin-top: 0; }
 .duas-colunas { align-items: start; }
+
+/* ===== Revisão de alinhamento ===== */
+/* Campos com o tema escuro em todas as páginas (:where não briga com regras específicas) */
+:where(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]), select, textarea) {
+    background: #100e18; color: var(--texto); border: 1px solid var(--borda); border-radius: 7px;
+    padding: .45rem .6rem; font: inherit;
+}
+:where(input, select, textarea):focus-visible { outline: 2px solid var(--ouro); outline-offset: 1px; }
+
+/* Botões: texto e ícone sempre centralizados, na horizontal e na vertical */
+.botao, .dado-btn, .pd-btn, .botao-mini, .abas button, button.link, .botao-chat {
+    display: inline-flex; align-items: center; justify-content: center; gap: .35rem;
+    text-align: center; line-height: 1.2; vertical-align: middle;
+}
+.botao.largo { display: flex; }
+.abas button { justify-content: center; }
+
+/* Linhas de título + ações: título e controles na mesma linha de base */
+.cabecalho-linha > h1, .cabecalho-linha > h2, .cabecalho-linha > h3 { margin-top: 0; margin-bottom: 0; }
+.cabecalho-linha { margin-bottom: .8rem; }
+.acoes-linha > * { margin-top: 0; margin-bottom: 0; }
+.acoes-linha input, .acoes-linha select, .acoes-linha .botao { min-height: 2.4rem; }
+
+/* Caixa de busca com o × */
+.campo-busca { position: relative; display: inline-flex; align-items: center; min-width: 12rem; }
+.campo-busca.largo { display: flex; width: 100%; }
+.campo-busca input { width: 100%; padding-right: 2rem; margin: 0; }
+.limpar-busca {
+    position: absolute; right: .35rem; top: 50%; transform: translateY(-50%);
+    width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 0; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #2e2944; color: var(--texto); font-size: 1rem; line-height: 1; padding: 0;
+}
+.limpar-busca:hover { background: var(--ouro); color: #1a1405; }

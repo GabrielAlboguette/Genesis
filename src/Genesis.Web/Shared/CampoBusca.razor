@@ -1,0 +1,31 @@
+@* Caixa de busca com um "×" para apagar o que foi digitado *@
+<span class="campo-busca @Classe">
+    <input value="@Valor" placeholder="@Placeholder" aria-label="@Placeholder"
+           @oninput="AoDigitar" @onkeydown="AoTecla" />
+    @if (!string.IsNullOrEmpty(Valor))
+    {
+        <button type="button" class="limpar-busca" title="Apagar a busca" aria-label="Apagar a busca" @onclick="LimparAsync">×</button>
+    }
+</span>
+
+@code {
+    [Parameter] public string Valor { get; set; } = "";
+    [Parameter] public EventCallback<string> ValorChanged { get; set; }
+    [Parameter] public string Placeholder { get; set; } = "Buscar...";
+    [Parameter] public string Classe { get; set; } = "";
+
+    private Task AoDigitar(ChangeEventArgs e)
+    {
+        Valor = e.Value?.ToString() ?? "";
+        return ValorChanged.InvokeAsync(Valor);
+    }
+
+    // Esc também apaga
+    private Task AoTecla(KeyboardEventArgs e) => e.Key == "Escape" ? LimparAsync() : Task.CompletedTask;
+
+    private Task LimparAsync()
+    {
+        Valor = "";
+        return ValorChanged.InvokeAsync(Valor);
+    }
+}
