@@ -5,6 +5,7 @@
 @inject DataApi Db
 @inject CatalogoService Catalogo
 @inject RetratoService Retratos
+@inject Visibilidade Vis
 
 <PageTitle>Combate — Gênesis</PageTitle>
 
@@ -260,6 +261,7 @@ else
         {
             while (await timer.WaitForNextTickAsync(token))
             {
+                if (!await Vis.VisivelAsync()) continue;
                 try
                 {
                     if (Perfis.EhGm) await CarregarFichasAsync();

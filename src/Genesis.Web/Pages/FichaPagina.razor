@@ -6,6 +6,7 @@
 @inject SkillService Skills
 @inject DiscordService Discord
 @inject RetratoService Retratos
+@inject Visibilidade Vis
 @implements IDisposable
 
 <PageTitle>@(ficha?.NomePersonagem ?? "Ficha") — Gênesis</PageTitle>
@@ -1178,6 +1179,7 @@ else
         {
             while (await timer.WaitForNextTickAsync(token))
             {
+                if (!await Vis.VisivelAsync()) continue;
                 if (ficha is null || salvando || rolando) continue;
                 try
                 {

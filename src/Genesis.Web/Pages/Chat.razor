@@ -3,6 +3,7 @@
 @inject AuthService Auth
 @inject PerfilService Perfis
 @inject DataApi Db
+@inject Visibilidade Vis
 
 <PageTitle>Chat — Gênesis</PageTitle>
 
@@ -211,6 +212,7 @@
         {
             while (await timer.WaitForNextTickAsync(token))
             {
+                if (!await Vis.VisivelAsync()) continue;
                 await BuscarNovasAsync();
             }
         }

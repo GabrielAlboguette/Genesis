@@ -24,6 +24,7 @@ builder.Services.AddSingleton<CatalogoService>();
 builder.Services.AddScoped<SkillService>();
 builder.Services.AddSingleton<DiscordService>();
 builder.Services.AddSingleton<RetratoService>();
+builder.Services.AddSingleton<Visibilidade>();
 
 var host = builder.Build();
 await host.Services.GetRequiredService<AuthService>().InicializarAsync();
