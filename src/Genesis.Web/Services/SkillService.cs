@@ -18,8 +18,15 @@ public sealed class SkillService(HttpClient http)
     public async Task<Dictionary<string, MarcosClasse>> ProgressaoAsync() =>
         _progressao ??= await http.GetFromJsonAsync<Dictionary<string, MarcosClasse>>("data/progressao.json", DataApi.Json) ?? [];
 
-    public async Task<List<Skill>> TodasAsync() =>
-        _todas ??= await http.GetFromJsonAsync<List<Skill>>("data/skills.json", DataApi.Json) ?? [];
+    public async Task<List<Skill>> TodasAsync()
+    {
+        if (_todas is not null) return _todas;
+        var lista = await http.GetFromJsonAsync<List<Skill>>("data/skills.json", DataApi.Json) ?? [];
+        // Regra da mesa: toda magia (1º ao 4º nível) tem 1 P.D. Truques são livres.
+        foreach (var magia in lista.Where(x => x.Tipo == "magia" && x.Nivel > 0 && x.Pd is null))
+            magia.Pd = 1;
+        return _todas = lista;
+    }
 
     public static IEnumerable<string> Subclasses(IEnumerable<Skill> todas, string? classe) =>
         todas.Where(s => s.Tipo == "subclasse" && s.Origem == classe && s.Sub is not null)
