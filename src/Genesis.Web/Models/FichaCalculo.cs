@@ -55,8 +55,9 @@ public sealed class FichaCalculo(Ficha ficha, int bonusHpClasse, int bonusHpCor)
     /// <summary>Bônus de HP da classe + bônus de HP da Cor ("HP Total Base" da planilha)</summary>
     public int HpBaseTabela => bonusHpClasse + bonusHpCor;
 
-    /// <summary>(HP base ÷ 2 × nível) + CON BASE × 2 + bônus + HP dos itens — o HP arredonda PARA CIMA</summary>
-    public int HpMaximo => Cima(HpBaseTabela / 2.0 * Nivel + Base("CON") * 2 + D.HpBonus + BonusPassivo("HP") + HpDeFeats);
+    /// <summary>(HP base ÷ 2 × nível) + CON TOTAL × 2 + bônus + HP dos itens — o HP arredonda PARA CIMA.
+    /// CON total = base + itens + habilidades únicas (antes era só a CON base).</summary>
+    public int HpMaximo => Cima(HpBaseTabela / 2.0 * Nivel + Total("CON") * 2 + D.HpBonus + BonusPassivo("HP") + HpDeFeats);
 
     public int HpAtual => HpMaximo - D.HpDano;
 

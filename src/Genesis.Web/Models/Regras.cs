@@ -25,8 +25,7 @@ public static class Regras
         new("Atletismo", "FOR"), new("Brutalidade", "FOR"), new("Forja", "FOR"),
         new("Acrobacia", "DES"), new("Furtividade", "DES"), new("Prestidigitação", "DES"),
         new("Arcanismo", "INT"), new("História", "INT"), new("Investigação", "INT"),
-        // Na planilha 2.4 Ciência está em INT; no livro revisado ela ficou só em SAB.
-        new("Ciência", "SAB"),
+        new("Ciência", "INT"),
         new("Percepção", "SAB"), new("Intuição", "SAB"), new("Medicina", "SAB"), new("Alquimia", "SAB"),
         new("Natureza", "SAB"), new("Venomancer", "SAB"), new("Culinária", "SAB"),
         new("Persuasão", "CAR"), new("Enganação", "CAR"), new("Intimidação", "CAR"), new("Performance", "CAR"),
