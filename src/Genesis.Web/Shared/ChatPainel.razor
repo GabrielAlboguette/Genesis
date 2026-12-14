@@ -259,6 +259,7 @@
             var ultimas = await Db.ListarAsync<Mensagem>($"mensagens?select={Colunas}&order=id.desc&limit=150");
             ultimas.Reverse();
             mensagens = ultimas;
+            ultimoId = mensagens.Count > 0 ? mensagens[^1].Id : 0;
             atualizadoEm = DateTime.Now;
         }
         catch (Exception ex)
@@ -290,17 +291,41 @@
         }
     }
 
+    private sealed class SoId { public long Id { get; set; } }
+    private int ciclosDesdeConferencia;
+    /// <summary>Maior id já recebido (não volta atrás quando mensagens são apagadas)</summary>
+    private long ultimoId;
+
+    /// <summary>
+    /// Confere se alguma mensagem que está na tela foi apagada (pelo ✕ ou pelo "Limpar Rolagens")
+    /// e tira da tela de todo mundo, sem precisar de F5.
+    /// </summary>
+    private async Task ConferirApagadasAsync()
+    {
+        if (mensagens.Count == 0) return;
+        var ids = await Db.ListarAsync<SoId>($"mensagens?select=id&id=gte.{mensagens[0].Id}&order=id.asc&limit=1000");
+        var existentes = ids.Select(i => i.Id).ToHashSet();
+        if (mensagens.RemoveAll(m => !existentes.Contains(m.Id)) > 0)
+            await InvokeAsync(StateHasChanged);
+    }
+
     private async Task BuscarNovasAsync()
     {
         try
         {
-            var ultimo = mensagens.Count > 0 ? mensagens[^1].Id : 0;
+            if (++ciclosDesdeConferencia >= 3)
+            {
+                ciclosDesdeConferencia = 0;
+                await ConferirApagadasAsync();
+            }
+            var ultimo = Math.Max(ultimoId, mensagens.Count > 0 ? mensagens[^1].Id : 0);
             var novas = await Db.ListarAsync<Mensagem>($"mensagens?select={Colunas}&id=gt.{ultimo}&order=id.asc&limit=100");
             atualizadoEm = DateTime.Now;
             if (novas.Count > 0)
             {
                 var realmenteNovas = novas.Where(n => mensagens.All(m => m.Id != n.Id)).ToList();
                 mensagens.AddRange(realmenteNovas);
+                ultimoId = Math.Max(ultimoId, novas.Max(n => n.Id));
                 if (!Aberto)
                 {
                     naoLidas += realmenteNovas.Count(n => n.UserId != meuId);

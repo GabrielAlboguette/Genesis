@@ -54,8 +54,12 @@ public sealed class Rolagem
     public FichaDaRolagem? Fichas { get; set; }
     public Guid? NpcId { get; set; }
     public NpcNome? Npcs { get; set; }
+    /// <summary>Preenchido nas rolagens feitas pelo chat (/r)</summary>
+    public string? Autor { get; set; }
+    /// <summary>ficha ou chat</summary>
+    public string Origem { get; set; } = "ficha";
 
-    public string QuemRolou => Fichas?.NomePersonagem ?? Npcs?.Nome ?? "?";
+    public string QuemRolou => Fichas?.NomePersonagem ?? Npcs?.Nome ?? Autor ?? "?";
 
     public string DadosTexto => string.Join(", ", Dados);
     public bool Critico => D20Natural == 20;

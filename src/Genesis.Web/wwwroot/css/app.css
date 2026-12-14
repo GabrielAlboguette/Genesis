@@ -545,3 +545,10 @@ main.conteudo.com-chat { margin-right: 360px; }
 .texto-rico strong { color: var(--ouro-claro); }
 details.texto-longo > summary { cursor: pointer; color: var(--ouro-claro); font-size: .9rem; margin: .2rem 0; user-select: none; }
 details.texto-longo[open] > summary { margin-bottom: .4rem; }
+
+/* O botão do chat sobe para não cobrir a barra "Salvar ficha";
+   com o painel aberto, a barra encolhe para não ficar escondida atrás dele. */
+body:has(.barra-salvar) .botao-chat { bottom: 4.6rem; }
+@media (min-width: 801px) {
+  body:has(.chat-lateral.aberto) .barra-salvar { right: 360px; }
+}
