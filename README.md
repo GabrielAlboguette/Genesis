@@ -41,3 +41,15 @@ Site: https://gabrielalboguette.github.io/Genesis/
 
 Na aba **Actions**, escolha **Atualizar livro do Homebrewery** → **Run workflow**. O GitHub baixa o
 texto do Homebrewery, gera de novo o livro e as habilidades da ficha e publica o site.
+
+## Recursos extras
+
+- **Rolagens:** vantagem/desvantagem, bônus situacional, rolagem secreta (só o GM vê), destaque de 20 e 1 natural
+- **Combate** (`/combate`): iniciativa, turnos, dano/cura (Barreira absorve primeiro), condições, NPCs ocultos
+- **NPCs e monstros** (`/npcs`, só o GM): atributos, ataques e rolagens
+- **Subir de nível guiado** na ficha
+- **Loja** (`/loja` e aba Loja da ficha) com Korins — itens extraídos do livro por `tools/extrair_loja.py`
+- **Retrato** do personagem e **ficha para imprimir/PDF** (`/ficha/{id}/imprimir`)
+- **Campanha** (`/campanha`): diário de sessões, quests, lore revelada aos poucos e notas privadas do GM
+- **Discord:** rolagens públicas enviadas para o canal (webhook no Painel do GM)
+- **Backup** semanal criptografado (ver `docs/backup.md`)
