@@ -579,3 +579,7 @@ input.medio { max-width: 10rem; }
 .status.sanidade.san-2 strong { color: #e08a3c; }
 .status.sanidade.san-3 strong { color: #e05a5a; }
 .status.sanidade.san-0 strong { color: #b55cf0; }
+
+/* Painéis lado a lado começam na mesma altura */
+.duas-colunas > .painel + .painel { margin-top: 0; }
+.duas-colunas { align-items: start; }
