@@ -1,5 +1,5 @@
 -- Gênesis: Ascension — 014_limpar_rolagens.sql
--- Botão "Limpar Rolagens" (só GM): apaga as rolagens do chat e da página Rolagens.
+-- Botão "Limpar Rolagens" (só GM). Substituído pelo 015: apaga só as rolagens do chat.
 -- Conversas e handouts ficam.
 CREATE OR REPLACE FUNCTION limpar_rolagens() RETURNS integer
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
