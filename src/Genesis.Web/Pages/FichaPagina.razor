@@ -1144,7 +1144,9 @@ else
                     lista.Where(x => (x.Nivel ?? 0) <= nivelClasse).ToList(),
                     lista.Where(x => (x.Nivel ?? 0) > nivelClasse).OrderBy(x => x.Nivel).ToList());
             }
-            yield return SecaoClasse($"Classe — {cn.Classe} {cn.Nivel}", skills.Where(x => x.Tipo == "classe" && x.Origem == cn.Classe));
+            var classeAtual = cn.Classe;
+            yield return SecaoClasse($"Classe — {cn.Classe} {cn.Nivel}", skills.Where(x => x.Tipo == "classe" &&
+                (x.Origem == classeAtual || (x.Origem == "Conjuradores" && classeAtual == ConjuradoraPrincipal(f)))));
             if (!string.IsNullOrEmpty(cn.Subclasse) && SkillService.Subclasses(skills, cn.Classe).Contains(cn.Subclasse))
                 yield return SecaoClasse($"Subclasse — {cn.Subclasse} ({cn.Classe})", skills.Where(x => x.Tipo == "subclasse" && x.Origem == cn.Classe && x.Sub == cn.Subclasse));
         }
@@ -1173,6 +1175,11 @@ else
             return null;
         }
     }
+
+    private bool EhConjuradora(string classe) => classes.Any(cl => cl.Nome == classe && cl.Conjuradora);
+
+    /// <summary>Habilidades "de todos os conjuradores" (ex.: Tiro de Mana) aparecem uma vez, na 1ª classe conjuradora.</summary>
+    private string? ConjuradoraPrincipal(Ficha f) => f.Dados.Classes.FirstOrDefault(x => EhConjuradora(x.Classe))?.Classe;
 
     /// <summary>Nível que libera magias: o da classe conjuradora (ou o total, se não houver)</summary>
     private bool TemConjuradora =>
@@ -1597,7 +1604,9 @@ else
     private IEnumerable<Skill> NovasHabilidades(ClasseNivel alvo)
     {
         var sub = string.IsNullOrEmpty(alvo.Subclasse) ? subclasseSubida : alvo.Subclasse;
-        return skills.Where(x => x.Nivel == alvo.Nivel && x.Origem == alvo.Classe &&
+        var ganhaConjurador = alvo.Nivel == 1 && EhConjuradora(alvo.Classe)
+            && !ficha!.Dados.Classes.Any(x => x.Classe != alvo.Classe && EhConjuradora(x.Classe));
+        return skills.Where(x => x.Nivel == alvo.Nivel && (x.Origem == alvo.Classe || (ganhaConjurador && x.Origem == "Conjuradores")) &&
                                  (x.Tipo == "classe" || (x.Tipo == "subclasse" && x.Sub == sub)));
     }
 

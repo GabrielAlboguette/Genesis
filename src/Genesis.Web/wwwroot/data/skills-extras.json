@@ -1,12 +1,23 @@
 [
   {
+    "id": "classe-conjuradores-1-tiro-de-mana",
+    "tipo": "classe",
+    "origem": "Conjuradores",
+    "nivel": 1,
+    "nome": "Tiro de Mana",
+    "tags": "Ação Grande · Todas as classes conjuradoras",
+    "atributo": "INT",
+    "descricao": "Um tiro de mana pura sai da sua mão em direção ao alvo.\nAcerto: 1d20 + INT.\nDano: igual à sua Inteligência (INT)."
+  },
+  {
     "id": "classe-feiticeiro-3-multicast",
     "tipo": "classe",
     "origem": "Feiticeiro",
     "nivel": 3,
     "nome": "Multicast",
     "tags": "Ação Grande",
-    "descricao": "Conjura 2 Truques (Cantrips) na mesma ação."
+    "descricao": "Conjura 2 Truques (Cantrips) na mesma ação.",
+    "pd": 1
   },
   {
     "id": "classe-feiticeiro-6-multicast-ii",
@@ -15,7 +26,8 @@
     "nivel": 6,
     "nome": "Multicast II",
     "tags": "Ação Grande",
-    "descricao": "Conjura 2 magias de 1º Nível na mesma ação."
+    "descricao": "Conjura 2 magias de 1º Nível na mesma ação.",
+    "pd": 1
   },
   {
     "id": "classe-feiticeiro-14-multicast-iii",
@@ -24,7 +36,8 @@
     "nivel": 14,
     "nome": "Multicast III",
     "tags": "Ação Grande",
-    "descricao": "Conjura 2 magias de 2º Nível na mesma ação."
+    "descricao": "Conjura 2 magias de 2º Nível na mesma ação.",
+    "pd": 1
   },
   {
     "id": "classe-feiticeiro-20-multicast-iv",
@@ -33,6 +46,7 @@
     "nivel": 20,
     "nome": "Multicast IV",
     "tags": "Ação Grande",
-    "descricao": "Conjura 2 magias de 3º Nível na mesma ação."
+    "descricao": "Conjura 2 magias de 3º Nível na mesma ação.",
+    "pd": 1
   }
 ]
