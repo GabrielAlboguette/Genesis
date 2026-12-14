@@ -146,7 +146,7 @@ else
                             </select>
                         </label>
                     }
-                    @if (marcos is not null && marcos.Feats.Contains(alvo.Nivel))
+                    @if (GanhaFeat(alvo, marcos))
                     {
                         <label>
                             Nível de feat: escolha um feat
@@ -1265,6 +1265,13 @@ else
         return sim;
     }
 
+    /// <summary>
+    /// Feat na subida: só nos níveis de feat da classe, e nunca ao pegar uma classe nova
+    /// (o feat de nível 1 é só da primeira classe, na criação do personagem).
+    /// </summary>
+    private bool GanhaFeat(ClasseNivel alvo, SkillService.MarcosClasse? marcos) =>
+        marcos is not null && marcos.Feats.Contains(alvo.Nivel) && !classeSubida.StartsWith("nova:");
+
     private ClasseNivel? ClasseAlvo(Ficha sim) =>
         sim.Dados.Classes.FirstOrDefault(x => x.Classe == (classeSubida.StartsWith("nova:") ? classeSubida[5..] : classeSubida));
 
@@ -1285,7 +1292,9 @@ else
         var sim = SimularSubida();
         ficha!.Dados.Classes = sim.Dados.Classes;
         ficha.Dados.Atributos = sim.Dados.Atributos;
-        if (!string.IsNullOrEmpty(featSubida) && !ficha.Dados.Feats.Contains(featSubida))
+        var alvoSim = ClasseAlvo(sim);
+        if (alvoSim is not null && GanhaFeat(alvoSim, progressao.GetValueOrDefault(alvoSim.Classe))
+            && !string.IsNullOrEmpty(featSubida) && !ficha.Dados.Feats.Contains(featSubida))
             ficha.Dados.Feats.Add(featSubida);
         ficha.SincronizarClasses();
         subindo = false;
