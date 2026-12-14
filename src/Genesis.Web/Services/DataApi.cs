@@ -56,6 +56,16 @@ public sealed class DataApi
         await GarantirSucessoAsync(resp);
     }
 
+    /// <summary>INSERT ou UPDATE pela chave primária.</summary>
+    public async Task UpsertAsync(string tabela, object linha)
+    {
+        using var req = await NovaRequisicaoAsync(HttpMethod.Post, tabela);
+        req.Headers.TryAddWithoutValidation("Prefer", "resolution=merge-duplicates,return=minimal");
+        req.Content = JsonContent.Create(linha, options: Json);
+        using var resp = await _http.SendAsync(req);
+        await GarantirSucessoAsync(resp);
+    }
+
     /// <summary>UPDATE devolvendo as linhas alteradas.</summary>
     public async Task<List<T>> AtualizarRetornandoAsync<T>(string caminhoComFiltro, object campos)
     {

@@ -4,6 +4,7 @@
 @inject DataApi Db
 @inject CatalogoService Catalogo
 @inject SkillService Skills
+@inject DiscordService Discord
 @implements IDisposable
 
 <PageTitle>@(ficha?.NomePersonagem ?? "Ficha") — Gênesis</PageTitle>
@@ -956,6 +957,8 @@ else
                 p_modo = modoRolagem,
                 p_secreta = rolagemSecreta
             });
+            if (ultimaRolagem is not null)
+                _ = Discord.EnviarRolagemAsync(ultimaRolagem, ficha.NomePersonagem);
             // as opções valem para uma rolagem só
             modoRolagem = "normal";
             bonusRolagem = 0;

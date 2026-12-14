@@ -22,6 +22,7 @@ builder.Services.AddSingleton(sp => new DataApi(new HttpClient(), sp.GetRequired
 builder.Services.AddSingleton<PerfilService>();
 builder.Services.AddSingleton<CatalogoService>();
 builder.Services.AddScoped<SkillService>();
+builder.Services.AddSingleton<DiscordService>();
 
 var host = builder.Build();
 await host.Services.GetRequiredService<AuthService>().InicializarAsync();

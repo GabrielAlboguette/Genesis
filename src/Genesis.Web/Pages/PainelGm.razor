@@ -3,6 +3,7 @@
 @inject PerfilService Perfis
 @inject DataApi Db
 @inject CatalogoService Catalogo
+@inject DiscordService Discord
 
 <PageTitle>Painel do GM — Gênesis</PageTitle>
 
@@ -62,6 +63,20 @@ else
         </table>
     </section>
 
+    <section class="painel">
+        <h2>Discord</h2>
+        <p class="nota">
+            Cole aqui o <strong>link do webhook</strong> do canal do grupo. As rolagens normais dos jogadores vão para o canal;
+            as secretas e as de NPC nunca vão. Para criar: no Discord, <em>Editar canal → Integrações → Webhooks → Novo webhook → Copiar URL do webhook</em>.
+        </p>
+        <div class="acoes-linha">
+            <input class="webhook" type="password" placeholder="https://discord.com/api/webhooks/..." @bind="webhook" />
+            <button class="botao" @onclick="SalvarWebhookAsync">Salvar</button>
+            <button class="botao secundario" disabled="@string.IsNullOrWhiteSpace(webhook)" @onclick="TestarWebhookAsync">Testar</button>
+        </div>
+        @if (msgDiscord is not null) { <p class="nota">@msgDiscord</p> }
+    </section>
+
     <div class="duas-colunas">
         <section class="painel">
             <h2>Classes liberadas</h2>
@@ -118,6 +133,28 @@ else
     private List<Raca> racas = [];
     private List<SubRaca> subRacas = [];
     private Guid? apagando;
+    private string webhook = "";
+    private string? msgDiscord;
+
+    private async Task SalvarWebhookAsync()
+    {
+        try
+        {
+            await Db.UpsertAsync("configuracoes", new { chave = "discord_webhook", valor = webhook.Trim() });
+            await Discord.WebhookAsync(recarregar: true);
+            msgDiscord = string.IsNullOrWhiteSpace(webhook) ? "Discord desligado." : "Webhook salvo. Clique em Testar para mandar uma mensagem ao canal.";
+        }
+        catch (Exception ex)
+        {
+            msgDiscord = ex.Message;
+        }
+    }
+
+    private async Task TestarWebhookAsync()
+    {
+        var falha = await Discord.TestarAsync(webhook.Trim());
+        msgDiscord = falha is null ? "✅ Mensagem enviada! Confira o canal." : $"Não foi possível enviar: {falha}";
+    }
     private string? erro;
 
     protected override async Task OnInitializedAsync()
@@ -141,6 +178,7 @@ else
     private async Task CarregarAsync()
     {
         perfis = await Db.ListarAsync<Perfil>("perfis?select=*&order=nome");
+        webhook = await Discord.WebhookAsync(recarregar: true) ?? "";
         fichas = await Db.ListarAsync<Ficha>("fichas?select=id,dono_id,nome_personagem,classe,nivel,classes_resumo:dados->classes&order=nome_personagem");
         classes = await Catalogo.ClassesAsync();
         racas = await Catalogo.RacasAsync();
