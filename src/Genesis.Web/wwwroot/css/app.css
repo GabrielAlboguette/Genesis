@@ -471,3 +471,32 @@ select option:disabled { color: #6b6480; }
 .hist-item { border: 1px solid var(--borda); border-radius: 8px; padding: .5rem .8rem; }
 .hist-topo { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
 .hist-item ul { margin: .3rem 0 0; padding-left: 1.2rem; font-size: .9rem; }
+
+/* ===== Chat ===== */
+.chat-lista { display: flex; flex-direction: column-reverse; gap: .45rem; height: 58vh; overflow-y: auto;
+  border: 1px solid var(--borda); border-radius: 10px; padding: .7rem; background: rgba(0,0,0,.18); }
+.msg { border-radius: 8px; padding: .4rem .7rem; background: rgba(255,255,255,.03); border-left: 3px solid transparent; }
+.msg.minha { border-left-color: var(--ouro); }
+.msg.sussurro { background: rgba(140, 90, 200, .12); border-left-color: #9b6fd6; }
+.msg.so-gm { background: rgba(200, 60, 60, .10); }
+.msg-topo { display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap; font-size: .9rem; }
+.msg-topo .apagar-msg { margin-left: auto; opacity: .45; }
+.msg-topo .apagar-msg:hover { opacity: 1; }
+.msg-texto { white-space: pre-wrap; word-break: break-word; margin-top: .15rem; }
+.selo-sussurro { font-size: .72rem; padding: 0 .4rem; border-radius: 99px; background: rgba(155,111,214,.3); }
+.msg-rolagem { display: flex; align-items: center; gap: .8rem; margin-top: .2rem; }
+.msg-rolagem .total-rolagem { font-size: 1.6rem; min-width: 2.6rem; text-align: center; }
+.msg-rolagem.critico .total-rolagem { color: #6fd67b; }
+.msg-rolagem.falha .total-rolagem { color: #e06464; }
+.msg-handout { margin-top: .3rem; padding: .6rem; border: 1px solid var(--ouro); border-radius: 8px; background: rgba(201,162,39,.06); }
+.msg-handout img { max-width: 100%; max-height: 420px; display: block; margin: 0 auto; border-radius: 6px; }
+.msg-handout p { white-space: pre-wrap; margin: .5rem 0 0; }
+.chat-opcoes { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; margin-top: .7rem; }
+.chat-opcoes label { display: flex; gap: .4rem; align-items: center; }
+.chat-entrada { display: flex; gap: .5rem; margin-top: .5rem; }
+.chat-entrada input { flex: 1; }
+.chat-handout-form { display: flex; flex-direction: column; gap: .5rem; margin-top: .6rem; padding: .6rem;
+  border: 1px dashed var(--borda); border-radius: 8px; }
+.chat-handout-form label.upload { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; padding: .5rem 1.1rem; line-height: 1; color: var(--ouro-claro); width: fit-content; }
+.chat-handout-form label.upload input[type=file] { display: none; }
+.previa-handout { max-height: 180px; max-width: 100%; object-fit: contain; align-self: flex-start; border-radius: 6px; }

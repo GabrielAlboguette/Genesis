@@ -1,0 +1,375 @@
+@page "/chat"
+@implements IDisposable
+@inject AuthService Auth
+@inject PerfilService Perfis
+@inject DataApi Db
+
+<PageTitle>Chat — Gênesis</PageTitle>
+
+<section class="painel chat-pagina">
+    <div class="cabecalho-linha">
+        <h1>Chat da mesa</h1>
+        <span class="nota">@(atualizadoEm is null ? "carregando..." : "ao vivo")</span>
+    </div>
+
+    @if (!Auth.Logado)
+    {
+        <p>Você não está logado. <a href="entrar">Entrar</a></p>
+    }
+    else
+    {
+        <div class="chat-lista">
+            @* column-reverse: a lista começa sempre no fim (mensagem mais nova) *@
+            @for (var i = mensagens.Count - 1; i >= 0; i--)
+            {
+                var m = mensagens[i];
+                <div class="msg msg-@m.Tipo @(m.Sussurro ? "sussurro" : "") @(m.SomenteGm ? "so-gm" : "") @(m.UserId == meuId ? "minha" : "")">
+                    <div class="msg-topo">
+                        <strong>@m.Autor</strong>
+                        @if (m.ParaUserId is not null)
+                        {
+                            <span class="selo-sussurro">sussurro para @(m.ParaUserId == meuId ? "você" : m.ParaNome)</span>
+                        }
+                        else if (m.ParaGm)
+                        {
+                            <span class="selo-sussurro">sussurro para o Mestre</span>
+                        }
+                        @if (m.SomenteGm)
+                        {
+                            <span class="selo-secreta">só você vê</span>
+                        }
+                        <span class="nota">@m.CriadoEm.ToLocalTime().ToString("HH:mm")</span>
+                        @if (Perfis.EhGm)
+                        {
+                            var alvo = m;
+                            <button type="button" class="link apagar-msg" title="Apagar" @onclick="() => ApagarAsync(alvo)">✕</button>
+                        }
+                    </div>
+
+                    @if (m.Tipo == "rolagem" && m.Rolagem is not null)
+                    {
+                        <div class="msg-rolagem @(m.Rolagem.Natural == 20 ? "critico" : "") @(m.Rolagem.Natural == 1 ? "falha" : "")">
+                            <span class="total-rolagem">@m.Rolagem.Total</span>
+                            <span>
+                                @if (!string.IsNullOrWhiteSpace(m.Texto)) { <span>@m.Texto</span> <br /> }
+                                <small class="nota">@m.Rolagem.Detalhe</small>
+                                @if (m.Rolagem.Modo is "vantagem" or "desvantagem") { <small class="nota"> · @m.Rolagem.Modo</small> }
+                                @if (m.Rolagem.Natural == 20) { <span class="selo-critico">20 natural</span> }
+                                @if (m.Rolagem.Natural == 1) { <span class="selo-falha">1 natural</span> }
+                            </span>
+                        </div>
+                    }
+                    else if (m.Tipo == "handout")
+                    {
+                        <div class="msg-handout">
+                            @if (!string.IsNullOrEmpty(m.Imagem))
+                            {
+                                <a href="@m.Imagem" target="_blank"><img src="@m.Imagem" alt="Handout" /></a>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(m.Texto)) { <p>@m.Texto</p> }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="msg-texto">@m.Texto</div>
+                    }
+                </div>
+            }
+            @if (mensagens.Count == 0 && atualizadoEm is not null)
+            {
+                <p class="nota">Ninguém falou nada ainda. Diga oi!</p>
+            }
+        </div>
+
+        @if (erro is not null)
+        {
+            <p class="erro">@erro</p>
+        }
+
+        <div class="chat-opcoes">
+            <label>
+                Como
+                <select @bind="comoFicha">
+                    <option value="">@(Perfis.Atual?.Nome ?? "Eu")</option>
+                    @foreach (var f in fichas)
+                    {
+                        <option value="@f.Id">@f.NomePersonagem</option>
+                    }
+                </select>
+            </label>
+            <label>
+                Para
+                <select @bind="para">
+                    <option value="">Todos</option>
+                    @if (Perfis.EhGm)
+                    {
+                        @foreach (var p in jogadores)
+                        {
+                            <option value="@p.UserId">sussurro: @p.Nome</option>
+                        }
+                    }
+                    else
+                    {
+                        <option value="gm">sussurro: Mestre</option>
+                    }
+                </select>
+            </label>
+            @if (Perfis.EhGm)
+            {
+                <button type="button" class="link" @onclick="() => mostrarHandout = !mostrarHandout">📜 handout</button>
+            }
+        </div>
+
+        @if (mostrarHandout && Perfis.EhGm)
+        {
+            <div class="chat-handout-form">
+                <label class="botao secundario upload">
+                    <InputFile OnChange="EscolherImagemAsync" accept="image/*" />
+                    @(handoutImagem is null ? "Escolher imagem" : "Trocar imagem")
+                </label>
+                @if (handoutImagem is not null)
+                {
+                    <img class="previa-handout" src="@handoutImagem" alt="Prévia" />
+                }
+                <textarea rows="2" placeholder="Texto do handout (opcional)" @bind="handoutTexto"></textarea>
+                <div>
+                    <button type="button" disabled="@(enviando || (handoutImagem is null && string.IsNullOrWhiteSpace(handoutTexto)))" @onclick="EnviarHandoutAsync">
+                        Enviar para @(para == "" ? "todos" : jogadores.FirstOrDefault(j => j.UserId == para)?.Nome)
+                    </button>
+                    <button type="button" class="link" @onclick="LimparHandout">cancelar</button>
+                </div>
+            </div>
+        }
+
+        <form class="chat-entrada" @onsubmit="EnviarAsync">
+            <input @bind="texto" @bind:event="oninput" maxlength="2000"
+                   placeholder="Mensagem… ou /r 1d20+5 ataque" disabled="@enviando" />
+            <button type="submit" disabled="@(enviando || string.IsNullOrWhiteSpace(texto))">Enviar</button>
+        </form>
+        <p class="nota">
+            <code>/r 1d20+5</code> rola para todos · <code>/r 2d6*2 dano</code> com rótulo ·
+            <code>/gr 1d20</code> rola só para o Mestre · aceita <code>+ - * /</code> e parênteses (a divisão arredonda para baixo).
+            As rolagens feitas pelas fichas também aparecem aqui.
+        </p>
+    }
+</section>
+
+@code {
+    private List<Mensagem> mensagens = [];
+    private List<Ficha> fichas = [];
+    private List<Perfil> jogadores = [];
+    private string texto = "";
+    private string comoFicha = "";
+    private string para = "";
+    private string? erro;
+    private bool enviando;
+    private DateTime? atualizadoEm;
+    private CancellationTokenSource? cts;
+    private string meuId = "";
+
+    private bool mostrarHandout;
+    private string? handoutImagem;
+    private string handoutTexto = "";
+
+    private const string Colunas = "id,user_id,ficha_id,autor,tipo,texto,para_user_id,para_nome,para_gm,somente_gm,rolagem,imagem,criado_em";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Auth.Logado) return;
+        await Perfis.GarantirAsync();
+        meuId = Perfis.Atual?.UserId ?? "";
+        try
+        {
+            fichas = Perfis.EhGm
+                ? await Db.ListarAsync<Ficha>("fichas?select=id,nome_personagem&order=nome_personagem")
+                : await Db.ListarAsync<Ficha>($"fichas?select=id,nome_personagem&dono_id=eq.{meuId}&order=nome_personagem");
+            if (Perfis.EhGm)
+            {
+                jogadores = (await Db.ListarAsync<Perfil>("perfis?select=user_id,nome,papel&order=nome"))
+                    .Where(p => p.UserId != meuId).ToList();
+            }
+            if (!Perfis.EhGm && fichas.Count == 1) comoFicha = fichas[0].Id.ToString();
+
+            var ultimas = await Db.ListarAsync<Mensagem>($"mensagens?select={Colunas}&order=id.desc&limit=150");
+            ultimas.Reverse();
+            mensagens = ultimas;
+            atualizadoEm = DateTime.Now;
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+
+        cts = new CancellationTokenSource();
+        _ = AcompanharAsync(cts.Token);
+    }
+
+    private async Task AcompanharAsync(CancellationToken token)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(token))
+            {
+                await BuscarNovasAsync();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // saiu da página
+        }
+    }
+
+    private async Task BuscarNovasAsync()
+    {
+        try
+        {
+            var ultimo = mensagens.Count > 0 ? mensagens[^1].Id : 0;
+            var novas = await Db.ListarAsync<Mensagem>($"mensagens?select={Colunas}&id=gt.{ultimo}&order=id.asc&limit=100");
+            atualizadoEm = DateTime.Now;
+            if (novas.Count > 0)
+            {
+                mensagens.AddRange(novas.Where(n => mensagens.All(m => m.Id != n.Id)));
+                if (mensagens.Count > 300) mensagens.RemoveRange(0, mensagens.Count - 300);
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch
+        {
+            // rede instável: tenta de novo no próximo ciclo
+        }
+    }
+
+    private Guid? FichaEscolhida => Guid.TryParse(comoFicha, out var g) ? g : null;
+    private string? ParaUsuario => para is "" or "gm" ? null : para;
+    private bool ParaMestre => para == "gm";
+
+    private async Task EnviarAsync()
+    {
+        var t = texto.Trim();
+        if (t.Length == 0 || enviando) return;
+        enviando = true;
+        erro = null;
+        try
+        {
+            var minusculo = t.ToLowerInvariant();
+            if (minusculo.StartsWith("/r ") || minusculo.StartsWith("/gr ") || minusculo is "/r" or "/gr")
+            {
+                var secreta = minusculo.StartsWith("/gr");
+                var (expr, rotulo) = ComandoChat.Separar(t[(secreta ? 3 : 2)..]);
+                if (expr.Length == 0) expr = "1d20";
+                await Db.RpcAsync<System.Text.Json.JsonElement?>("chat_rolar", new
+                {
+                    p_expr = expr,
+                    p_rotulo = rotulo,
+                    p_ficha_id = FichaEscolhida,
+                    p_para = secreta ? null : ParaUsuario,
+                    p_para_gm = secreta || ParaMestre,
+                });
+            }
+            else if (t.StartsWith('/'))
+            {
+                erro = "Comando desconhecido. Use /r para rolar ou /gr para rolar só para o Mestre.";
+                return;
+            }
+            else
+            {
+                await Db.InserirAsync<Mensagem>("mensagens", new
+                {
+                    tipo = "texto",
+                    texto = t,
+                    ficha_id = FichaEscolhida,
+                    para_user_id = ParaUsuario,
+                    para_gm = ParaMestre,
+                });
+            }
+            texto = "";
+            await BuscarNovasAsync();
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+        finally
+        {
+            enviando = false;
+        }
+    }
+
+    private async Task EscolherImagemAsync(InputFileChangeEventArgs e)
+    {
+        erro = null;
+        try
+        {
+            foreach (var lado in new[] { 1400, 1000, 700 })
+            {
+                var reduzida = await e.File.RequestImageFileAsync("image/jpeg", lado, lado);
+                using var memoria = new MemoryStream();
+                await reduzida.OpenReadStream(5_000_000).CopyToAsync(memoria);
+                var dataUrl = "data:image/jpeg;base64," + Convert.ToBase64String(memoria.ToArray());
+                if (dataUrl.Length < 880_000)
+                {
+                    handoutImagem = dataUrl;
+                    return;
+                }
+            }
+            erro = "Imagem grande demais, mesmo reduzida. Tente outra.";
+        }
+        catch (Exception ex)
+        {
+            erro = "Não consegui ler a imagem: " + ex.Message;
+        }
+    }
+
+    private async Task EnviarHandoutAsync()
+    {
+        enviando = true;
+        erro = null;
+        try
+        {
+            await Db.InserirAsync<Mensagem>("mensagens", new
+            {
+                tipo = "handout",
+                texto = handoutTexto.Trim(),
+                imagem = handoutImagem,
+                para_user_id = ParaUsuario,
+            });
+            LimparHandout();
+            await BuscarNovasAsync();
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+        finally
+        {
+            enviando = false;
+        }
+    }
+
+    private void LimparHandout()
+    {
+        mostrarHandout = false;
+        handoutImagem = null;
+        handoutTexto = "";
+    }
+
+    private async Task ApagarAsync(Mensagem m)
+    {
+        try
+        {
+            await Db.ApagarAsync($"mensagens?id=eq.{m.Id}");
+            mensagens.Remove(m);
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+    }
+
+    public void Dispose()
+    {
+        cts?.Cancel();
+        cts?.Dispose();
+    }
+}
