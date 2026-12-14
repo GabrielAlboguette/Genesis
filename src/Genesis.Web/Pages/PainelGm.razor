@@ -104,7 +104,7 @@ else
         </div>
 
         <div class="acoes-linha">
-            <input class="medio" placeholder="Nome do grupo (ex.: Party principal)" @bind="nomeGrupo" @bind:event="oninput" />
+            <input class="nome-grupo" placeholder="Nome do grupo (ex.: Party principal)" @bind="nomeGrupo" @bind:event="oninput" />
             <button type="button" class="botao secundario" disabled="@(selecionadas.Count == 0 || string.IsNullOrWhiteSpace(nomeGrupo))" @onclick="SalvarGrupoAsync">
                 Salvar seleção como grupo
             </button>

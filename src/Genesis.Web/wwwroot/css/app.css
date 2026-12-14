@@ -604,7 +604,10 @@ input.medio { max-width: 10rem; }
 .cabecalho-linha > h1, .cabecalho-linha > h2, .cabecalho-linha > h3 { margin-top: 0; margin-bottom: 0; }
 .cabecalho-linha { margin-bottom: .8rem; }
 .acoes-linha > * { margin-top: 0; margin-bottom: 0; }
-.acoes-linha input, .acoes-linha select, .acoes-linha .botao { min-height: 2.4rem; }
+.acoes-linha input:not([type=checkbox]):not([type=radio]), .acoes-linha select, .acoes-linha .botao { min-height: 2.4rem; }
+/* rótulos com caixinha: caixinha e texto na mesma linha */
+label.inline { display: inline-flex; align-items: center; gap: .4rem; }
+label.inline input[type=checkbox], label.inline input[type=radio] { margin: 0; min-height: 0; flex: none; }
 
 /* Caixa de busca com o × */
 .campo-busca { position: relative; display: inline-flex; align-items: center; min-width: 12rem; }
@@ -617,3 +620,5 @@ input.medio { max-width: 10rem; }
     background: #2e2944; color: var(--texto); font-size: 1rem; line-height: 1; padding: 0;
 }
 .limpar-busca:hover { background: var(--ouro); color: #1a1405; }
+
+input.nome-grupo { min-width: 16rem; flex: 0 1 20rem; }
