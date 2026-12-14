@@ -40,6 +40,12 @@ public sealed class CatalogoService(DataApi db)
         _classes = null;
     }
 
+    public async Task DefinirClasseConjuradoraAsync(string nome, bool conjuradora)
+    {
+        await db.AtualizarAsync($"catalogo_classes?nome=eq.{Uri.EscapeDataString(nome)}", new { conjuradora });
+        _classes = null;
+    }
+
     public async Task DefinirRacaLiberadaAsync(string nome, bool liberada)
     {
         await db.AtualizarAsync($"catalogo_racas?nome=eq.{Uri.EscapeDataString(nome)}", new { liberada });

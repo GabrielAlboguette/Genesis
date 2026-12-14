@@ -5,6 +5,8 @@ public sealed class Classe
     public string Nome { get; set; } = "";
     public int BonusHp { get; set; }
     public bool Liberada { get; set; } = true;
+    /// <summary>Classe conjuradora: o nível dela define o acesso a magias</summary>
+    public bool Conjuradora { get; set; }
     public int Ordem { get; set; }
 }
 

@@ -43,7 +43,7 @@
                     <p>
                         Nível @f.Nivel
                         @if (!string.IsNullOrEmpty(f.Raca)) { <span> · @f.Raca</span> }
-                        @if (!string.IsNullOrEmpty(f.Classe)) { <span> · @f.Classe</span> }
+                        @if (!string.IsNullOrEmpty(f.Classe)) { <span> · @Ficha.TextoClasses(f.ClassesResumo, f.Classe, f.Nivel)</span> }
                     </p>
                     @if (!string.IsNullOrEmpty(f.Cor)) { <p class="nota">@f.Cor</p> }
                     @if (Perfis.EhGm && f.DonoId != Auth.Usuario?.Id)
@@ -68,7 +68,7 @@
         {
             await Perfis.GarantirAsync();
             fichas = await Db.ListarAsync<Ficha>(
-                "fichas?select=id,dono_id,nome_personagem,raca,classe,cor,nivel,atualizado_em,perfis(nome)&order=atualizado_em.desc");
+                "fichas?select=id,dono_id,nome_personagem,raca,classe,cor,nivel,atualizado_em,perfis(nome),classes_resumo:dados->classes&order=atualizado_em.desc");
         }
         catch (Exception ex)
         {

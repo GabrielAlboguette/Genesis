@@ -34,7 +34,7 @@ else
                 <p class="sub-ficha">
                     Nível @c.Nivel
                     @if (!string.IsNullOrEmpty(ficha.Raca)) { <span> · @ficha.Raca</span> }
-                    @if (!string.IsNullOrEmpty(ficha.Classe)) { <span> · @ficha.Classe</span> }
+                    @if (ficha.Dados.Classes.Count > 0) { <span> · @Ficha.TextoClasses(ficha.Dados.Classes, ficha.Classe, ficha.Nivel)</span> }
                     @if (!string.IsNullOrEmpty(ficha.Cor)) { <span> · @ficha.Cor</span> }
                 </p>
             </div>
@@ -84,31 +84,52 @@ else
                         <div class="campos">
                             <label class="largo">Nome <input @bind="ficha.NomePersonagem" /></label>
                             <label>Alias <input @bind="ficha.Dados.Alias" /></label>
-                            <label>Nível <input type="number" min="1" max="30" @bind="ficha.Nivel" /></label>
-                            <label>
-                                Classe
-                                <select @bind="ficha.Classe" @bind:after="AoMudarClasse">
-                                    <option value="">—</option>
-                                    @foreach (var cl in classes)
-                                    {
-                                        // Jogador não vê classe bloqueada (a não ser a que a ficha já tem)
-                                        if (cl.Liberada || Perfis.EhGm || cl.Nome == classeOriginal)
+                            <div class="largo classes-lista">
+                                <div class="cabecalho-linha">
+                                    <span class="rotulo">Classes · nível total <strong>@ficha.Nivel</strong></span>
+                                    <button type="button" class="link" @onclick="AdicionarClasse">+ adicionar classe</button>
+                                </div>
+                                @for (var i = 0; i < ficha.Dados.Classes.Count; i++)
+                                {
+                                    var cn = ficha.Dados.Classes[i];
+                                    var principal = i == 0;
+                                    <div class="classe-linha">
+                                        <select @bind="cn.Classe" @bind:after="() => AoMudarClasse(cn)" title="Classe">
+                                            <option value="">— classe —</option>
+                                            @foreach (var cl in classes)
+                                            {
+                                                // Jogador não vê classe bloqueada (a não ser as que a ficha já tem)
+                                                if (cl.Liberada || Perfis.EhGm || classesOriginais.Contains(cl.Nome) || cl.Nome == cn.Classe)
+                                                {
+                                                    <option value="@cl.Nome">@(cl.Nome + (cl.Liberada ? "" : " (bloqueada)"))</option>
+                                                }
+                                            }
+                                        </select>
+                                        <input class="mini" type="number" min="1" max="30" title="Nível nesta classe"
+                                               @bind="cn.Nivel" @bind:after="SincronizarNivel" />
+                                        <select @bind="cn.Subclasse" title="Subclasse">
+                                            <option value="">— subclasse —</option>
+                                            @foreach (var sc in SkillService.Subclasses(skills, cn.Classe))
+                                            {
+                                                <option value="@sc">@sc</option>
+                                            }
+                                        </select>
+                                        @if (principal)
                                         {
-                                            <option value="@cl.Nome">@(cl.Nome + (cl.Liberada ? "" : " (bloqueada)"))</option>
+                                            <small class="nota" title="A primeira classe é a que conta para o HP">principal</small>
                                         }
-                                    }
-                                </select>
-                            </label>
-                            <label>
-                                Subclasse
-                                <select @bind="ficha.Dados.Subclasse">
-                                    <option value="">—</option>
-                                    @foreach (var sc in SkillService.Subclasses(skills, ficha.Classe))
-                                    {
-                                        <option value="@sc">@sc</option>
-                                    }
-                                </select>
-                            </label>
+                                        else
+                                        {
+                                            <button type="button" class="link perigo" @onclick="() => RemoverClasse(cn)">remover</button>
+                                        }
+                                    </div>
+                                }
+                                @if (ficha.Dados.Classes.Count == 0)
+                                {
+                                    <p class="nota">Nenhuma classe. Clique em "+ adicionar classe".</p>
+                                }
+                                <p class="nota">Toda classe nova começa no nível 1. A primeira é a principal (HP); Proficiência, pontos, Resistência e Iniciativa usam o nível total.</p>
+                            </div>
                             <label>
                                 Raça
                                 <select @bind="ficha.Raca" @bind:after="AoMudarRaca">
@@ -327,7 +348,7 @@ else
 
                 <section class="bloco">
                     <h2>Magias</h2>
-                    <p class="nota">Liberadas até o @(SkillService.NivelMagiaMaximo(c.Nivel))º nível (1º no nv 1 · 2º no nv 5 · 3º no nv 10 · 4º no nv 15). Acerto mágico = 1d20 + atributo da escola; CD Mágica = Proficiência + atributo da escola.</p>
+                    <p class="nota">Liberadas até o @(SkillService.NivelMagiaMaximo(NivelConjurador))º nível pelo nível @NivelConjurador @(TemConjuradora ? "da classe conjuradora" : "do personagem") (1º no nv 1 · 2º no nv 5 · 3º no nv 10 · 4º no nv 15). Acerto mágico = 1d20 + atributo da escola; CD Mágica = Proficiência + atributo da escola.</p>
                     <div class="skills">
                         @foreach (var sk in Escolhidas(ficha.Dados.Magias))
                         {
@@ -341,7 +362,7 @@ else
                     <div class="acoes-linha">
                         <select @bind="magiaEscolhida">
                             <option value="">Adicionar magia...</option>
-                            @foreach (var grupo in skills.Where(x => x.Tipo == "magia" && (x.Nivel ?? 0) <= SkillService.NivelMagiaMaximo(c.Nivel) && !ficha.Dados.Magias.Contains(x.Id)).GroupBy(x => x.Categoria))
+                            @foreach (var grupo in skills.Where(x => x.Tipo == "magia" && (x.Nivel ?? 0) <= SkillService.NivelMagiaMaximo(NivelConjurador) && !ficha.Dados.Magias.Contains(x.Id)).GroupBy(x => x.Categoria))
                             {
                                 <optgroup label="@grupo.Key">
                                     @foreach (var m in grupo)
@@ -504,6 +525,7 @@ else
     private Rolagem? ultimaRolagem;
     private string? erroRolagem;
     private string? classeOriginal;
+    private HashSet<string> classesOriginais = [];
     private string? racaOriginal;
     private string? subRacaOriginal;
     private List<SubRaca> subRacas = [];
@@ -545,6 +567,8 @@ else
 
             ficha.Dados ??= new FichaDados();
             ficha.Dados.Normalizar();
+            ficha.SincronizarClasses();
+            classesOriginais = ficha.Dados.Classes.Select(x => x.Classe).ToHashSet();
             classeOriginal = ficha.Classe;
             racaOriginal = ficha.Raca;
             subRacaOriginal = ficha.Dados.SubRaca;
@@ -573,11 +597,20 @@ else
                 lista.Where(x => (x.Nivel ?? 0) > nivel).OrderBy(x => x.Nivel).ToList());
         }
 
-        if (!string.IsNullOrEmpty(f.Classe))
+        // Multiclasse: cada classe libera as habilidades pelo nível DELA
+        foreach (var cn in d.Classes.Where(x => !string.IsNullOrEmpty(x.Classe)))
         {
-            yield return Secao($"Classe — {f.Classe}", skills.Where(x => x.Tipo == "classe" && x.Origem == f.Classe));
-            if (!string.IsNullOrEmpty(d.Subclasse) && SubclasseValida)
-                yield return Secao($"Subclasse — {d.Subclasse}", skills.Where(x => x.Tipo == "subclasse" && x.Origem == f.Classe && x.Sub == d.Subclasse));
+            var nivelClasse = cn.Nivel;
+            (string, List<Skill>, List<Skill>) SecaoClasse(string titulo, IEnumerable<Skill> todas)
+            {
+                var lista = todas.ToList();
+                return (titulo,
+                    lista.Where(x => (x.Nivel ?? 0) <= nivelClasse).ToList(),
+                    lista.Where(x => (x.Nivel ?? 0) > nivelClasse).OrderBy(x => x.Nivel).ToList());
+            }
+            yield return SecaoClasse($"Classe — {cn.Classe} {cn.Nivel}", skills.Where(x => x.Tipo == "classe" && x.Origem == cn.Classe));
+            if (!string.IsNullOrEmpty(cn.Subclasse) && SkillService.Subclasses(skills, cn.Classe).Contains(cn.Subclasse))
+                yield return SecaoClasse($"Subclasse — {cn.Subclasse} ({cn.Classe})", skills.Where(x => x.Tipo == "subclasse" && x.Origem == cn.Classe && x.Sub == cn.Subclasse));
         }
         if (!string.IsNullOrEmpty(f.Raca))
         {
@@ -589,27 +622,52 @@ else
             yield return Secao($"Cor — {f.Cor}", skills.Where(x => x.Tipo == "cor" && x.Origem == f.Cor));
     }
 
-    private bool SubclasseValida =>
-        SkillService.Subclasses(skills, ficha!.Classe).Contains(ficha.Dados.Subclasse);
-
     private string? AvisoSubclasse
     {
         get
         {
-            var f = ficha!;
-            if (string.IsNullOrEmpty(f.Classe)) return null;
-            if (!string.IsNullOrEmpty(f.Dados.Subclasse) && !SubclasseValida)
-                return $"A subclasse \"{f.Dados.Subclasse}\" não pertence à classe {f.Classe}. Escolha outra na aba Personagem.";
-            if (string.IsNullOrEmpty(f.Dados.Subclasse) && SkillService.Subclasses(skills, f.Classe).Any())
-                return "Nenhuma subclasse escolhida. Escolha uma na aba Personagem para ver as habilidades dela.";
+            foreach (var cn in ficha!.Dados.Classes.Where(x => !string.IsNullOrEmpty(x.Classe)))
+            {
+                var validas = SkillService.Subclasses(skills, cn.Classe).ToList();
+                if (!string.IsNullOrEmpty(cn.Subclasse) && !validas.Contains(cn.Subclasse))
+                    return $"A subclasse \"{cn.Subclasse}\" não pertence à classe {cn.Classe}. Escolha outra na aba Personagem.";
+                if (string.IsNullOrEmpty(cn.Subclasse) && validas.Count > 0)
+                    return $"{cn.Classe}: nenhuma subclasse escolhida. Escolha uma na aba Personagem para ver as habilidades dela.";
+            }
             return null;
         }
     }
 
-    private void AoMudarClasse()
+    /// <summary>Nível que libera magias: o da classe conjuradora (ou o total, se não houver)</summary>
+    private bool TemConjuradora =>
+        ficha!.Dados.Classes.Any(cn => classes.Any(cl => cl.Nome == cn.Classe && cl.Conjuradora));
+
+    private int NivelConjurador => TemConjuradora
+        ? ficha!.Dados.Classes.Where(cn => classes.Any(cl => cl.Nome == cn.Classe && cl.Conjuradora)).Max(cn => cn.Nivel)
+        : ficha!.Nivel;
+
+    private void AoMudarClasse(ClasseNivel cn)
     {
-        if (!SubclasseValida) ficha!.Dados.Subclasse = "";
+        if (!SkillService.Subclasses(skills, cn.Classe).Contains(cn.Subclasse)) cn.Subclasse = "";
+        SincronizarNivel();
+    }
+
+    private void SincronizarNivel()
+    {
+        ficha!.SincronizarClasses();
         alterado = true;
+    }
+
+    private void AdicionarClasse()
+    {
+        ficha!.Dados.Classes.Add(new ClasseNivel { Nivel = 1 });
+        SincronizarNivel();
+    }
+
+    private void RemoverClasse(ClasseNivel cn)
+    {
+        ficha!.Dados.Classes.Remove(cn);
+        SincronizarNivel();
     }
 
     private void AoMudarRaca()
@@ -726,7 +784,7 @@ else
         erro = null;
         try
         {
-            if (ficha.Nivel < 1) ficha.Nivel = 1;
+            ficha.SincronizarClasses();
             await Db.AtualizarAsync($"fichas?id=eq.{ficha.Id}", new
             {
                 nome_personagem = ficha.NomePersonagem.Trim(),
@@ -737,6 +795,7 @@ else
                 dados = ficha.Dados
             });
             classeOriginal = ficha.Classe;
+            classesOriginais = ficha.Dados.Classes.Select(x => x.Classe).ToHashSet();
             racaOriginal = ficha.Raca;
             subRacaOriginal = ficha.Dados.SubRaca;
             alterado = false;

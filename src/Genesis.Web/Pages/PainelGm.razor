@@ -43,7 +43,7 @@ else
                                 var ficha = f;
                                 <div class="linha-ficha">
                                     <a href="@($"ficha/{ficha.Id}")">@ficha.NomePersonagem</a>
-                                    <span class="nota">nv @ficha.Nivel @ficha.Classe</span>
+                                    <span class="nota">nv @ficha.Nivel · @Ficha.TextoClasses(ficha.ClassesResumo, ficha.Classe, ficha.Nivel)</span>
                                     @if (apagando == ficha.Id)
                                     {
                                         <button class="link perigo" @onclick="() => ApagarAsync(ficha.Id)">confirmar exclusão</button>
@@ -74,6 +74,11 @@ else
                            @onchange="e => AlternarClasseAsync(classe, e.Value is true)" />
                     <span>@classe.Nome</span>
                     <small class="nota">HP +@classe.BonusHp</small>
+                </label>
+                <label class="interruptor sub">
+                    <input type="checkbox" checked="@classe.Conjuradora"
+                           @onchange="e => AlternarConjuradoraAsync(classe, e.Value is true)" />
+                    <span>conjuradora <small class="nota">(o nível dela libera magias)</small></span>
                 </label>
             }
         </section>
@@ -136,7 +141,7 @@ else
     private async Task CarregarAsync()
     {
         perfis = await Db.ListarAsync<Perfil>("perfis?select=*&order=nome");
-        fichas = await Db.ListarAsync<Ficha>("fichas?select=id,dono_id,nome_personagem,classe,nivel&order=nome_personagem");
+        fichas = await Db.ListarAsync<Ficha>("fichas?select=id,dono_id,nome_personagem,classe,nivel,classes_resumo:dados->classes&order=nome_personagem");
         classes = await Catalogo.ClassesAsync();
         racas = await Catalogo.RacasAsync();
         subRacas = await Catalogo.SubRacasAsync();
@@ -148,6 +153,20 @@ else
         try
         {
             await Catalogo.DefinirClasseLiberadaAsync(classe.Nome, liberada);
+            classes = await Catalogo.ClassesAsync();
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+    }
+
+    private async Task AlternarConjuradoraAsync(Classe classe, bool conjuradora)
+    {
+        erro = null;
+        try
+        {
+            await Catalogo.DefinirClasseConjuradoraAsync(classe.Nome, conjuradora);
             classes = await Catalogo.ClassesAsync();
         }
         catch (Exception ex)

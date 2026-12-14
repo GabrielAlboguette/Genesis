@@ -15,6 +15,43 @@ public sealed class Ficha
 
     /// <summary>Vem de "fichas?select=*,perfis(nome)" (nome do jogador).</summary>
     public PerfilNome? Perfis { get; set; }
+
+    /// <summary>Só nas listas: "classes_resumo:dados->classes"</summary>
+    public List<ClasseNivel>? ClassesResumo { get; set; }
+
+    public static string TextoClasses(IEnumerable<ClasseNivel>? classes, string? classe, int nivel)
+    {
+        var lista = classes?.Where(c => !string.IsNullOrEmpty(c.Classe)).ToList();
+        return lista is { Count: > 0 }
+            ? string.Join(" / ", lista.Select(c => $"{c.Classe} {c.Nivel}"))
+            : string.IsNullOrEmpty(classe) ? "" : $"{classe} {nivel}";
+    }
+
+    /// <summary>
+    /// Multiclasse: a primeira classe da lista é a principal (conta para o HP)
+    /// e o nível do personagem é a soma dos níveis das classes.
+    /// </summary>
+    public void SincronizarClasses()
+    {
+        var d = Dados;
+        if (d.Classes.Count == 0 && !string.IsNullOrEmpty(Classe))
+            d.Classes.Add(new ClasseNivel { Classe = Classe, Nivel = Math.Max(1, Nivel), Subclasse = d.Subclasse ?? "" });
+
+        foreach (var c in d.Classes)
+            c.Nivel = Math.Max(1, c.Nivel);
+
+        var validas = d.Classes.Where(c => !string.IsNullOrEmpty(c.Classe)).ToList();
+        Classe = validas.FirstOrDefault()?.Classe;
+        Nivel = Math.Max(1, validas.Sum(c => c.Nivel));
+        d.Subclasse = validas.FirstOrDefault()?.Subclasse ?? "";
+    }
+}
+
+public sealed class ClasseNivel
+{
+    public string Classe { get; set; } = "";
+    public int Nivel { get; set; } = 1;
+    public string Subclasse { get; set; } = "";
 }
 
 public sealed class PerfilNome
@@ -34,6 +71,10 @@ public sealed class FichaDados
     public string Alinhamento { get; set; } = "";
     public string PassivaUnica { get; set; } = "";
 
+    /// <summary>Classes do personagem (multiclasse). A primeira é a principal.</summary>
+    public List<ClasseNivel> Classes { get; set; } = [];
+
+    /// <summary>Subclasse da classe principal (mantido por compatibilidade)</summary>
     public string Subclasse { get; set; } = "";
     public string SubRaca { get; set; } = "";
 
@@ -79,6 +120,7 @@ public sealed class FichaDados
             Atributos.TryAdd(a.Sigla, 1);
 
         Pericias ??= [];
+        Classes ??= [];
         Feats ??= [];
         Magias ??= [];
         PdUsados ??= new();
