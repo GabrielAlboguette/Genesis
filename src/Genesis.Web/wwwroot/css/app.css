@@ -654,3 +654,122 @@ input.nome-grupo { min-width: 16rem; flex: 0 1 20rem; }
 @media (max-width: 860px) {
     .livro-indice:not(.aberto) { padding: 0; }
 }
+
+/* ===================== Página inicial ===================== */
+.inicio { display: flex; flex-direction: column; gap: 3rem; }
+.inicio-selo { text-transform: uppercase; letter-spacing: .18em; font-size: .75rem; color: var(--ouro); margin: 0 0 .4rem; }
+.inicio-subtitulo { text-align: center; font-size: 1.5rem; color: var(--ouro-claro); margin: 0 0 1.4rem; }
+.inicio-subtitulo::after { content: ""; display: block; width: 4rem; height: 2px; margin: .7rem auto 0; background: linear-gradient(90deg, transparent, var(--ouro), transparent); }
+.inicio-centro { display: flex; justify-content: center; margin-top: 1.4rem; }
+
+/* Abertura */
+.inicio-heroi {
+    position: relative; overflow: hidden; text-align: center; padding: 4rem 1.5rem 3.5rem;
+    border: 1px solid var(--borda); border-radius: 20px;
+    background: radial-gradient(ellipse at 50% 0%, #3a2a5e 0%, #1a1530 45%, #0f0d17 100%);
+}
+.estrelas {
+    position: absolute; inset: 0; pointer-events: none; opacity: .7;
+    background-image:
+        radial-gradient(1.5px 1.5px at 12% 22%, #fff8 50%, transparent 51%),
+        radial-gradient(1px 1px at 28% 68%, #fff6 50%, transparent 51%),
+        radial-gradient(1.5px 1.5px at 44% 12%, #e6c77a99 50%, transparent 51%),
+        radial-gradient(1px 1px at 63% 40%, #fff7 50%, transparent 51%),
+        radial-gradient(2px 2px at 78% 18%, #e6c77a88 50%, transparent 51%),
+        radial-gradient(1px 1px at 88% 72%, #fff6 50%, transparent 51%),
+        radial-gradient(1.5px 1.5px at 8% 82%, #fff5 50%, transparent 51%),
+        radial-gradient(1px 1px at 52% 86%, #fff6 50%, transparent 51%),
+        radial-gradient(1px 1px at 92% 44%, #fff5 50%, transparent 51%),
+        radial-gradient(1.5px 1.5px at 36% 40%, #b55cf088 50%, transparent 51%);
+    animation: cintilar 6s ease-in-out infinite alternate;
+}
+@keyframes cintilar { from { opacity: .45; } to { opacity: .9; } }
+@media (prefers-reduced-motion: reduce) { .estrelas { animation: none; } }
+.inicio-heroi > *:not(.estrelas) { position: relative; }
+.inicio-titulo {
+    font-size: clamp(2.6rem, 9vw, 5rem); line-height: 1; margin: 0 0 1.2rem; color: var(--ouro-claro);
+    text-shadow: 0 0 28px #c9a24d66, 0 0 2px #e6c77a;
+}
+.inicio-titulo span { display: block; font-size: .38em; letter-spacing: .55em; margin-top: .6rem; color: var(--texto-2); text-shadow: none; padding-left: .55em; }
+.inicio-citacao { max-width: 38rem; margin: 0 auto 1.8rem; font-style: italic; color: var(--texto); font-size: 1.05rem; line-height: 1.6; }
+.inicio-citacao cite { display: block; margin-top: .4rem; font-size: .85rem; color: var(--texto-2); font-style: normal; }
+.inicio-boas-vindas { margin: 0 0 1rem; color: var(--texto-2); }
+.inicio-acoes { display: flex; justify-content: center; gap: .8rem; flex-wrap: wrap; }
+.inicio-acoes .botao { min-width: 11rem; padding: .75rem 1.4rem; }
+
+/* Números */
+.inicio-numeros { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-top: -1.5rem; }
+.inicio-numeros a {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem;
+    padding: 1rem .5rem; text-decoration: none; text-align: center;
+    background: var(--painel); border: 1px solid var(--borda); border-radius: 14px; transition: border-color .15s, transform .15s;
+}
+.inicio-numeros a:hover { border-color: var(--ouro); transform: translateY(-2px); }
+.inicio-numeros strong { font-family: Cinzel, Georgia, serif; font-size: 2rem; line-height: 1; color: var(--ouro-claro); }
+.inicio-numeros span { font-size: .85rem; color: var(--texto-2); }
+
+/* Atalhos */
+.inicio-atalhos { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1rem; }
+.atalho {
+    display: flex; align-items: center; gap: .9rem; padding: 1rem 1.1rem; text-decoration: none; color: var(--texto);
+    background: var(--painel); border: 1px solid var(--borda); border-radius: 14px;
+    transition: border-color .15s, transform .15s, background .15s;
+}
+.atalho:hover { border-color: var(--ouro); transform: translateY(-2px); background: #221d33; }
+.atalho-icone {
+    flex: none; display: inline-flex; align-items: center; justify-content: center;
+    width: 2.8rem; height: 2.8rem; border-radius: 12px; font-size: 1.4rem; background: #c9a24d1a; border: 1px solid #c9a24d44;
+}
+.atalho-texto { display: flex; flex-direction: column; gap: .1rem; min-width: 0; }
+.atalho-texto strong { font-size: 1rem; color: var(--ouro-claro); }
+.atalho-texto small { font-size: .82rem; color: var(--texto-2); }
+.atalho.trancado { opacity: .6; }
+
+/* Linha do tempo */
+.inicio-intro { max-width: 44rem; margin: 0 auto 1.6rem; text-align: center; color: var(--texto-2); }
+.linha-do-tempo { list-style: none; margin: 0 auto; padding: 0; max-width: 44rem; display: flex; flex-direction: column; gap: 0; }
+.linha-do-tempo li { display: flex; gap: 1rem; align-items: flex-start; position: relative; padding-bottom: 1.1rem; }
+.linha-do-tempo li:not(:last-child)::before {
+    content: ""; position: absolute; left: 1.05rem; top: 2.2rem; bottom: 0; width: 2px; background: linear-gradient(var(--ouro), #c9a24d22);
+}
+.periodo-numero {
+    flex: none; display: inline-flex; align-items: center; justify-content: center; width: 2.2rem; height: 2.2rem;
+    border-radius: 50%; border: 1px solid var(--ouro); color: var(--ouro-claro); font-family: Cinzel, serif; font-weight: 700; background: var(--painel);
+}
+.linha-do-tempo strong { display: block; color: var(--ouro-claro); margin-top: .25rem; }
+.linha-do-tempo p { margin: .15rem 0 0; color: var(--texto-2); font-size: .92rem; }
+.linha-do-tempo li.agora .periodo-numero { background: var(--ouro); color: #1a1405; box-shadow: 0 0 16px #c9a24d88; }
+
+/* Destaques do sistema */
+.inicio-destaques { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+.destaque {
+    display: flex; flex-direction: column; align-items: center; text-align: center; gap: .5rem; padding: 1.4rem 1.1rem;
+    text-decoration: none; color: var(--texto); background: var(--painel); border: 1px solid var(--borda); border-radius: 14px;
+    transition: border-color .15s, transform .15s;
+}
+.destaque:hover { border-color: var(--ouro); transform: translateY(-2px); }
+.destaque strong { color: var(--ouro-claro); font-family: Cinzel, Georgia, serif; }
+.destaque p { margin: 0; font-size: .9rem; color: var(--texto-2); }
+.destaque-icone { display: inline-flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; font-size: 1.5rem; border-radius: 50%; background: #ffffff0a; }
+.destaque-icone.cores { background: conic-gradient(#e05a5a, #e08a3c, #d6b54f, #5fd38d, #4fb3a9, #6b8cff, #b55cf0, #e05a5a); color: #fff; font-size: 1.3rem; }
+
+/* O Mestre */
+.inicio-mestre {
+    display: flex; gap: 1.6rem; align-items: center; padding: 1.8rem 2rem;
+    background: linear-gradient(135deg, #221b36, var(--painel)); border: 1px solid var(--borda); border-radius: 18px;
+}
+.inicio-mestre h2 { margin: 0 0 .6rem; color: var(--ouro-claro); }
+.inicio-mestre p { margin: 0 0 .6rem; }
+.mestre-avatar {
+    flex: none; display: inline-flex; align-items: center; justify-content: center; width: 5.5rem; height: 5.5rem;
+    border-radius: 50%; font-family: Cinzel, serif; font-size: 2.4rem; color: #1a1405;
+    background: radial-gradient(circle at 35% 30%, var(--ouro-claro), var(--ouro) 60%, #8a6a24);
+    box-shadow: 0 0 24px #c9a24d55;
+}
+
+@media (max-width: 640px) {
+    .inicio { gap: 2.2rem; }
+    .inicio-heroi { padding: 3rem 1rem 2.6rem; }
+    .inicio-numeros { grid-template-columns: repeat(2, 1fr); margin-top: -1rem; }
+    .inicio-mestre { flex-direction: column; text-align: center; padding: 1.4rem 1.2rem; }
+}

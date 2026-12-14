@@ -1,34 +1,164 @@
 ﻿@page "/"
 @inject AuthService Auth
+@inject PerfilService Perfis
 
 <PageTitle>Gênesis: Ascension</PageTitle>
 
-<section class="heroi">
-    <h1>Gênesis: Ascension</h1>
-    <p class="sub">O livro do sistema, as fichas dos personagens e as rolagens da mesa, num só lugar.</p>
+<div class="inicio">
 
-    @if (Auth.Logado)
-    {
-        <p>Bem-vindo de volta, <strong>@Auth.Usuario!.Nome</strong>.</p>
-        <a class="botao" href="conta">Ir para minha conta</a>
-    }
-    else
-    {
-        <a class="botao" href="entrar">Entrar</a>
-    }
-</section>
+    @* ===== Abertura ===== *@
+    <section class="inicio-heroi">
+        <div class="estrelas" aria-hidden="true"></div>
+        <p class="inicio-selo">RPG de mesa autoral</p>
+        <h1 class="inicio-titulo">Gênesis<span>Ascension</span></h1>
+        <blockquote class="inicio-citacao">
+            “Um mundo onde o tempo sangra, heróis nascem da ruína, e o preço da eternidade é pago em fragmentos de alma.”
+            <cite>— Nanako</cite>
+        </blockquote>
 
-<section class="cartoes">
-    <a class="cartao cartao-link" href="livro">
-        <h2>Livro do sistema</h2>
-        <p>Regras, raças, classes, magias, itens e lore.</p>
-    </a>
-    <a class="cartao cartao-link" href="@(Auth.Logado ? "fichas" : "entrar")">
-        <h2>Fichas</h2>
-        <p>Cada jogador vê só a própria ficha; o GM vê todas.</p>
-    </a>
-    <a class="cartao cartao-link" href="@(Auth.Logado ? "rolagens" : "entrar")">
-        <h2>Rolagens</h2>
-        <p>Os dados são sorteados no servidor e o GM acompanha tudo.</p>
-    </a>
-</section>
+        @if (Auth.Logado)
+        {
+            <p class="inicio-boas-vindas">Bem-vindo de volta, <strong>@(Perfis.Atual?.Nome ?? Auth.Usuario?.Nome)</strong>.</p>
+            <div class="inicio-acoes">
+                <a class="botao" href="fichas">🛡️ Minhas fichas</a>
+                <a class="botao secundario" href="chat">💬 Abrir o chat</a>
+            </div>
+        }
+        else
+        {
+            <div class="inicio-acoes">
+                <a class="botao" href="entrar">Entrar na mesa</a>
+                <a class="botao secundario" href="livro">📖 Ler o livro</a>
+            </div>
+        }
+    </section>
+
+    @* ===== Números ===== *@
+    <section class="inicio-numeros">
+        <a href="livro/racas-hibridos"><strong>14</strong><span>raças</span></a>
+        <a href="livro/classes-ladino"><strong>7</strong><span>classes</span></a>
+        <a href="livro/magias-magias"><strong>80</strong><span>magias e truques</span></a>
+        <a href="livro/introducao-lore-de-genesis"><strong>7</strong><span>Períodos de história</span></a>
+    </section>
+
+    @* ===== Atalhos ===== *@
+    <section class="inicio-secao">
+        <h2 class="inicio-subtitulo">Para onde vamos?</h2>
+        <div class="inicio-atalhos">
+            @foreach (var a in Atalhos)
+            {
+                var liberado = !a.PrecisaLogin || Auth.Logado;
+                if (a.SoGm && !Perfis.EhGm) continue;
+                <a class="atalho @(liberado ? "" : "trancado")" href="@(liberado ? a.Link : "entrar")">
+                    <span class="atalho-icone" aria-hidden="true">@a.Icone</span>
+                    <span class="atalho-texto">
+                        <strong>@a.Nome</strong>
+                        <small>@(liberado ? a.Descricao : "Entre para acessar")</small>
+                    </span>
+                </a>
+            }
+        </div>
+    </section>
+
+    @* ===== O mundo ===== *@
+    <section class="inicio-secao">
+        <h2 class="inicio-subtitulo">O mundo de Genesis</h2>
+        <p class="inicio-intro">
+            Tudo o que já aconteceu está registrado no <strong>Livro dos Gigantes</strong>, escrito pelos <strong>Sonatas</strong>,
+            a raça mais antiga da criação. Eles não contam o tempo em anos, e sim em <strong>Períodos</strong>.
+        </p>
+        <ol class="linha-do-tempo">
+            @foreach (var (numero, nome, texto) in Periodos)
+            {
+                <li class="@(numero == 7 ? "agora" : "")">
+                    <span class="periodo-numero">@numero</span>
+                    <div>
+                        <strong>@nome</strong>
+                        <p>@texto</p>
+                    </div>
+                </li>
+            }
+        </ol>
+        <div class="inicio-centro">
+            <a class="botao secundario" href="livro/introducao-lore-de-genesis">Ler a história completa</a>
+        </div>
+    </section>
+
+    @* ===== O sistema ===== *@
+    <section class="inicio-secao">
+        <h2 class="inicio-subtitulo">O que torna Gênesis diferente</h2>
+        <div class="inicio-destaques">
+            <a class="destaque" href="livro/cores-e-chromancia-as-cores-da-aurora">
+                <span class="destaque-icone cores" aria-hidden="true">◈</span>
+                <strong>Cores da Aurora</strong>
+                <p>Cada alma tem uma cor. Ela muda a sua vida, os seus dons e até o seu limite de HP.</p>
+            </a>
+            <a class="destaque" href="livro/regras-pontos-de-descanso-e-sanidade">
+                <span class="destaque-icone" aria-hidden="true">🧠</span>
+                <strong>Sanidade</strong>
+                <p>O que você vê tem um preço. Quanto mais a mente quebra, mais difícil fica agir.</p>
+            </a>
+            <a class="destaque" href="livro/regras-pontos-de-descanso-e-sanidade">
+                <span class="destaque-icone" aria-hidden="true">🌙</span>
+                <strong>Pontos de Descanso</strong>
+                <p>Cada habilidade tem seus usos. Gaste com sabedoria: eles só voltam no descanso.</p>
+            </a>
+            <a class="destaque" href="livro/regras-sistema-de-resolucao">
+                <span class="destaque-icone" aria-hidden="true">🛡️</span>
+                <strong>Barreira</strong>
+                <p>Um escudo que absorve o golpe antes da sua carne. Quando ele cai, o resto é com você.</p>
+            </a>
+        </div>
+    </section>
+
+    @* ===== O Mestre ===== *@
+    <section class="inicio-secao inicio-mestre">
+        <div class="mestre-avatar" aria-hidden="true">A</div>
+        <div>
+            <p class="inicio-selo">O Mestre</p>
+            <h2>SrAlba</h2>
+            <p>
+                Criador e Mestre de <strong>Gênesis: Ascension</strong>. Cada raça, classe, magia e pedaço da história deste
+                mundo nasceu na mesa, foi testado com os jogadores e virou livro. O sistema é próprio, feito do zero,
+                com o objetivo de contar histórias grandes, onde o tempo sangra e cada escolha custa alguma coisa.
+            </p>
+            <p class="nota">Pegue sua ficha, escolha a sua cor e venha escrever o próximo capítulo.</p>
+        </div>
+    </section>
+</div>
+
+@code {
+    private sealed record Atalho(string Icone, string Nome, string Descricao, string Link, bool PrecisaLogin, bool SoGm = false);
+
+    private static readonly Atalho[] Atalhos =
+    [
+        new("📖", "Livro", "Regras, raças, classes e lore", "livro", false),
+        new("💰", "Loja", "Armas, itens mágicos e preços", "loja", false),
+        new("🛡️", "Fichas", "Seu personagem, sempre à mão", "fichas", true),
+        new("💬", "Chat", "Converse e role os dados", "chat", true),
+        new("🎲", "Rolagens", "Tudo o que foi rolado", "rolagens", true),
+        new("⚔️", "Combate", "Iniciativa e turnos", "combate", true),
+        new("📜", "Campanha", "Diário, quests e lore revelada", "campanha", true),
+        new("👹", "NPCs", "Bestiário e inimigos", "npcs", true, SoGm: true),
+        new("👑", "Painel do GM", "Mesa, descanso e regras", "gm", true, SoGm: true),
+    ];
+
+    private static readonly (int, string, string)[] Periodos =
+    [
+        (1, "O Despertar", "A criação nasce entre gritos silenciosos. Tudo é experimento, tudo é efêmero."),
+        (2, "As Civilizações", "Filosofias em planetas de cristal e naves cruzando abismos. A paz dura até as ideias colidirem."),
+        (3, "Luz contra Sombra", "Uma guerra sem fim... até o Império surgir e esmagar os dois lados."),
+        (4, "O Pesadelo", "Sob o Imperador, espécies viram aberrações e estrelas se apagam. Só os Nômades Nulos resistem."),
+        (5, "A Arca", "Os últimos Sonatas constroem a Arca do Tempo. Os humanos chegam a Genesis."),
+        (6, "A Guerra Final", "A Senhora de Prata lidera a Aliança da Nova Venarium contra as últimas fortalezas do Império."),
+        (7, "Hoje", "Viajantes exploram um cosmos em reconstrução. A próxima página é sua."),
+    ];
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Auth.Logado)
+        {
+            try { await Perfis.GarantirAsync(); } catch { /* a página continua funcionando */ }
+        }
+    }
+}
