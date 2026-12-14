@@ -446,8 +446,11 @@ else
 
             case "habilidades":
                 <div class="cabecalho-linha">
-                    <p class="nota">Mostrando as habilidades até o nível @c.Nivel. Os P.D. são usos por descanso longo, contados por habilidade.</p>
-                    <button type="button" class="botao secundario" @onclick="DescansoLongo">🌙 Descanso longo (recupera todos os P.D.)</button>
+                    <p class="nota">Mostrando as habilidades até o nível @c.Nivel. Os P.D. são usos por descanso longo, contados por habilidade: rolar ou clicar em "usar" gasta 1. Eles voltam quando o Mestre dá o descanso longo.</p>
+                    @if (Perfis.EhGm)
+                    {
+                        <button type="button" class="botao secundario" @onclick="DescansoLongo">🌙 Descanso longo (recupera todos os P.D.)</button>
+                    }
                 </div>
                 @if (AvisoSubclasse is string aviso)
                 {
@@ -466,8 +469,10 @@ else
                             {
                                 <SkillCartao Skill="sk" NivelPersonagem="c.Nivel" Proficiencia="c.Proficiencia" TotalAtributo="c.Total" Rolando="rolando"
                                              Usados="@ficha.Dados.PdUsados.GetValueOrDefault(sk.Id)"
+                                             EhGm="Perfis.EhGm" EmUso="@(usoAtivo == sk.Id)" VontadeCusto="CustoVontade(sk)"
                                              AoMudarPd="v => MudarPd(sk.Id, v)"
-                                             AoRolar="@(d => RolarAsync($"{sk.Nome} — {d.Texto}", d.Qtd, d.Lados, d.Atributo, false))" />
+                                             AoUsar="() => UsarAsync(sk.Id, sk.Pd)" AoConcluir="ConcluirUso" AoVontade="() => VontadeArcanaAsync(sk)"
+                                             AoRolar="@(d => RolarHabilidadeAsync(sk.Id, sk.Pd, $"{sk.Nome} — {d.Texto}", d.Qtd, d.Lados, d.Atributo, false))" />
                             }
                         </div>
                         @if (proximas.Count > 0)
@@ -501,6 +506,8 @@ else
                             var h = hab;
                             var usados = ficha.Dados.PdUsados.GetValueOrDefault(h.Id);
                             var dadoOk = ExpressaoDado.TentarLer(h.Dado, out var expr) && expr.Qtd <= 20 && Math.Abs(expr.Bonus) <= 20;
+                            int? pdUnica = h.Pd > 0 ? h.Pd : null;
+                            var bloqueada = h.Pd > 0 && usados >= h.Pd && usoAtivo != h.Id;
                             @if (editandoUnica == h.Id)
                             {
                                 <div class="skill unica editando">
@@ -561,7 +568,7 @@ else
                             }
                             else
                             {
-                                <div class="skill unica @(h.Pd > 0 && usados >= h.Pd ? "esgotada" : "")">
+                                <div class="skill unica @(bloqueada ? "esgotada" : "") @(usoAtivo == h.Id ? "em-uso" : "")">
                                     <div class="skill-topo">
                                         <h4>@h.Nome <small class="selo-nivel">única</small></h4>
                                         <button type="button" class="link" @onclick="@(() => editandoUnica = h.Id)">editar</button>
@@ -576,23 +583,34 @@ else
                                         {
                                             <span class="pd">
                                                 P.D.
-                                                <button type="button" class="pd-btn" @onclick="() => MudarPd(h.Id, usados - 1)" disabled="@(usados <= 0)">−</button>
+                                                @if (Perfis.EhGm)
+                                                {
+                                                    <button type="button" class="pd-btn" title="Devolver 1 P.D. (só o Mestre)" @onclick="() => MudarPd(h.Id, usados - 1)" disabled="@(usados <= 0)">−</button>
+                                                }
                                                 <strong>@(h.Pd - usados)</strong>/@h.Pd
-                                                <button type="button" class="pd-btn" @onclick="() => MudarPd(h.Id, usados + 1)" disabled="@(usados >= h.Pd)">usar</button>
+                                                @if (usoAtivo == h.Id)
+                                                {
+                                                    <span class="selo-uso">em uso</span>
+                                                    <button type="button" class="pd-btn" title="Terminar este uso" @onclick="ConcluirUso">✓</button>
+                                                }
+                                                else
+                                                {
+                                                    <button type="button" class="pd-btn" title="Gasta 1 P.D." @onclick="() => UsarAsync(h.Id, h.Pd)" disabled="@(usados >= h.Pd)">usar</button>
+                                                }
                                             </span>
                                         }
                                         @if (h.Acerto)
                                         {
                                             var atrAcerto = string.IsNullOrEmpty(h.Atributo) ? null : h.Atributo;
-                                            <button type="button" class="dado-btn" disabled="@rolando"
-                                                    @onclick="@(() => RolarAsync($"{h.Nome} — acerto", 1, 20, atrAcerto, true))">🎲 Acerto (1d20@(atrAcerto is null ? "" : " + " + atrAcerto) + Prof)</button>
+                                            <button type="button" class="dado-btn" disabled="@(rolando || bloqueada)"
+                                                    @onclick="@(() => RolarHabilidadeAsync(h.Id, pdUnica, $"{h.Nome} — acerto", 1, 20, atrAcerto, true))">🎲 Acerto (1d20@(atrAcerto is null ? "" : " + " + atrAcerto) + Prof)</button>
                                         }
                                         @if (dadoOk)
                                         {
                                             var atrDado = string.IsNullOrEmpty(h.Atributo) ? null : h.Atributo;
                                             var e2 = expr;
-                                            <button type="button" class="dado-btn" disabled="@rolando"
-                                                    @onclick="@(() => RolarAsync($"{h.Nome} — {h.Dado}", e2.Qtd, e2.Lados, atrDado, false, e2.Bonus))">🎲 @h.Dado.Replace(" ", "")@(atrDado is null ? "" : " + " + atrDado)</button>
+                                            <button type="button" class="dado-btn" disabled="@(rolando || bloqueada)"
+                                                    @onclick="@(() => RolarHabilidadeAsync(h.Id, pdUnica, $"{h.Nome} — {h.Dado}", e2.Qtd, e2.Lados, atrDado, false, e2.Bonus))">🎲 @h.Dado.Replace(" ", "")@(atrDado is null ? "" : " + " + atrDado)</button>
                                         }
                                     </div>
                                 </div>
@@ -608,8 +626,10 @@ else
                         {
                             <SkillCartao Skill="sk" NivelPersonagem="c.Nivel" Proficiencia="c.Proficiencia" TotalAtributo="c.Total" Rolando="rolando"
                                          Usados="@ficha.Dados.PdUsados.GetValueOrDefault(sk.Id)"
+                                         EhGm="Perfis.EhGm" EmUso="@(usoAtivo == sk.Id)" VontadeCusto="CustoVontade(sk)"
                                          AoMudarPd="v => MudarPd(sk.Id, v)"
-                                         AoRolar="@(d => RolarAsync($"{sk.Nome} — {d.Texto}", d.Qtd, d.Lados, d.Atributo, false))"
+                                         AoUsar="() => UsarAsync(sk.Id, sk.Pd)" AoConcluir="ConcluirUso" AoVontade="() => VontadeArcanaAsync(sk)"
+                                         AoRolar="@(d => RolarHabilidadeAsync(sk.Id, sk.Pd, $"{sk.Nome} — {d.Texto}", d.Qtd, d.Lados, d.Atributo, false))"
                                          AoRemover="() => RemoverEscolha(ficha.Dados.Feats, sk.Id)" />
                         }
                     </div>
@@ -639,8 +659,10 @@ else
                         {
                             <SkillCartao Skill="sk" NivelPersonagem="c.Nivel" Proficiencia="c.Proficiencia" TotalAtributo="c.Total" Rolando="rolando"
                                          Usados="@ficha.Dados.PdUsados.GetValueOrDefault(sk.Id)"
+                                         EhGm="Perfis.EhGm" EmUso="@(usoAtivo == sk.Id)" VontadeCusto="CustoVontade(sk)"
                                          AoMudarPd="v => MudarPd(sk.Id, v)"
-                                         AoRolar="@(d => RolarAsync($"{sk.Nome} — {d.Texto}", d.Qtd, d.Lados, d.Atributo, false))"
+                                         AoUsar="() => UsarAsync(sk.Id, sk.Pd)" AoConcluir="ConcluirUso" AoVontade="() => VontadeArcanaAsync(sk)"
+                                         AoRolar="@(d => RolarHabilidadeAsync(sk.Id, sk.Pd, $"{sk.Nome} — {d.Texto}", d.Qtd, d.Lados, d.Atributo, false))"
                                          AoRemover="() => RemoverEscolha(ficha.Dados.Magias, sk.Id)" />
                         }
                     </div>
@@ -1189,7 +1211,68 @@ else
     private void DescansoLongo()
     {
         ficha!.Dados.PdUsados.Clear();
+        ficha.Dados.SanidadePerda = Math.Max(0, ficha.Dados.SanidadePerda - ficha.Dados.SanidadeVontade);
+        ficha.Dados.SanidadeVontade = 0;
+        usoAtivo = null;
         alterado = true;
+    }
+
+    /// <summary>Habilidade que está sendo usada agora: o P.D. já foi gasto, então acerto e dano não gastam de novo.</summary>
+    private string? usoAtivo;
+
+    private void ConcluirUso() => usoAtivo = null;
+
+    /// <summary>Gasta 1 P.D. (se a habilidade tiver) e marca a habilidade como "em uso". Salva na hora.</summary>
+    private async Task<bool> UsarAsync(string id, int? pd)
+    {
+        if (ficha is null) return false;
+        if (pd is not int limite)
+        {
+            usoAtivo = id;
+            return true;
+        }
+        if (usoAtivo == id) return true;
+        var usados = ficha.Dados.PdUsados.GetValueOrDefault(id);
+        if (usados >= limite)
+        {
+            erroRolagem = "Sem P.D. nesta habilidade. Eles voltam no descanso longo.";
+            return false;
+        }
+        ficha.Dados.PdUsados[id] = usados + 1;
+        usoAtivo = id;
+        alterado = true;
+        await SalvarAsync();
+        return true;
+    }
+
+    private async Task RolarHabilidadeAsync(string id, int? pd, string rotulo, int qtd, int lados, string? atributo, bool proficiente, int bonusExtra = 0)
+    {
+        if (!await UsarAsync(id, pd)) return;
+        await RolarAsync(rotulo, qtd, lados, atributo, proficiente, bonusExtra);
+    }
+
+    /// <summary>Feiticeiro nível 2+: Vontade Arcana (6 de Sanidade × nível da magia por 1 P.D.).</summary>
+    private int? CustoVontade(Skill sk) =>
+        sk.Tipo == "magia" && sk.Pd is not null && sk.Nivel is int n && n > 0
+        && ficha!.Dados.Classes.Any(x => x.Classe == "Feiticeiro" && x.Nivel >= 2)
+            ? 6 * n : null;
+
+    private async Task VontadeArcanaAsync(Skill sk)
+    {
+        if (ficha is null || CustoVontade(sk) is not int custo) return;
+        var usados = ficha.Dados.PdUsados.GetValueOrDefault(sk.Id);
+        if (usados <= 0) return;
+        if (CalculoDe(ficha).Sanidade < custo)
+        {
+            erroRolagem = $"Sanidade insuficiente para a Vontade Arcana (precisa de {custo}).";
+            return;
+        }
+        if (usados == 1) ficha.Dados.PdUsados.Remove(sk.Id);
+        else ficha.Dados.PdUsados[sk.Id] = usados - 1;
+        ficha.Dados.SanidadePerda += custo;
+        ficha.Dados.SanidadeVontade += custo;
+        alterado = true;
+        await SalvarAsync();
     }
 
     private async Task RolarAsync(string rotulo, int qtd, int lados, string? atributo, bool proficiente, int bonusExtra = 0)
@@ -1328,6 +1411,11 @@ else
                     {
                         ficha.Dados.HpDano = servidor.Dados.HpDano;
                         ficha.Dados.BarreiraDano = servidor.Dados.BarreiraDano;
+                        // P.D. e Sanidade da Vontade Arcana: quem manda é o servidor (descanso do Mestre)
+                        if (servidor.Dados.SanidadeVontade < ficha.Dados.SanidadeVontade)
+                            ficha.Dados.SanidadePerda = Math.Max(0, ficha.Dados.SanidadePerda - (ficha.Dados.SanidadeVontade - servidor.Dados.SanidadeVontade));
+                        ficha.Dados.SanidadeVontade = servidor.Dados.SanidadeVontade;
+                        ficha.Dados.PdUsados = servidor.Dados.PdUsados ?? new();
                     }
                     else
                     {

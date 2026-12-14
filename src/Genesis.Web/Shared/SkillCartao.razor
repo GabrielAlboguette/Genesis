@@ -1,6 +1,6 @@
 @* Cartão de uma habilidade na ficha: descrição, P.D., CD e botões de rolar *@
 
-<div class="skill @(Esgotada ? "esgotada" : "")">
+<div class="skill @(Bloqueada ? "esgotada" : "") @(EmUso ? "em-uso" : "")">
     <div class="skill-topo">
         <h4>
             @Skill.Nome
@@ -31,10 +31,25 @@
         {
             <span class="pd">
                 P.D.
-                <button type="button" class="pd-btn" @onclick="() => MudarPd(Usados - 1)" disabled="@(Usados <= 0)">−</button>
+                @if (EhGm)
+                {
+                    <button type="button" class="pd-btn" title="Devolver 1 P.D. (só o Mestre)" @onclick="() => MudarPd(Usados - 1)" disabled="@(Usados <= 0)">−</button>
+                }
                 <strong>@(pd - Usados)</strong>/@pd
-                <button type="button" class="pd-btn" @onclick="() => MudarPd(Usados + 1)" disabled="@(Usados >= pd)">usar</button>
+                @if (EmUso)
+                {
+                    <span class="selo-uso">em uso</span>
+                    <button type="button" class="pd-btn" title="Terminar este uso" @onclick="AoConcluir">✓</button>
+                }
+                else
+                {
+                    <button type="button" class="pd-btn" title="Gasta 1 P.D." @onclick="AoUsar" disabled="@(Usados >= pd)">usar</button>
+                }
             </span>
+            @if (VontadeCusto is int custo && Usados > 0)
+            {
+                <button type="button" class="pd-btn vontade" title="Vontade Arcana: sacrifica Sanidade para recuperar 1 P.D. desta magia" @onclick="AoVontade">🔮 Vontade Arcana (−@custo Sanidade)</button>
+            }
         }
         @if (Skill.Cd is string cd)
         {
@@ -43,13 +58,13 @@
         @if (Skill.Tipo == "magia" && Skill.Atributo is string atr && atr.Length == 3)
         {
             <span class="cd">CD Mágica @(Proficiencia + TotalAtributo(atr))</span>
-            <button type="button" class="dado-btn" disabled="@Rolando"
+            <button type="button" class="dado-btn" disabled="@(Rolando || Bloqueada)" title="@(Bloqueada ? "Sem P.D.: espere o descanso longo" : null)"
                     @onclick="() => AoRolar.InvokeAsync(new SkillDado { Qtd = 1, Lados = 20, Atributo = atr })">🎲 Acerto (1d20 + @atr)</button>
         }
         @foreach (var dado in Skill.Dados)
         {
             var d = Ajustar(dado);
-            <button type="button" class="dado-btn" disabled="@Rolando" @onclick="() => AoRolar.InvokeAsync(d)">🎲 @d.Texto</button>
+            <button type="button" class="dado-btn" disabled="@(Rolando || Bloqueada)" title="@(Bloqueada ? "Sem P.D.: espere o descanso longo" : null)" @onclick="() => AoRolar.InvokeAsync(d)">🎲 @d.Texto</button>
         }
     </div>
 
@@ -73,6 +88,18 @@
     [Parameter] public int NivelPersonagem { get; set; } = 1;
 
     private bool Esgotada => Skill.Pd is int pd && Usados >= pd;
+    /// <summary>Sem P.D. e fora de uso: não dá para rolar até o descanso longo</summary>
+    private bool Bloqueada => Esgotada && !EmUso;
+
+    /// <summary>Esta habilidade está sendo usada agora (o P.D. já foi gasto; dá para rolar acerto e dano)</summary>
+    [Parameter] public bool EmUso { get; set; }
+    /// <summary>Só o Mestre pode devolver P.D. na mão</summary>
+    [Parameter] public bool EhGm { get; set; }
+    /// <summary>Custo em Sanidade da Vontade Arcana (Feiticeiro); nulo = não se aplica</summary>
+    [Parameter] public int? VontadeCusto { get; set; }
+    [Parameter] public EventCallback AoUsar { get; set; }
+    [Parameter] public EventCallback AoConcluir { get; set; }
+    [Parameter] public EventCallback AoVontade { get; set; }
 
     /// <summary>
     /// Livro, "Truques ao Longo da Jornada": truques de dano e a Barreira Pequena

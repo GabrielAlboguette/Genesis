@@ -561,3 +561,10 @@ body:has(.barra-salvar) .botao-chat { bottom: 4.6rem; }
 .linha-campos { display: flex; gap: .8rem; flex-wrap: wrap; }
 .linha-campos > label { flex: 1; min-width: 8rem; }
 input.medio { max-width: 10rem; }
+
+/* ===== P.D. em uso / descanso longo ===== */
+.skill.em-uso { border-color: var(--ouro); box-shadow: 0 0 0 1px var(--ouro) inset; }
+.selo-uso { font-size: .72rem; padding: 0 .4rem; border-radius: 99px; background: #c9a24d33; color: var(--ouro-claro); }
+.pd-btn.vontade { border-color: #9b6fd6; }
+.lista-descanso { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .3rem .8rem; margin: .6rem 0; }
+.chip-grupo { display: inline-flex; gap: .2rem; align-items: center; border: 1px solid var(--borda); border-radius: 99px; padding: 0 .5rem; }

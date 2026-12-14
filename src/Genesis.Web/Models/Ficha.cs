@@ -105,6 +105,8 @@ public sealed class FichaDados
     public int HpDano { get; set; }
     public int SanidadeBonus { get; set; }
     public int SanidadePerda { get; set; }
+    /// <summary>Sanidade gasta na Vontade Arcana; volta no descanso longo</summary>
+    public int SanidadeVontade { get; set; }
     public int BarreiraBonus { get; set; }
     public int BarreiraDano { get; set; }
 
