@@ -3,6 +3,7 @@
 @inject PerfilService Perfis
 @inject DataApi Db
 @inject NavigationManager Nav
+@inject RetratoService Retratos
 
 <PageTitle>Fichas — Gênesis</PageTitle>
 
@@ -39,9 +40,9 @@
             @foreach (var f in fichas)
             {
                 <a class="cartao ficha-cartao" href="@($"ficha/{f.Id}")">
-                    @if (!string.IsNullOrWhiteSpace(f.Retrato))
+                    @if (RetratoService.Escolher(retratos.GetValueOrDefault(f.Id), f.Retrato) is string img)
                     {
-                        <img class="retrato-mini" src="@f.Retrato" alt="" />
+                        <img class="retrato-mini" src="@img" alt="" />
                     }
                     <h2>@(string.IsNullOrWhiteSpace(f.NomePersonagem) ? "(sem nome)" : f.NomePersonagem)</h2>
                     <p>
@@ -62,6 +63,7 @@
 
 @code {
     private List<Ficha>? fichas;
+    private Dictionary<Guid, string> retratos = [];
     private string? erro;
     private bool criando;
 
@@ -73,6 +75,7 @@
             await Perfis.GarantirAsync();
             fichas = await Db.ListarAsync<Ficha>(
                 "fichas?select=id,dono_id,nome_personagem,raca,classe,cor,nivel,atualizado_em,perfis(nome),classes_resumo:dados->classes,retrato:dados->>retrato_url&order=atualizado_em.desc");
+            try { retratos = await Retratos.ObterVariosAsync(fichas.Select(f => f.Id)); } catch { }
         }
         catch (Exception ex)
         {

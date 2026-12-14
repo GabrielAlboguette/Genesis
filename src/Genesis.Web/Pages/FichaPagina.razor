@@ -5,6 +5,7 @@
 @inject CatalogoService Catalogo
 @inject SkillService Skills
 @inject DiscordService Discord
+@inject RetratoService Retratos
 @implements IDisposable
 
 <PageTitle>@(ficha?.NomePersonagem ?? "Ficha") — Gênesis</PageTitle>
@@ -25,9 +26,9 @@ else
     <div class="ficha" @onchange="MarcarAlterado" @oninput="MarcarAlterado">
 
         <div class="ficha-topo">
-            @if (!string.IsNullOrWhiteSpace(ficha.Dados.RetratoUrl))
+            @if (RetratoService.Escolher(retratoEnviado, ficha.Dados.RetratoUrl) is string imagem)
             {
-                <img class="retrato" src="@ficha.Dados.RetratoUrl" alt="Retrato de @ficha.NomePersonagem" />
+                <img class="retrato" src="@imagem" alt="Retrato de @ficha.NomePersonagem" />
             }
             <div>
                 <p class="nota"><a href="fichas">← Fichas</a> · <a href="@($"ficha/{ficha.Id}/imprimir")">🖨 Imprimir / PDF</a>
@@ -319,7 +320,22 @@ else
                             <label>Nascimento <input @bind="ficha.Dados.Nascimento" placeholder="ex.: 7° Período" /></label>
                             <label class="largo">Alinhamento <input @bind="ficha.Dados.Alinhamento" /></label>
                             <label class="largo">Passiva única <textarea rows="3" @bind="ficha.Dados.PassivaUnica"></textarea></label>
-                            <label class="largo">Retrato (link da imagem) <input @bind="ficha.Dados.RetratoUrl" placeholder="https://i.imgur.com/....png" /></label>
+                            <div class="largo retrato-campo">
+                                <span class="rotulo">Retrato</span>
+                                <div class="acoes-linha">
+                                    <label class="botao secundario upload">
+                                        @(enviandoRetrato ? "Enviando..." : "📷 Enviar imagem")
+                                        <InputFile accept="image/*" OnChange="EnviarRetratoAsync" disabled="@enviandoRetrato" />
+                                    </label>
+                                    @if (retratoEnviado is not null)
+                                    {
+                                        <button type="button" class="link perigo" @onclick="RemoverRetratoAsync">remover imagem</button>
+                                    }
+                                    @if (msgRetrato is not null) { <span class="nota">@msgRetrato</span> }
+                                </div>
+                                <label>ou cole um link de imagem <input @bind="ficha.Dados.RetratoUrl" placeholder="https://i.imgur.com/....png" /></label>
+                                <p class="nota">A imagem enviada vale mais que o link. Ela é reduzida para até 400 px antes de subir.</p>
+                            </div>
                         </div>
 
                         @if (corAtual is not null)
@@ -733,6 +749,9 @@ else
     private string featEscolhido = "";
     private string magiaEscolhida = "";
     private bool rolando;
+    private string? retratoEnviado;
+    private bool enviandoRetrato;
+    private string? msgRetrato;
     private bool subindo;
     private string classeSubida = "";
     private string subclasseSubida = "";
@@ -805,6 +824,7 @@ else
             skills = await Skills.TodasAsync();
             progressao = await Skills.ProgressaoAsync();
             loja = await Skills.LojaAsync();
+            retratoEnviado = await Retratos.ObterAsync(ficha.Id);
         }
         catch (Exception ex)
         {
@@ -1173,6 +1193,60 @@ else
         subindo = false;
         alterado = true;
         await SalvarAsync();
+    }
+
+    private async Task EnviarRetratoAsync(Microsoft.AspNetCore.Components.Forms.InputFileChangeEventArgs e)
+    {
+        if (ficha is null) return;
+        msgRetrato = null;
+        var arquivo = e.File;
+        if (!arquivo.ContentType.StartsWith("image/"))
+        {
+            msgRetrato = "Escolha um arquivo de imagem (JPG, PNG, WEBP...).";
+            return;
+        }
+
+        enviandoRetrato = true;
+        try
+        {
+            // o próprio navegador reduz e converte para JPEG antes de enviar
+            var reduzida = await arquivo.RequestImageFileAsync("image/jpeg", 400, 400);
+            await using var leitura = reduzida.OpenReadStream(maxAllowedSize: 2_000_000);
+            using var memoria = new MemoryStream();
+            await leitura.CopyToAsync(memoria);
+            var dataUrl = "data:image/jpeg;base64," + Convert.ToBase64String(memoria.ToArray());
+            if (dataUrl.Length >= 400_000)
+            {
+                msgRetrato = "A imagem ficou grande demais mesmo reduzida. Tente outra.";
+                return;
+            }
+            await Retratos.SalvarAsync(ficha.Id, dataUrl);
+            retratoEnviado = dataUrl;
+            msgRetrato = "Retrato salvo!";
+        }
+        catch (Exception ex)
+        {
+            msgRetrato = $"Não foi possível enviar: {ex.Message}. Formatos como HEIC (iPhone) podem não funcionar; tente JPG ou PNG.";
+        }
+        finally
+        {
+            enviandoRetrato = false;
+        }
+    }
+
+    private async Task RemoverRetratoAsync()
+    {
+        if (ficha is null) return;
+        try
+        {
+            await Retratos.RemoverAsync(ficha.Id);
+            retratoEnviado = null;
+            msgRetrato = "Imagem removida.";
+        }
+        catch (Exception ex)
+        {
+            msgRetrato = ex.Message;
+        }
     }
 
     private static string? Vazio(string? s) => string.IsNullOrWhiteSpace(s) ? null : s;

@@ -454,3 +454,9 @@ select option:disabled { color: #6b6480; }
 .selo-quest.falhou { background: #ff7a7a33; color: #ff9a9a; }
 .entrada.concluida h2, .entrada.falhou h2 { opacity: .75; }
 .webhook { flex: 1; min-width: 260px; background: #100e18; color: var(--texto); border: 1px solid var(--borda); border-radius: 7px; padding: .45rem .6rem; font: inherit; }
+
+/* ===== Upload de retrato ===== */
+.retrato-campo .rotulo { color: var(--texto-2); font-size: .85rem; display: block; margin-bottom: .3rem; }
+.upload { position: relative; cursor: pointer; margin: 0 !important; }
+.upload input[type=file] { display: none !important; }
+.avatar { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; border: 1px solid var(--borda); }

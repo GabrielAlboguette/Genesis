@@ -5,6 +5,7 @@
 @inject CatalogoService Catalogo
 @inject SkillService Skills
 @inject IJSRuntime Js
+@inject RetratoService Retratos
 
 <PageTitle>@(ficha?.NomePersonagem ?? "Ficha") — imprimir</PageTitle>
 
@@ -28,9 +29,9 @@ else
 
     <article class="folha">
         <header class="folha-topo">
-            @if (!string.IsNullOrWhiteSpace(d.RetratoUrl))
+            @if (RetratoService.Escolher(retrato, d.RetratoUrl) is string img)
             {
-                <img class="folha-retrato" src="@d.RetratoUrl" alt="" />
+                <img class="folha-retrato" src="@img" alt="" />
             }
             <div>
                 <h1>@ficha.NomePersonagem</h1>
@@ -147,6 +148,7 @@ else
     private List<Cor> cores = [];
     private List<Skill> skills = [];
     private string? erro;
+    private string? retrato;
 
     private FichaCalculo Calc => new(
         ficha!,
@@ -166,6 +168,7 @@ else
             ficha.Dados ??= new FichaDados();
             ficha.Dados.Normalizar();
             ficha.SincronizarClasses();
+            try { retrato = await Retratos.ObterAsync(ficha.Id); } catch { }
         }
         catch (Exception ex)
         {

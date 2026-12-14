@@ -4,6 +4,7 @@
 @inject PerfilService Perfis
 @inject DataApi Db
 @inject CatalogoService Catalogo
+@inject RetratoService Retratos
 
 <PageTitle>Combate — Gênesis</PageTitle>
 
@@ -102,6 +103,10 @@ else
                         <div class="combatente-topo">
                             <input class="mini ini-input" type="number" title="Iniciativa" @bind="p.Iniciativa" @bind:after="SalvarAsync" />
                             <button class="dado-btn mini-dado" title="Rolar iniciativa" disabled="@ocupado" @onclick="() => RolarIniciativaAsync(p)">🎲</button>
+                            @if (f is not null && RetratoService.Escolher(retratos.GetValueOrDefault(f.Id), f.Dados.RetratoUrl) is string img)
+                            {
+                                <img class="avatar" src="@img" alt="" />
+                            }
                             <strong class="nome">
                                 @if (f is not null) { <a href="@($"ficha/{f.Id}")">@p.Nome</a> } else { @p.Nome }
                                 @if (vez) { <small class="selo-vez">vez</small> }
@@ -197,6 +202,7 @@ else
     private Combate? combate;
     private Combate? visaoJogador;
     private List<Ficha> fichas = [];
+    private Dictionary<Guid, string> retratos = [];
     private List<Npc> npcs = [];
     private List<Classe> classes = [];
     private List<Cor> cores = [];
@@ -227,6 +233,7 @@ else
                     npcs = await Db.ListarAsync<Npc>("npcs?select=*&order=nome");
                     foreach (var n in npcs) n.Dados.Normalizar();
                     await CarregarFichasAsync();
+                    try { retratos = await Retratos.ObterVariosAsync(fichas.Select(f => f.Id)); } catch { }
                     combate = (await Db.ListarAsync<Combate>("combates?select=*&ativo=eq.true&order=atualizado_em.desc&limit=1")).FirstOrDefault();
                     PrepararCampos();
                 }
