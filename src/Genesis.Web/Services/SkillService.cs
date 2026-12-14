@@ -7,6 +7,11 @@ namespace Genesis.Web.Services;
 public sealed class SkillService(HttpClient http)
 {
     private List<Skill>? _todas;
+    private Dictionary<string, MarcosClasse>? _progressao;
+
+    /// <summary>Em que nível de cada classe se escolhe feat e subclasse (data/progressao.json)</summary>
+    public async Task<Dictionary<string, MarcosClasse>> ProgressaoAsync() =>
+        _progressao ??= await http.GetFromJsonAsync<Dictionary<string, MarcosClasse>>("data/progressao.json", DataApi.Json) ?? [];
 
     public async Task<List<Skill>> TodasAsync() =>
         _todas ??= await http.GetFromJsonAsync<List<Skill>>("data/skills.json", DataApi.Json) ?? [];
@@ -18,6 +23,12 @@ public sealed class SkillService(HttpClient http)
     public static IEnumerable<string> SubRacas(IEnumerable<Skill> todas, string? raca) =>
         todas.Where(s => s.Tipo == "subraca" && s.Origem == raca && s.Sub is not null)
              .Select(s => s.Sub!).Distinct();
+
+    public sealed class MarcosClasse
+    {
+        public List<int> Feats { get; set; } = [];
+        public int? Subclasse { get; set; }
+    }
 
     /// <summary>Nível de magia liberado: 1º no nv 1, 2º no nv 5, 3º no nv 10, 4º no nv 15.</summary>
     public static int NivelMagiaMaximo(int nivelPersonagem) =>

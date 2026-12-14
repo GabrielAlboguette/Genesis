@@ -274,6 +274,26 @@ for k in range(h1('Dons Cromáticos') - 1, h1('Tabela Cromática') - 1):
         if len(cols) >= 4:
             add('cor', cols[0], 'Dom Cromático', [cols[3]], categoria='Dom Cromático')
 
+# ---------------------------------------------------------------- MARCOS DE PROGRESSÃO
+# Em que nível de cada classe se escolhe um feat e a subclasse (usado no "Subir de nível")
+progressao = {}
+for i, (nome, ini) in enumerate(CLASSES):
+    fim = CLASSES[i + 1][1] if i + 1 < len(CLASSES) else FIM_CLASSES
+    marcos = {'feats': [], 'subclasse': None}
+    for l in linhas[ini - 1:fim - 1]:
+        m = RE_NIVEL.match(l)
+        if not m:
+            continue
+        n, titulo = int(m.group(1)), limpar(m.group(2))
+        if re.match(r'^Feat', titulo) and n not in marcos['feats']:
+            marcos['feats'].append(n)
+        elif re.match(r'^Escolha (uma|sua) Subclasse', titulo) and marcos['subclasse'] is None:
+            marcos['subclasse'] = n
+    progressao[nome] = marcos
+import os
+json.dump(progressao, open(os.path.join(os.path.dirname(saida), 'progressao.json'), 'w', encoding='utf-8'),
+          ensure_ascii=False, indent=1)
+
 for x in skills:
     for k in [k for k, v in x.items() if v is None or v == []]:
         del x[k]

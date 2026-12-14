@@ -1,0 +1,72 @@
+{
+ "Ladino": {
+  "feats": [
+   1,
+   4,
+   8,
+   12,
+   16
+  ],
+  "subclasse": 3
+ },
+ "Bardo": {
+  "feats": [
+   1,
+   4,
+   8,
+   12,
+   16
+  ],
+  "subclasse": 3
+ },
+ "Guardião": {
+  "feats": [
+   1,
+   4,
+   8,
+   12,
+   16
+  ],
+  "subclasse": 3
+ },
+ "Selvagem": {
+  "feats": [
+   1,
+   4,
+   8,
+   12,
+   16
+  ],
+  "subclasse": 1
+ },
+ "Caçador": {
+  "feats": [
+   1,
+   4,
+   8,
+   12,
+   16
+  ],
+  "subclasse": 3
+ },
+ "Feiticeiro": {
+  "feats": [
+   1,
+   4,
+   8,
+   12,
+   16
+  ],
+  "subclasse": 3
+ },
+ "Necromante": {
+  "feats": [
+   1,
+   4,
+   8,
+   12,
+   16
+  ],
+  "subclasse": 3
+ }
+}

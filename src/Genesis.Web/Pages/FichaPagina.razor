@@ -41,6 +41,128 @@ else
             </div>
         </div>
 
+        @if (!subindo)
+        {
+            <button type="button" class="botao subir-btn" @onclick="AbrirSubida">⬆ Subir de nível</button>
+        }
+        else
+        {
+            var sim = SimularSubida();
+            var calcAntes = c;
+            var calcDepois = CalculoDe(sim);
+            var alvo = ClasseAlvo(sim);
+            var marcos = progressao.GetValueOrDefault(alvo?.Classe ?? "");
+            <section class="bloco subida">
+                <div class="cabecalho-linha">
+                    <h2>⬆ Subir de nível: @c.Nivel → @sim.Nivel</h2>
+                    <button type="button" class="link" @onclick="@(() => subindo = false)">cancelar</button>
+                </div>
+
+                <label>
+                    Em qual classe?
+                    <select @bind="classeSubida">
+                        @foreach (var cn in ficha.Dados.Classes.Where(x => !string.IsNullOrEmpty(x.Classe)))
+                        {
+                            <option value="@cn.Classe">@cn.Classe (@cn.Nivel → @(cn.Nivel + 1))</option>
+                        }
+                        @foreach (var cl in classes.Where(x => (x.Liberada || Perfis.EhGm) && !ficha.Dados.Classes.Any(cn => cn.Classe == x.Nome)))
+                        {
+                            <option value="@("nova:" + cl.Nome)">Nova classe: @cl.Nome (nível 1)</option>
+                        }
+                    </select>
+                </label>
+
+                @if (alvo is not null)
+                {
+                    <ul class="ganhos">
+                        <li><strong>+3 pontos de atributo.</strong> Distribua abaixo (restam <strong class="@(calcDepois.PontosRestantes < 0 ? "erro" : "")">@calcDepois.PontosRestantes</strong>).</li>
+                        <li>HP máximo: @calcAntes.HpMaximo → <strong>@calcDepois.HpMaximo</strong></li>
+                        @if (calcDepois.Proficiencia != calcAntes.Proficiencia)
+                        {
+                            <li>Proficiência: +@calcAntes.Proficiencia → <strong>+@calcDepois.Proficiencia</strong></li>
+                        }
+                        @if (calcDepois.Resistencia != calcAntes.Resistencia)
+                        {
+                            <li>Resistência: @calcAntes.Resistencia → <strong>@calcDepois.Resistencia</strong></li>
+                        }
+                        @if (calcDepois.Iniciativa != calcAntes.Iniciativa)
+                        {
+                            <li>Iniciativa: @calcAntes.Iniciativa → <strong>@calcDepois.Iniciativa</strong></li>
+                        }
+                        @foreach (var sk in NovasHabilidades(alvo))
+                        {
+                            <li>Nova habilidade: <strong>@sk.Nome</strong> <small class="nota">(@(sk.Tipo == "subclasse" ? sk.Sub : sk.Origem) nv @sk.Nivel)</small></li>
+                        }
+                        @if (classes.FirstOrDefault(x => x.Nome == alvo.Classe)?.Conjuradora == true && alvo.Nivel is 5 or 10 or 15)
+                        {
+                            <li>Magias de <strong>@(SkillService.NivelMagiaMaximo(alvo.Nivel))º nível</strong> liberadas.</li>
+                        }
+                        @if (sim.Nivel is 5 or 10 or 15 or 20)
+                        {
+                            <li>Poder Crescente: truques de dano ganham <strong>+1 dado</strong>.</li>
+                        }
+                        @if (sim.Nivel == 10)
+                        {
+                            <li>Truques ganham a <strong>Evolução</strong>.</li>
+                        }
+                        @if (sim.Nivel == 15)
+                        {
+                            <li><strong>Truque Canalizado</strong>: ao conjurar magia de 1º a 4º nível, conjure também um truque como ação bônus.</li>
+                        }
+                    </ul>
+
+                    <div class="atributos-subida">
+                        @foreach (var a in Regras.Atributos)
+                        {
+                            var sigla = a.Sigla;
+                            var ganho = pontosSubida.GetValueOrDefault(sigla);
+                            <div class="attr-subida">
+                                <span>@a.Sigla</span>
+                                <button type="button" class="pd-btn" disabled="@(ganho <= 0)" @onclick="() => pontosSubida[sigla] = ganho - 1">−</button>
+                                <strong>@(ficha.Dados.Atributos.GetValueOrDefault(sigla) + ganho)</strong>
+                                <button type="button" class="pd-btn" disabled="@(calcDepois.PontosRestantes <= 0)" @onclick="() => pontosSubida[sigla] = ganho + 1">+</button>
+                                @if (ganho > 0) { <small class="nota">+@ganho</small> }
+                            </div>
+                        }
+                    </div>
+
+                    @if (marcos?.Subclasse is int nivelSub && alvo.Nivel >= nivelSub && string.IsNullOrEmpty(alvo.Subclasse))
+                    {
+                        <label>
+                            Escolha a subclasse de @alvo.Classe
+                            <select @bind="subclasseSubida">
+                                <option value="">— escolher depois —</option>
+                                @foreach (var sc in SkillService.Subclasses(skills, alvo.Classe))
+                                {
+                                    <option value="@sc">@sc</option>
+                                }
+                            </select>
+                        </label>
+                    }
+                    @if (marcos is not null && marcos.Feats.Contains(alvo.Nivel))
+                    {
+                        <label>
+                            Nível de feat: escolha um feat
+                            <select @bind="featSubida">
+                                <option value="">— escolher depois —</option>
+                                @foreach (var grupo in skills.Where(x => x.Tipo == "feat" && !ficha.Dados.Feats.Contains(x.Id)).GroupBy(x => x.Categoria))
+                                {
+                                    <optgroup label="@grupo.Key">
+                                        @foreach (var f in grupo)
+                                        {
+                                            <option value="@f.Id">@f.Nome</option>
+                                        }
+                                    </optgroup>
+                                }
+                            </select>
+                        </label>
+                    }
+
+                    <button type="button" class="botao" disabled="@(salvando || calcDepois.PontosRestantes < 0)" @onclick="ConfirmarSubidaAsync">Confirmar e salvar</button>
+                }
+            </section>
+        }
+
         <div class="status-grade">
             <div class="status hp"><span>HP</span><strong>@c.HpAtual<small> / @c.HpMaximo</small></strong></div>
             <div class="status barreira"><span>Barreira</span><strong>@c.BarreiraAtual<small> / @c.BarreiraMaxima</small></strong></div>
@@ -541,6 +663,12 @@ else
     private string featEscolhido = "";
     private string magiaEscolhida = "";
     private bool rolando;
+    private bool subindo;
+    private string classeSubida = "";
+    private string subclasseSubida = "";
+    private string featSubida = "";
+    private Dictionary<string, int> pontosSubida = new();
+    private Dictionary<string, SkillService.MarcosClasse> progressao = new();
     private DateTimeOffset carregadaEm;
     private CancellationTokenSource? cts;
     private string modoRolagem = "normal";
@@ -605,6 +733,7 @@ else
 
             comidas = await Catalogo.ComidasAsync();
             skills = await Skills.TodasAsync();
+            progressao = await Skills.ProgressaoAsync();
         }
         catch (Exception ex)
         {
@@ -913,6 +1042,64 @@ else
     {
         cts?.Cancel();
         cts?.Dispose();
+    }
+
+    // ---------------------------------------------------------------- Subir de nível
+    private void AbrirSubida()
+    {
+        subindo = true;
+        classeSubida = ficha!.Dados.Classes.FirstOrDefault(x => !string.IsNullOrEmpty(x.Classe))?.Classe ?? "";
+        if (string.IsNullOrEmpty(classeSubida))
+            classeSubida = "nova:" + (classes.FirstOrDefault(x => x.Liberada)?.Nome ?? "");
+        subclasseSubida = "";
+        featSubida = "";
+        pontosSubida = new();
+    }
+
+    /// <summary>Cópia da ficha com a subida aplicada (para mostrar o "antes → depois").</summary>
+    private Ficha SimularSubida()
+    {
+        var json = System.Text.Json.JsonSerializer.Serialize(ficha, DataApi.Json);
+        var sim = System.Text.Json.JsonSerializer.Deserialize<Ficha>(json, DataApi.Json)!;
+        sim.Dados.Normalizar();
+        if (classeSubida.StartsWith("nova:"))
+            sim.Dados.Classes.Add(new ClasseNivel { Classe = classeSubida[5..], Nivel = 1 });
+        else if (sim.Dados.Classes.FirstOrDefault(x => x.Classe == classeSubida) is { } cn)
+            cn.Nivel++;
+        foreach (var (sigla, ganho) in pontosSubida)
+            sim.Dados.Atributos[sigla] = sim.Dados.Atributos.GetValueOrDefault(sigla) + ganho;
+        if (ClasseAlvo(sim) is { } alvo && !string.IsNullOrEmpty(subclasseSubida))
+            alvo.Subclasse = subclasseSubida;
+        sim.SincronizarClasses();
+        return sim;
+    }
+
+    private ClasseNivel? ClasseAlvo(Ficha sim) =>
+        sim.Dados.Classes.FirstOrDefault(x => x.Classe == (classeSubida.StartsWith("nova:") ? classeSubida[5..] : classeSubida));
+
+    private FichaCalculo CalculoDe(Ficha f) => new(
+        f,
+        classes.FirstOrDefault(x => x.Nome == f.Classe)?.BonusHp ?? 0,
+        cores.FirstOrDefault(x => x.Nome == f.Cor)?.BonusHp ?? 0);
+
+    private IEnumerable<Skill> NovasHabilidades(ClasseNivel alvo)
+    {
+        var sub = string.IsNullOrEmpty(alvo.Subclasse) ? subclasseSubida : alvo.Subclasse;
+        return skills.Where(x => x.Nivel == alvo.Nivel && x.Origem == alvo.Classe &&
+                                 (x.Tipo == "classe" || (x.Tipo == "subclasse" && x.Sub == sub)));
+    }
+
+    private async Task ConfirmarSubidaAsync()
+    {
+        var sim = SimularSubida();
+        ficha!.Dados.Classes = sim.Dados.Classes;
+        ficha.Dados.Atributos = sim.Dados.Atributos;
+        if (!string.IsNullOrEmpty(featSubida) && !ficha.Dados.Feats.Contains(featSubida))
+            ficha.Dados.Feats.Add(featSubida);
+        ficha.SincronizarClasses();
+        subindo = false;
+        alterado = true;
+        await SalvarAsync();
     }
 
     private static string? Vazio(string? s) => string.IsNullOrWhiteSpace(s) ? null : s;
