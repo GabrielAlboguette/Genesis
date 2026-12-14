@@ -324,7 +324,11 @@ else
                                 <span class="rotulo">Retrato</span>
                                 <div class="acoes-linha">
                                     <label class="botao secundario upload">
-                                        @(enviandoRetrato ? "Enviando..." : "📷 Enviar imagem")
+                                        @if (!enviandoRetrato)
+                                        {
+                                            <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-2.5h6L17 7h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+                                        }
+                                        <span>@(enviandoRetrato ? "Enviando..." : "Enviar imagem")</span>
                                         <InputFile accept="image/*" OnChange="EnviarRetratoAsync" disabled="@enviandoRetrato" />
                                     </label>
                                     @if (retratoEnviado is not null)
