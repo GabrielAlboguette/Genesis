@@ -75,6 +75,7 @@ else
             </div>
 
             <div class="acoes-linha">
+                <button class="botao" @onclick="RolarIniciativaTodosAsync" disabled="@ocupado" title="Rola a iniciativa de todos, ordena e começa a rodada no primeiro">🎲 Rolar iniciativa de todos</button>
                 <button class="link" @onclick="OrdenarAsync">↕ Ordenar por iniciativa</button>
                 <button class="link" @onclick="RolarIniciativaNpcsAsync" disabled="@ocupado">🎲 Rolar iniciativa dos NPCs</button>
                 <span class="nota">@(salvoEm is null ? "" : $"salvo às {salvoEm:HH:mm:ss}")</span>
@@ -614,6 +615,66 @@ else
         erro = null;
         try
         {
+            await RolarIniciativaDeAsync(p);
+            await SalvarAsync();
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+        finally
+        {
+            ocupado = false;
+        }
+    }
+
+    /// <summary>Um clique: rola a iniciativa de todos (jogadores e NPCs), ordena e começa no primeiro.</summary>
+    private async Task RolarIniciativaTodosAsync()
+    {
+        if (combate is null || combate.Participantes.Count == 0) return;
+        ocupado = true;
+        erro = null;
+        try
+        {
+            foreach (var p in combate.Participantes.ToList())
+            {
+                await RolarIniciativaDeAsync(p);
+                StateHasChanged();
+            }
+            // maior iniciativa primeiro; empate: maior bônus de iniciativa, depois quem já estava na frente
+            combate.Participantes = combate.Participantes
+                .Select((p, i) => (p, i))
+                .OrderByDescending(x => x.p.Iniciativa ?? int.MinValue)
+                .ThenByDescending(x => BonusIniciativa(x.p))
+                .ThenBy(x => x.i)
+                .Select(x => x.p)
+                .ToList();
+            combate.Turno = 0;
+            ultima = null;
+            avisoRodada = "🎲 Iniciativa: " + string.Join(" · ", combate.Participantes.Select(p => $"{p.Nome} {p.Iniciativa}"));
+            await SalvarAsync();
+        }
+        catch (Exception ex)
+        {
+            erro = ex.Message;
+        }
+        finally
+        {
+            ocupado = false;
+        }
+    }
+
+    private int BonusIniciativa(Participante p)
+    {
+        if (p.Tipo == "npc") return npcs.FirstOrDefault(x => x.Id == p.RefId)?.Dados.Iniciativa ?? 0;
+        var f = fichas.FirstOrDefault(x => x.Id == p.RefId);
+        return f is null ? 0 : Calculo(f).Iniciativa;
+    }
+
+    /// <summary>Rola 1d20 + iniciativa de um participante e guarda o resultado (sem salvar).</summary>
+    private async Task RolarIniciativaDeAsync(Participante p)
+    {
+        {
             if (p.Tipo == "npc")
             {
                 var n = npcs.FirstOrDefault(x => x.Id == p.RefId);
@@ -645,15 +706,6 @@ else
                 });
             }
             if (ultima is not null) p.Iniciativa = ultima.Total;
-            await SalvarAsync();
-        }
-        catch (Exception ex)
-        {
-            erro = ex.Message;
-        }
-        finally
-        {
-            ocupado = false;
         }
     }
 
