@@ -210,7 +210,7 @@ public sealed class HabilidadeUnica
 }
 
 
-/// <summary>Uma caderneta de anotações (ex.: "Investigação de Nigto", categoria "Investigação").</summary>
+/// <summary>Uma caderneta de anotações (ex.: uma investigação, uma planta estranha).</summary>
 public class Caderneta
 {
     public string Id { get; set; } = "cad-" + Guid.NewGuid().ToString("N")[..8];
