@@ -96,6 +96,7 @@ else
                 <p class="nota">🎲 @ultima.Rotulo: <strong>@ultima.Total</strong> (@ultima.Expressao · [@ultima.DadosTexto])</p>
             }
 
+            <p class="nota">Condições: escolha, diga por quantas rodadas (ou deixe vazio para durar até você tirar) e clique em <strong>Aplicar</strong>. O contador desce 1 a cada <strong>rodada nova</strong>, quando o turno passa do último da ordem para o primeiro.</p>
             <div class="combate-lista" data-arrastar="combate:ordem">
                 @for (var i = 0; i < combate.Participantes.Count; i++)
                 {
@@ -141,14 +142,19 @@ else
                                 int? rest = p.Duracoes.TryGetValue(cond, out var rr) ? rr : null;
                                 <span class="cond" title="@Condicoes.Efeito(cond)">@Condicoes.Rotulo(cond, rest) <button class="x" title="Tirar a condição" @onclick="() => RemoverCondicaoAsync(p, cond)">×</button></span>
                             }
-                            <input class="mini rodadas-input" type="number" min="1" max="99" placeholder="rodadas" title="Quantas rodadas (vazio = até você tirar)" @bind="duracaoNova[p.Id]" />
-                            <select @bind="novaCondicao[p.Id]" @bind:after="() => AdicionarCondicaoAsync(p)">
-                                <option value="">+ condição</option>
-                                @foreach (var c in Condicoes.Comuns.Where(x => !p.Condicoes.Contains(x)))
-                                {
-                                    <option value="@c">@c</option>
-                                }
-                            </select>
+                            <span class="add-condicao">
+                                <select @bind="novaCondicao[p.Id]" title="Escolha a condição">
+                                    <option value="">+ condição</option>
+                                    @foreach (var c in Condicoes.Comuns.Where(x => !p.Condicoes.Contains(x)))
+                                    {
+                                        <option value="@c">@c</option>
+                                    }
+                                </select>
+                                <label class="inline nota" title="Deixe vazio para durar até você tirar">por
+                                    <input class="mini rodadas-input" type="number" min="1" max="99" placeholder="—" @bind="duracaoNova[p.Id]" @bind:event="oninput" />
+                                    rodadas</label>
+                                <button type="button" class="botao-mini" disabled="@string.IsNullOrEmpty(novaCondicao.GetValueOrDefault(p.Id))" @onclick="() => AdicionarCondicaoAsync(p)">Aplicar</button>
+                            </span>
                             @if (p.Tipo == "npc")
                             {
                                 <label class="inline nota"><input type="checkbox" @bind="p.Oculto" @bind:after="SalvarAsync" /> oculto dos jogadores</label>
