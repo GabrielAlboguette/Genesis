@@ -104,16 +104,38 @@ window.genesis = (function () {
             var a = document.createElement('a');
             a.href = url; a.download = nomeArquivo; document.body.appendChild(a); a.click(); a.remove();
         };
+        // 1) do jeito normal (retrato enviado pela ficha ou de site que libera cópia)
         try {
             baixar(await window.htmlToImage.toPng(el, opcoes));
             return null;
         } catch (e) { }
-        // O site do retrato (ex.: Pinterest) não deixa copiar a imagem: gera o cartão sem ela
+
+        // 2) retratos de sites que bloqueiam cópia (ex.: Pinterest): passa por um serviço público de imagens
+        var imgs = Array.prototype.slice.call(el.querySelectorAll('img')).filter(function (i) {
+            return /^https?:/i.test(i.src) && i.src.indexOf(location.origin) !== 0;
+        });
+        var originais = imgs.map(function (i) { return i.src; });
         try {
-            opcoes.imagePlaceholder = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
-                '<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150"><rect width="150" height="150" fill="#14111f"/></svg>');
+            await Promise.all(imgs.map(function (i) {
+                return new Promise(function (ok) {
+                    i.crossOrigin = 'anonymous';
+                    i.onload = ok; i.onerror = ok;
+                    i.src = 'https://images.weserv.nl/?url=' + encodeURIComponent(i.src);
+                    setTimeout(ok, 8000);
+                });
+            }));
             baixar(await window.htmlToImage.toPng(el, opcoes));
-            return 'Imagem baixada, mas sem o retrato: o site onde ele está (ex.: Pinterest) não deixa copiar. Para o retrato sair na imagem, use o botão "Enviar imagem" no Retrato da ficha.';
+            return null;
+        } catch (e) {
+        } finally {
+            imgs.forEach(function (i, n) { i.removeAttribute('crossorigin'); i.src = originais[n]; });
+        }
+
+        // 3) sem o retrato
+        try {
+            opcoes.filter = function (n) { return !(n.tagName === 'IMG' && imgs.indexOf(n) >= 0); };
+            baixar(await window.htmlToImage.toPng(el, opcoes));
+            return 'Imagem baixada, mas sem o retrato: o site onde ele está não deixa copiar. Para o retrato sair na imagem, use o botão "Enviar imagem" no Retrato da ficha.';
         } catch (e) {
             return 'Não deu para gerar a imagem. Tente usar o botão "Enviar imagem" no Retrato da ficha.';
         }
