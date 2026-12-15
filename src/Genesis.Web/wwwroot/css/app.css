@@ -1024,9 +1024,9 @@ td.acoes-item .link + .link { margin-left: .7rem; }
 .inventario td:nth-child(2) { min-width: 10rem; }
 
 /* ===== Cartão do personagem ===== */
-.cartao-pagina { max-width: 680px; margin: 0 auto; }
+/* cor padrão no pai: o cartão com Cor (cor-xxx) sobrescreve */
+.cartao-pagina { max-width: 680px; margin: 0 auto; --cor-a: var(--ouro); --cor-b: #3a2f14; }
 .cartao {
-    --cor-a: var(--ouro); --cor-b: #3a2f14;
     position: relative; overflow: hidden; padding: 1.6rem 1.6rem 1.1rem; border-radius: 20px;
     background: radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--cor-a) 22%, transparent), transparent 60%),
                 linear-gradient(160deg, #1d1930 0%, #120f1c 100%);
