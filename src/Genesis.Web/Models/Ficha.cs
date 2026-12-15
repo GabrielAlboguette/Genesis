@@ -94,6 +94,9 @@ public sealed class FichaDados
     /// <summary>Ordem escolhida pelo jogador para as habilidades de classe, subclasse, raça e Cor (ids).</summary>
     public List<string> OrdemHabilidades { get; set; } = [];
 
+    /// <summary>Habilidades marcadas com ★ para o Modo jogo (ids de skills ou de habilidades únicas).</summary>
+    public List<string> Favoritas { get; set; } = [];
+
     /// <summary>P.D. gastos por habilidade (id → usos). Zera no descanso longo.</summary>
     public Dictionary<string, int> PdUsados { get; set; } = new();
 
@@ -143,6 +146,7 @@ public sealed class FichaDados
         Magias ??= [];
         HabilidadesUnicas ??= [];
         OrdemHabilidades ??= [];
+        Favoritas ??= [];
         Cadernetas ??= [];
         foreach (var h in HabilidadesUnicas) h.Bonus ??= new();
         PdUsados ??= new();

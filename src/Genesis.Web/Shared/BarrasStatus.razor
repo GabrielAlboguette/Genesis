@@ -1,0 +1,74 @@
+@* Barras de HP, Barreira e Sanidade. Tremem quando o valor cai. *@
+@implements IDisposable
+
+<div class="barras-status @(Compacto ? "compacto" : "")">
+    <div class="barra-status hp @(tremeHp ? "treme" : "") @(Pct(Hp, HpMax) <= 25 ? "critica" : "")">
+        <div class="barra-rotulo"><span>❤ HP</span><strong>@Hp<small> / @HpMax</small></strong></div>
+        <div class="barra-trilho"><div class="barra-cheia" style="width:@Pct(Hp, HpMax)%"></div></div>
+    </div>
+    @if (BarreiraMax > 0 || Barreira > 0)
+    {
+        <div class="barra-status barreira @(tremeBarreira ? "treme" : "")">
+            <div class="barra-rotulo"><span>🛡 Barreira</span><strong>@Barreira<small> / @BarreiraMax</small></strong></div>
+            <div class="barra-trilho"><div class="barra-cheia" style="width:@Pct(Barreira, BarreiraMax)%"></div></div>
+        </div>
+    }
+    @{ var faixa = Genesis.Web.Models.Sanidade.De(Sanidade); }
+    <div class="barra-status sanidade @faixa.Classe @(tremeSanidade ? "treme" : "")" title="@faixa.Nome: @faixa.Efeito">
+        <div class="barra-rotulo"><span>🧠 Sanidade</span><strong>@Sanidade<small> / @SanidadeMax</small></strong></div>
+        <div class="barra-trilho">
+            @* marcas das faixas: 80, 50 e 25 *@
+            @foreach (var marca in new[] { 80, 51, 26 })
+            {
+                if (marca < SanidadeMax)
+                {
+                    <span class="barra-marca" style="left:@Pct(marca, SanidadeMax)%"></span>
+                }
+            }
+            <div class="barra-cheia" style="width:@Pct(Sanidade, SanidadeMax)%"></div>
+        </div>
+        @if (!Compacto && faixa.Classe != "san-ok")
+        {
+            <small class="barra-faixa">@faixa.Nome</small>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public int Hp { get; set; }
+    [Parameter] public int HpMax { get; set; }
+    [Parameter] public int Barreira { get; set; }
+    [Parameter] public int BarreiraMax { get; set; }
+    [Parameter] public int Sanidade { get; set; }
+    [Parameter] public int SanidadeMax { get; set; } = 100;
+    [Parameter] public bool Compacto { get; set; }
+
+    private int? hpAntes, barreiraAntes, sanidadeAntes;
+    private bool tremeHp, tremeBarreira, tremeSanidade;
+    private CancellationTokenSource? cts;
+
+    private static double Pct(int v, int max) =>
+        max <= 0 ? 0 : Math.Round(Math.Clamp(v * 100.0 / max, 0, 100), 1);
+
+    protected override void OnParametersSet()
+    {
+        var treme = false;
+        if (hpAntes is int h && Hp < h) { tremeHp = true; treme = true; }
+        if (barreiraAntes is int b && Barreira < b) { tremeBarreira = true; treme = true; }
+        if (sanidadeAntes is int s && Sanidade < s) { tremeSanidade = true; treme = true; }
+        hpAntes = Hp; barreiraAntes = Barreira; sanidadeAntes = Sanidade;
+        if (treme) _ = PararDeTremerAsync();
+    }
+
+    private async Task PararDeTremerAsync()
+    {
+        cts?.Cancel();
+        cts = new CancellationTokenSource();
+        var token = cts.Token;
+        try { await Task.Delay(700, token); } catch (TaskCanceledException) { return; }
+        tremeHp = tremeBarreira = tremeSanidade = false;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose() => cts?.Cancel();
+}

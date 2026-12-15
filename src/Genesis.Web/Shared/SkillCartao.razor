@@ -17,6 +17,10 @@
                 <small class="selo-nivel">@(Skill.Nivel == 0 ? "truque" : $"{Skill.Nivel}º nível")@(Skill.Atributo is null ? "" : $" · {Skill.Atributo}")</small>
             }
         </h4>
+        @if (AoFavoritar.HasDelegate && !Organizando)
+        {
+            <button type="button" class="estrela @(Favorita ? "marcada" : "")" title="@(Favorita ? "Tirar do Modo jogo" : "Mostrar no Modo jogo")" @onclick="AoFavoritar">@(Favorita ? "★" : "☆")</button>
+        }
         @if (Organizando)
         {
             <span class="ordem-ctrl">
@@ -104,6 +108,9 @@
     [Parameter] public EventCallback AoRemover { get; set; }
     /// <summary>Modo "organizar": mostra ▲▼ para mudar a ordem</summary>
     [Parameter] public bool Organizando { get; set; }
+    /// <summary>Marcada com ★ para aparecer no Modo jogo</summary>
+    [Parameter] public bool Favorita { get; set; }
+    [Parameter] public EventCallback AoFavoritar { get; set; }
     [Parameter] public bool Primeiro { get; set; }
     [Parameter] public bool Ultimo { get; set; }
     [Parameter] public EventCallback AoSubir { get; set; }

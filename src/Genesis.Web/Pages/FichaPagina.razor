@@ -49,7 +49,7 @@ else
             </div>
         </div>
 
-        @if (!subindo)
+        @if (!subindo && aba != "jogo")
         {
             <button type="button" class="botao subir-btn" @onclick="AbrirSubida">⬆ Subir de nível</button>
         }
@@ -185,10 +185,10 @@ else
             </div>
         }
 
+        <BarrasStatus Hp="c.HpAtual" HpMax="c.HpMaximo" Barreira="c.BarreiraAtual" BarreiraMax="c.BarreiraMaxima"
+                      Sanidade="c.Sanidade" SanidadeMax="@(c.Sanidade + ficha.Dados.SanidadePerda)" />
+
         <div class="status-grade">
-            <div class="status hp"><span>HP</span><strong>@c.HpAtual<small> / @c.HpMaximo</small></strong></div>
-            <div class="status barreira"><span>Barreira</span><strong>@c.BarreiraAtual<small> / @c.BarreiraMaxima</small></strong></div>
-            <div class="status sanidade @Sanidade.De(c.Sanidade).Classe" title="@Sanidade.De(c.Sanidade).Efeito"><span>Sanidade</span><strong>@c.Sanidade</strong></div>
             <div class="status"><span>Resistência</span><strong>@c.Resistencia</strong></div>
             <div class="status"><span>Iniciativa</span><strong>@c.Iniciativa</strong></div>
             <div class="status"><span>Proficiência</span><strong>+@c.Proficiencia</strong></div>
@@ -241,6 +241,10 @@ else
 
         @switch (aba)
         {
+            case "jogo":
+                @RenderModoJogo(c)
+                break;
+
             case "personagem":
                 <div class="duas-colunas">
                     <section class="bloco">
@@ -496,7 +500,7 @@ else
                             {
                                 var sk = ordenada[i];
                                 var pos = i;
-                                <SkillCartao Skill="sk" NivelPersonagem="c.Nivel" Proficiencia="c.Proficiencia" TotalAtributo="c.Total" Rolando="rolando"
+                                <SkillCartao Skill="sk" Favorita="@ficha.Dados.Favoritas.Contains(sk.Id)" AoFavoritar="() => AlternarFavorita(sk.Id)" NivelPersonagem="c.Nivel" Proficiencia="c.Proficiencia" TotalAtributo="c.Total" Rolando="rolando"
                                              Organizando="organizando" Primeiro="@(pos == 0)" Ultimo="@(pos == ordenada.Count - 1)"
                                              AoSubir="() => MoverNaSecao(ordenada, pos, -1)" AoDescer="() => MoverNaSecao(ordenada, pos, 1)"
                                              Usados="@ficha.Dados.PdUsados.GetValueOrDefault(sk.Id)"
@@ -619,71 +623,7 @@ else
                             }
                             else
                             {
-                                <div class="skill unica @(bloqueada ? "esgotada" : "") @(usoAtivo == h.Id ? "em-uso" : "")">
-                                    <div class="skill-topo">
-                                        @if (organizando)
-                                        {
-                                            <span class="alca-arrastar" title="Arraste para mudar a ordem">⠿</span>
-                                        }
-                                        <h4>@h.Nome <small class="selo-nivel">única</small></h4>
-                                        @if (organizando)
-                                        {
-                                            var idxU = ficha.Dados.HabilidadesUnicas.IndexOf(h);
-                                            <span class="ordem-ctrl">
-                                                <button type="button" class="pd-btn" title="Mover para cima" disabled="@(idxU == 0)" @onclick="() => MoverUnica(h, -1)">▲</button>
-                                                <button type="button" class="pd-btn" title="Mover para baixo" disabled="@(idxU == ficha.Dados.HabilidadesUnicas.Count - 1)" @onclick="() => MoverUnica(h, 1)">▼</button>
-                                            </span>
-                                        }
-                                        else
-                                        {
-                                            <button type="button" class="link" @onclick="@(() => editandoUnica = h.Id)">editar</button>
-                                        }
-                                    </div>
-                                    <p class="skill-tags">@h.Acao@(string.IsNullOrEmpty(h.Atributo) ? "" : $" · {h.Atributo}")</p>
-                                    @if (h.Bonus.Any(b => b.Value != 0))
-                                    {
-                                        <p class="skill-auto">✔ @string.Join(" · ", h.Bonus.Where(b => b.Value != 0).Select(b => $"{(b.Value > 0 ? "+" : "")}{b.Value} {NomeChave(b.Key)}"))</p>
-                                    }
-                                    @if (!string.IsNullOrWhiteSpace(h.Descricao))
-                                    {
-                                        <p class="skill-desc">@h.Descricao</p>
-                                    }
-                                    <div class="skill-acoes">
-                                        @if (h.Pd > 0)
-                                        {
-                                            <span class="pd">
-                                                P.D.
-                                                @if (Perfis.EhGm)
-                                                {
-                                                    <button type="button" class="pd-btn" title="Devolver 1 P.D. (só o Mestre)" @onclick="() => MudarPd(h.Id, usados - 1)" disabled="@(usados <= 0)">−</button>
-                                                }
-                                                <strong>@(h.Pd - usados)</strong>/@h.Pd
-                                                @if (usoAtivo == h.Id)
-                                                {
-                                                    <span class="selo-uso">em uso</span>
-                                                    <button type="button" class="pd-btn" title="Terminar este uso" @onclick="ConcluirUso">✓</button>
-                                                }
-                                                else
-                                                {
-                                                    <button type="button" class="pd-btn" title="Gasta 1 P.D." @onclick="() => UsarAsync(h.Id, h.Pd)" disabled="@(usados >= h.Pd)">usar</button>
-                                                }
-                                            </span>
-                                        }
-                                        @if (h.Acerto)
-                                        {
-                                            var atrAcerto = string.IsNullOrEmpty(h.Atributo) ? null : h.Atributo;
-                                            <button type="button" class="dado-btn" disabled="@(rolando || bloqueada)"
-                                                    @onclick="@(() => RolarHabilidadeAsync(h.Id, pdUnica, $"{h.Nome} — acerto", 1, 20, atrAcerto, true))">🎲 Acerto (1d20@(atrAcerto is null ? "" : " + " + atrAcerto) + Prof)</button>
-                                        }
-                                        @if (dadoOk)
-                                        {
-                                            var atrDado = string.IsNullOrEmpty(h.Atributo) ? null : h.Atributo;
-                                            var e2 = expr;
-                                            <button type="button" class="dado-btn" disabled="@(rolando || bloqueada)"
-                                                    @onclick="@(() => RolarHabilidadeAsync(h.Id, pdUnica, $"{h.Nome} — {h.Dado}", e2.Qtd, e2.Lados, atrDado, false, e2.Bonus))">🎲 @h.Dado.Replace(" ", "")@(atrDado is null ? "" : " + " + atrDado)</button>
-                                        }
-                                    </div>
-                                </div>
+                                @CartaoUnica(h)
                             }
                         }
                     </div>
@@ -701,7 +641,7 @@ else
                         {
                             var sk = feats[i];
                             var pos = i;
-                            <SkillCartao Skill="sk" NivelPersonagem="c.Nivel" Proficiencia="c.Proficiencia" TotalAtributo="c.Total" Rolando="rolando"
+                            <SkillCartao Skill="sk" Favorita="@ficha.Dados.Favoritas.Contains(sk.Id)" AoFavoritar="() => AlternarFavorita(sk.Id)" NivelPersonagem="c.Nivel" Proficiencia="c.Proficiencia" TotalAtributo="c.Total" Rolando="rolando"
                                          Organizando="organizando" Primeiro="@(pos == 0)" Ultimo="@(pos == feats.Count - 1)"
                                          AoSubir="() => MoverId(ficha.Dados.Feats, sk.Id, -1)" AoDescer="() => MoverId(ficha.Dados.Feats, sk.Id, 1)"
                                          Usados="@ficha.Dados.PdUsados.GetValueOrDefault(sk.Id)"
@@ -741,7 +681,7 @@ else
                         {
                             var sk = magias[i];
                             var pos = i;
-                            <SkillCartao Skill="sk" NivelPersonagem="c.Nivel" Proficiencia="c.Proficiencia" TotalAtributo="c.Total" Rolando="rolando"
+                            <SkillCartao Skill="sk" Favorita="@ficha.Dados.Favoritas.Contains(sk.Id)" AoFavoritar="() => AlternarFavorita(sk.Id)" NivelPersonagem="c.Nivel" Proficiencia="c.Proficiencia" TotalAtributo="c.Total" Rolando="rolando"
                                          Organizando="organizando" Primeiro="@(pos == 0)" Ultimo="@(pos == magias.Count - 1)"
                                          AoSubir="() => MoverId(ficha.Dados.Magias, sk.Id, -1)" AoDescer="() => MoverId(ficha.Dados.Magias, sk.Id, 1)"
                                          Usados="@ficha.Dados.PdUsados.GetValueOrDefault(sk.Id)"
@@ -1075,6 +1015,7 @@ else
 
     private static readonly (string, string)[] Abas =
     [
+        ("jogo", "🎲 Modo jogo"),
         ("personagem", "Personagem"),
         ("habilidades", "Habilidades"),
         ("equipamentos", "Equipamentos"),
@@ -1342,7 +1283,199 @@ else
         alterado = true;
     }
 
+
+    /// <summary>Cartão de uma habilidade única (na aba Habilidades e no Modo jogo).</summary>
+    private RenderFragment CartaoUnica(HabilidadeUnica h)
+    {
+        var usados = ficha!.Dados.PdUsados.GetValueOrDefault(h.Id);
+        var dadoOk = ExpressaoDado.TentarLer(h.Dado, out var expr) && expr.Qtd <= 20 && Math.Abs(expr.Bonus) <= 20;
+        int? pdUnica = h.Pd > 0 ? h.Pd : null;
+        var bloqueada = h.Pd > 0 && usados >= h.Pd && usoAtivo != h.Id;
+        return @<text>
+        <div class="skill unica @(bloqueada ? "esgotada" : "") @(usoAtivo == h.Id ? "em-uso" : "")">
+            <div class="skill-topo">
+                @if (organizando)
+                {
+                    <span class="alca-arrastar" title="Arraste para mudar a ordem">⠿</span>
+                }
+                <h4>@h.Nome <small class="selo-nivel">única</small></h4>
+                @if (!organizando)
+                {
+                    var fav = ficha.Dados.Favoritas.Contains(h.Id);
+                    <button type="button" class="estrela @(fav ? "marcada" : "")" title="@(fav ? "Tirar do Modo jogo" : "Mostrar no Modo jogo")" @onclick="() => AlternarFavorita(h.Id)">@(fav ? "★" : "☆")</button>
+                }
+                @if (organizando)
+                {
+                    var idxU = ficha.Dados.HabilidadesUnicas.IndexOf(h);
+                    <span class="ordem-ctrl">
+                        <button type="button" class="pd-btn" title="Mover para cima" disabled="@(idxU == 0)" @onclick="() => MoverUnica(h, -1)">▲</button>
+                        <button type="button" class="pd-btn" title="Mover para baixo" disabled="@(idxU == ficha.Dados.HabilidadesUnicas.Count - 1)" @onclick="() => MoverUnica(h, 1)">▼</button>
+                    </span>
+                }
+                else
+                {
+                    <button type="button" class="link" @onclick="@(() => editandoUnica = h.Id)">editar</button>
+                }
+            </div>
+            <p class="skill-tags">@h.Acao@(string.IsNullOrEmpty(h.Atributo) ? "" : $" · {h.Atributo}")</p>
+            @if (h.Bonus.Any(b => b.Value != 0))
+            {
+                <p class="skill-auto">✔ @string.Join(" · ", h.Bonus.Where(b => b.Value != 0).Select(b => $"{(b.Value > 0 ? "+" : "")}{b.Value} {NomeChave(b.Key)}"))</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(h.Descricao))
+            {
+                <p class="skill-desc">@h.Descricao</p>
+            }
+            <div class="skill-acoes">
+                @if (h.Pd > 0)
+                {
+                    <span class="pd">
+                        P.D.
+                        @if (Perfis.EhGm)
+                        {
+                            <button type="button" class="pd-btn" title="Devolver 1 P.D. (só o Mestre)" @onclick="() => MudarPd(h.Id, usados - 1)" disabled="@(usados <= 0)">−</button>
+                        }
+                        <strong>@(h.Pd - usados)</strong>/@h.Pd
+                        @if (usoAtivo == h.Id)
+                        {
+                            <span class="selo-uso">em uso</span>
+                            <button type="button" class="pd-btn" title="Terminar este uso" @onclick="ConcluirUso">✓</button>
+                        }
+                        else
+                        {
+                            <button type="button" class="pd-btn" title="Gasta 1 P.D." @onclick="() => UsarAsync(h.Id, h.Pd)" disabled="@(usados >= h.Pd)">usar</button>
+                        }
+                    </span>
+                }
+                @if (h.Acerto)
+                {
+                    var atrAcerto = string.IsNullOrEmpty(h.Atributo) ? null : h.Atributo;
+                    <button type="button" class="dado-btn" disabled="@(rolando || bloqueada)"
+                            @onclick="@(() => RolarHabilidadeAsync(h.Id, pdUnica, $"{h.Nome} — acerto", 1, 20, atrAcerto, true))">🎲 Acerto (1d20@(atrAcerto is null ? "" : " + " + atrAcerto) + Prof)</button>
+                }
+                @if (dadoOk)
+                {
+                    var atrDado = string.IsNullOrEmpty(h.Atributo) ? null : h.Atributo;
+                    var e2 = expr;
+                    <button type="button" class="dado-btn" disabled="@(rolando || bloqueada)"
+                            @onclick="@(() => RolarHabilidadeAsync(h.Id, pdUnica, $"{h.Nome} — {h.Dado}", e2.Qtd, e2.Lados, atrDado, false, e2.Bonus))">🎲 @h.Dado.Replace(" ", "")@(atrDado is null ? "" : " + " + atrDado)</button>
+                }
+            </div>
+        </div>
+        </text>;
+    }
+
     private bool organizando;
+
+    private void AlternarFavorita(string id)
+    {
+        var lista = ficha!.Dados.Favoritas;
+        if (!lista.Remove(id)) lista.Add(id);
+        alterado = true;
+    }
+
+    /// <summary>Todas as habilidades que o personagem tem agora (classe, raça, Cor, feats, magias).</summary>
+    private List<Skill> HabilidadesDoPersonagem(int nivel) =>
+        SecoesHabilidades(nivel).SelectMany(s => s.Item2)
+            .Concat(Escolhidas(ficha!.Dados.Feats))
+            .Concat(Escolhidas(ficha.Dados.Magias))
+            .DistinctBy(s => s.Id)
+            .ToList();
+
+    private RenderFragment RenderModoJogo(FichaCalculo c)
+    {
+        var todas = HabilidadesDoPersonagem(c.Nivel);
+        var favoritas = ficha!.Dados.Favoritas;
+        var comPd = todas.Where(s => s.Pd is > 0).Select(s => (Id: s.Id, Nome: s.Nome, Pd: s.Pd!.Value))
+            .Concat(ficha.Dados.HabilidadesUnicas.Where(h => h.Pd > 0).Select(h => (Id: h.Id, Nome: h.Nome, Pd: h.Pd)))
+            .ToList();
+        arrastaveis["ficha:favoritas"] = (de, para) => MoverIndice(favoritas, de, para);
+        return @<text>
+        <section class="bloco modo-jogo">
+            <div class="cabecalho-linha">
+                <h2>★ Favoritas</h2>
+                <span class="nota">Marque ☆ nos cartões da aba Habilidades para trazer aqui. Arraste pela alça ⠿ para mudar a ordem.</span>
+            </div>
+            @if (favoritas.Count == 0)
+            {
+                <p class="nota">Nenhuma favorita ainda. Abra a aba <strong>Habilidades</strong> e clique na ☆ das que você mais usa.</p>
+            }
+            <div class="skills" data-arrastar="ficha:favoritas">
+                @foreach (var id in favoritas.ToList())
+                {
+                    var sk = todas.FirstOrDefault(x => x.Id == id);
+                    var unica = sk is null ? ficha.Dados.HabilidadesUnicas.FirstOrDefault(u => u.Id == id) : null;
+                    if (sk is not null)
+                    {
+                        <div class="favorita-item">
+                            <span class="alca-arrastar favorita-alca" title="Arraste para mudar a ordem">⠿</span>
+                            <SkillCartao Skill="sk" Favorita="true" AoFavoritar="() => AlternarFavorita(sk.Id)" NivelPersonagem="c.Nivel" Proficiencia="c.Proficiencia" TotalAtributo="c.Total" Rolando="rolando"
+                                         Usados="@ficha.Dados.PdUsados.GetValueOrDefault(sk.Id)"
+                                         EhGm="Perfis.EhGm" EmUso="@(usoAtivo == sk.Id)" VontadeCusto="CustoVontade(sk)"
+                                         AoMudarPd="v => MudarPd(sk.Id, v)"
+                                         AoUsar="() => UsarAsync(sk.Id, sk.Pd)" AoConcluir="ConcluirUso" AoVontade="() => VontadeArcanaAsync(sk)"
+                                         AoRolar="@(d => RolarHabilidadeAsync(sk.Id, sk.Pd, $"{sk.Nome} — {d.Texto}", d.Qtd, d.Lados, d.Atributo, false))" />
+                        </div>
+                    }
+                    else if (unica is not null)
+                    {
+                        <div class="favorita-item">
+                            <span class="alca-arrastar favorita-alca" title="Arraste para mudar a ordem">⠿</span>
+                            @CartaoUnica(unica)
+                        </div>
+                    }
+                    else
+                    {
+                        @* a habilidade saiu do personagem (ex.: trocou de classe): fica escondida *@
+                        <div class="favorita-item oculta"></div>
+                    }
+                }
+            </div>
+        </section>
+
+        <div class="duas-colunas">
+            <section class="bloco">
+                <h2>🎲 Testes rápidos</h2>
+                <div class="testes-rapidos">
+                    @foreach (var a in Regras.Atributos)
+                    {
+                        var sigla = a.Sigla;
+                        var nomeA = a.Nome;
+                        <button type="button" class="teste-btn" disabled="@rolando" title="Teste de @nomeA"
+                                @onclick="@(() => RolarTesteAsync($"Teste de {nomeA}", sigla, false, null))">
+                            <span>@sigla</span><strong>@(c.Total(sigla) >= 0 ? "+" : "")@c.Total(sigla)</strong>
+                        </button>
+                    }
+                </div>
+            </section>
+
+            <section class="bloco">
+                <h2>⏳ Usos por descanso (P.D.)</h2>
+                @if (comPd.Count == 0)
+                {
+                    <p class="nota">Nenhuma habilidade com P.D.</p>
+                }
+                <ul class="lista-pd">
+                    @foreach (var item in comPd)
+                    {
+                        var usados = ficha.Dados.PdUsados.GetValueOrDefault(item.Id);
+                        var restam = Math.Max(0, item.Pd - usados);
+                        <li class="@(restam == 0 ? "esgotada" : "")">
+                            <span class="nome-pd">@item.Nome</span>
+                            <span class="pontos-pd">
+                                @for (var i = 0; i < item.Pd; i++)
+                                {
+                                    <span class="ponto @(i < restam ? "cheio" : "")"></span>
+                                }
+                            </span>
+                            <strong>@restam/@item.Pd</strong>
+                        </li>
+                    }
+                </ul>
+            </section>
+        </div>
+        </text>;
+    }
 
     // ===== Arrastar para organizar =====
     // Cada lista arrastável se registra aqui ao desenhar; o JS chama MoverArrastado(chave, de, para).
