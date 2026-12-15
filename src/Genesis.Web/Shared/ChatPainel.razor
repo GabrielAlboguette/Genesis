@@ -12,6 +12,7 @@
         {
             <strong>Chat@(Perfis.EhGm ? (MesasSvc.NomeAtual is string nm ? $" · {nm}" : " · todas as mesas") : " da mesa")</strong>
             <span class="espaco"></span>
+            <button type="button" class="link" title="@(somLigado ? "Silenciar os avisos" : "Ligar os avisos com som")" @onclick="AlternarSomAsync">@(somLigado ? "🔔" : "🔕")</button>
             <a href="chat" class="link" title="Abrir em tela cheia">⤢</a>
             <button type="button" class="link" title="Fechar" @onclick="FecharAsync">✕</button>
         }
@@ -19,6 +20,8 @@
         {
             <h1>Chat da mesa</h1>
             <span class="nota">@(atualizadoEm is null ? "carregando..." : "ao vivo")</span>
+            <span class="espaco"></span>
+            <button type="button" class="link" title="@(somLigado ? "Silenciar os avisos" : "Ligar os avisos com som")" @onclick="AlternarSomAsync">@(somLigado ? "🔔 som ligado" : "🔕 som desligado")</button>
         }
     </div>
 
@@ -352,6 +355,11 @@
         {
             refArrastar ??= DotNetObjectReference.Create(this);
             await JS.InvokeVoidAsync("genesis.varrer", refArrastar, "chat");
+            if (primeira)
+            {
+                somLigado = await JS.InvokeAsync<bool>("genesis.somLigado");
+                StateHasChanged();
+            }
         }
         catch { }
     }
@@ -501,10 +509,14 @@
         {
             while (await timer.WaitForNextTickAsync(token))
             {
-                if (!await Vis.VisivelAsync()) continue;
+                ciclo++;
+                var visivel = await Vis.VisivelAsync();
+                // aba escondida: confere a cada 10 s (para avisar de sussurro e da vez no combate)
+                if (!visivel && ciclo % 5 != 0) continue;
                 // fechado na lateral: confere a cada 6 s, só para contar as novas
-                if (!Aberto && ++ciclo % 3 != 0) continue;
+                if (visivel && !Aberto && ciclo % 3 != 0) continue;
                 await BuscarNovasAsync();
+                if (!visivel || ciclo % 3 == 0) await ConferirVezAsync();
             }
         }
         catch (OperationCanceledException)
@@ -517,6 +529,47 @@
     private int ciclosDesdeConferencia;
     /// <summary>Maior id já recebido (não volta atrás quando mensagens são apagadas)</summary>
     private long ultimoId;
+
+    // ===== Avisos com som =====
+    private bool somLigado = true;
+    private string? ultimaVez;
+    private bool vezConferida;
+
+    private async Task AvisarAsync(string tipo, string texto)
+    {
+        try { await JS.InvokeVoidAsync("genesis.avisar", tipo, texto); } catch { }
+    }
+
+    private async Task AlternarSomAsync()
+    {
+        somLigado = !somLigado;
+        try
+        {
+            await JS.InvokeVoidAsync("genesis.definirSom", somLigado);
+            if (somLigado) await JS.InvokeVoidAsync("genesis.tocar", "sussurro");
+        }
+        catch { }
+    }
+
+    /// <summary>Jogador: avisa quando chega a vez de um personagem dele no combate.</summary>
+    private async Task ConferirVezAsync()
+    {
+        if (Perfis.EhGm || fichas.Count == 0) return;
+        try
+        {
+            var cb = await Db.RpcAsync<Combate?>("combate_atual", new { });
+            if (cb is null || cb.Turno < 0 || cb.Turno >= cb.Participantes.Count) { ultimaVez = null; vezConferida = true; return; }
+            var p = cb.Participantes[cb.Turno];
+            var minha = p.Tipo == "ficha" && fichas.Any(f => f.Id == p.RefId);
+            var chave = minha ? $"{cb.Id}:{cb.Rodada}:{cb.Turno}" : null;
+            // na primeira conferência só anota (não apita ao abrir a página)
+            if (minha && vezConferida && chave != ultimaVez)
+                await AvisarAsync("vez", $"⚔️ Sua vez: {p.Nome}!");
+            ultimaVez = chave;
+            vezConferida = true;
+        }
+        catch { }
+    }
     /// <summary>Rolagens que chegaram agora: o dado gira antes de mostrar o resultado</summary>
     private readonly HashSet<long> animar = [];
 
@@ -549,6 +602,9 @@
             {
                 var realmenteNovas = novas.Where(n => mensagens.All(m => m.Id != n.Id)).ToList();
                 foreach (var n in realmenteNovas.Where(n => n.Tipo == "rolagem")) animar.Add(n.Id);
+                var sussurro = realmenteNovas.FirstOrDefault(n => n.UserId != meuId
+                    && (n.ParaUserId == meuId || (Perfis.EhGm && n.ParaGm && n.Tipo == "texto")));
+                if (sussurro is not null) await AvisarAsync("sussurro", $"💬 Sussurro de {sussurro.Autor}");
                 mensagens.AddRange(realmenteNovas);
                 ultimoId = Math.Max(ultimoId, novas.Max(n => n.Id));
                 if (!Aberto)

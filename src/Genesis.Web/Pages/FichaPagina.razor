@@ -25,7 +25,7 @@ else
     var c = Calc;
     var corAtual = cores.FirstOrDefault(x => x.Nome == ficha.Cor);
 
-    <div class="ficha" @onchange="MarcarAlterado" @oninput="MarcarAlterado">
+    <div class="ficha @CorTema.Classe(ficha.Cor)" @onchange="MarcarAlterado" @oninput="MarcarAlterado">
 
         <div class="ficha-topo">
             @if (RetratoService.Escolher(retratoEnviado, ficha.Dados.RetratoUrl) is string imagem)
@@ -44,7 +44,7 @@ else
                     Nível @c.Nivel
                     @if (!string.IsNullOrEmpty(ficha.Raca)) { <span> · @ficha.Raca</span> }
                     @if (ficha.Dados.Classes.Count > 0) { <span> · @Ficha.TextoClasses(ficha.Dados.Classes, ficha.Classe, ficha.Nivel)</span> }
-                    @if (!string.IsNullOrEmpty(ficha.Cor)) { <span> · @ficha.Cor</span> }
+                    @if (!string.IsNullOrEmpty(ficha.Cor)) { <span> · <span class="selo-cor">@ficha.Cor</span></span> }
                 </p>
             </div>
         </div>
