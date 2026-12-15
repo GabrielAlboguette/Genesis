@@ -111,6 +111,30 @@ public sealed class AuthService
     }
 
     /// <summary>JWT válido para a Data API, ou null se não estiver logado.</summary>
+    private string? _jwtAnonimo;
+    private DateTimeOffset _jwtAnonimoExpira;
+
+    /// <summary>Token de visitante (sem login), para páginas públicas como o Cartão do personagem.</summary>
+    public async Task<string?> ObterJwtAnonimoAsync()
+    {
+        if (_jwtAnonimo is not null && DateTimeOffset.UtcNow < _jwtAnonimoExpira) return _jwtAnonimo;
+        try
+        {
+            using var req = NovaRequisicao(HttpMethod.Get, "/token/anonymous");
+            using var resp = await _http.SendAsync(req);
+            if (!resp.IsSuccessStatusCode) return null;
+            var corpo = await resp.Content.ReadFromJsonAsync<RespostaToken>();
+            if (string.IsNullOrWhiteSpace(corpo?.Token)) return null;
+            _jwtAnonimo = corpo.Token;
+            _jwtAnonimoExpira = DateTimeOffset.UtcNow.AddMinutes(30);
+            return _jwtAnonimo;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     public async Task<string?> ObterJwtAsync()
     {
         if (_jwt is not null && DateTimeOffset.UtcNow < _jwtExpira.AddSeconds(-60))

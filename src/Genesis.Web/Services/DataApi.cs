@@ -99,7 +99,9 @@ public sealed class DataApi
     public async Task<T?> RpcPublicoAsync<T>(string funcao, object argumentos)
     {
         using var req = new HttpRequestMessage(HttpMethod.Post, $"{_baseUrl}/rpc/{funcao}");
-        if (_auth.Logado && await _auth.ObterJwtAsync() is string jwt)
+        var jwt = _auth.Logado ? await _auth.ObterJwtAsync() : null;
+        jwt ??= await _auth.ObterJwtAnonimoAsync();
+        if (jwt is not null)
             req.Headers.TryAddWithoutValidation("Authorization", $"Bearer {jwt}");
         req.Content = JsonContent.Create(argumentos);
         using var resp = await _http.SendAsync(req);
