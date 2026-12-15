@@ -19,6 +19,8 @@ public sealed class Ficha
 
     /// <summary>Só nas listas: "retrato:dados->>retrato_url"</summary>
     public string? Retrato { get; set; }
+    /// <summary>Vem de "enquadre:dados->retrato_enquadre" na lista de fichas</summary>
+    public RetratoEnquadre? Enquadre { get; set; }
 
     /// <summary>Só nas listas: "classes_resumo:dados->classes"</summary>
     public List<ClasseNivel>? ClassesResumo { get; set; }
@@ -76,6 +78,8 @@ public sealed class FichaDados
     public string PassivaUnica { get; set; } = "";
     /// <summary>Link de uma imagem do personagem (Imgur, Discord, etc.)</summary>
     public string RetratoUrl { get; set; } = "";
+    /// <summary>Que parte do retrato aparece no quadrado (posição e zoom)</summary>
+    public RetratoEnquadre RetratoEnquadre { get; set; } = new();
     /// <summary>História do personagem (aparece no Cartão). Aceita Markdown.</summary>
     public string Historia { get; set; } = "";
     /// <summary>Cartão visível para qualquer pessoa com o link</summary>
@@ -151,6 +155,7 @@ public sealed class FichaDados
         HabilidadesUnicas ??= [];
         OrdemHabilidades ??= [];
         Favoritas ??= [];
+        RetratoEnquadre ??= new();
         Cadernetas ??= [];
         foreach (var h in HabilidadesUnicas) h.Bonus ??= new();
         PdUsados ??= new();
@@ -241,4 +246,21 @@ public class Caderneta
     public string Categoria { get; set; } = "";
     public string Texto { get; set; } = "";
     public DateTime Criada { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>Enquadramento do retrato no quadrado: ponto de foco (0–100%) e zoom (100% = sem zoom).</summary>
+public sealed class RetratoEnquadre
+{
+    public int X { get; set; } = 50;
+    public int Y { get; set; } = 50;
+    public int Zoom { get; set; } = 100;
+
+    public string Estilo()
+    {
+        var x = Math.Clamp(X, 0, 100);
+        var y = Math.Clamp(Y, 0, 100);
+        var z = Math.Clamp(Zoom, 100, 400) / 100.0;
+        var zt = z.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        return $"object-position:{x}% {y}%;transform-origin:{x}% {y}%;transform:scale({zt})";
+    }
 }

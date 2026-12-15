@@ -31,7 +31,7 @@ else
         <header class="folha-topo">
             @if (RetratoService.Escolher(retrato, d.RetratoUrl) is string img)
             {
-                <img class="folha-retrato" src="@img" alt="" />
+                <RetratoQuadro Src="@img" Enquadre="d.RetratoEnquadre" Classe="folha-retrato" />
             }
             <div>
                 <h1>@ficha.NomePersonagem</h1>

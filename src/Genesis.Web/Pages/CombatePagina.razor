@@ -111,7 +111,7 @@ else
                             <button class="dado-btn mini-dado" title="Rolar iniciativa" disabled="@ocupado" @onclick="() => RolarIniciativaAsync(p)">🎲</button>
                             @if (f is not null && RetratoService.Escolher(retratos.GetValueOrDefault(f.Id), f.Dados.RetratoUrl) is string img)
                             {
-                                <img class="avatar" src="@img" alt="" />
+                                <RetratoQuadro Src="@img" Enquadre="f.Dados.RetratoEnquadre" Classe="avatar" />
                             }
                             <strong class="nome">
                                 @if (f is not null) { <a href="@($"ficha/{f.Id}")">@p.Nome</a> } else { @p.Nome }

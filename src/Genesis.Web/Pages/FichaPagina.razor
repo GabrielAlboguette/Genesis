@@ -31,7 +31,7 @@ else
         <div class="ficha-topo">
             @if (RetratoService.Escolher(retratoEnviado, ficha.Dados.RetratoUrl) is string imagem)
             {
-                <img class="retrato" src="@imagem" alt="Retrato de @ficha.NomePersonagem" />
+                <RetratoQuadro Src="@imagem" Enquadre="ficha.Dados.RetratoEnquadre" Classe="retrato" Alt="@($"Retrato de {ficha.NomePersonagem}")" />
             }
             <div>
                 <p class="nota"><a href="fichas">← Fichas</a> · <a href="@($"ficha/{ficha.Id}/imprimir")">🖨 Imprimir / PDF</a>
@@ -398,6 +398,24 @@ else
                                     @if (msgRetrato is not null) { <span class="nota">@msgRetrato</span> }
                                 </div>
                                 <label>ou cole um link de imagem <input @bind="ficha.Dados.RetratoUrl" placeholder="https://i.imgur.com/....png" /></label>
+                                @if (RetratoService.Escolher(retratoEnviado, ficha.Dados.RetratoUrl) is string imgEnq)
+                                {
+                                    var enq = ficha.Dados.RetratoEnquadre;
+                                    <div class="enquadre">
+                                        <RetratoQuadro Src="@imgEnq" Enquadre="enq" Classe="enquadre-previa" Alt="Prévia do quadrado" />
+                                        <div class="enquadre-controles">
+                                            <span class="rotulo">Que parte aparece no quadrado</span>
+                                            <label>↔ Para os lados <input type="range" min="0" max="100" @bind="enq.X" @bind:event="oninput" /></label>
+                                            <label>↕ Para cima / baixo <input type="range" min="0" max="100" @bind="enq.Y" @bind:event="oninput" /></label>
+                                            <label>🔍 Aproximar <input type="range" min="100" max="400" step="5" @bind="enq.Zoom" @bind:event="oninput" /></label>
+                                            <div class="acoes-linha">
+                                                <button type="button" class="link" @onclick="() => { enq.X = 50; enq.Y = 12; enq.Zoom = 200; alterado = true; }">🙂 Focar no rosto</button>
+                                                <button type="button" class="link" @onclick="() => { enq.X = 50; enq.Y = 50; enq.Zoom = 100; alterado = true; }">↺ Imagem inteira</button>
+                                            </div>
+                                            <small class="nota">Vale para a ficha, a lista de fichas e o combate. O Cartão mostra a imagem inteira. Salve a ficha depois.</small>
+                                        </div>
+                                    </div>
+                                }
                                 <p class="nota">A imagem enviada vale mais que o link. Ela é reduzida para até 400 px antes de subir.</p>
                             </div>
                         </div>

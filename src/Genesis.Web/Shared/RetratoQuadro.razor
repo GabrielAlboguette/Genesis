@@ -1,0 +1,12 @@
+@* Retrato recortado num quadrado, com o enquadramento escolhido pelo jogador *@
+<span class="retrato-quadro @Classe" title="@Titulo">
+    <img src="@Src" alt="@Alt" style="@((Enquadre ?? new RetratoEnquadre()).Estilo())" referrerpolicy="no-referrer" />
+</span>
+
+@code {
+    [Parameter, EditorRequired] public string Src { get; set; } = "";
+    [Parameter] public RetratoEnquadre? Enquadre { get; set; }
+    [Parameter] public string Classe { get; set; } = "";
+    [Parameter] public string Alt { get; set; } = "";
+    [Parameter] public string? Titulo { get; set; }
+}

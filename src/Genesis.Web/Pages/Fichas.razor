@@ -42,7 +42,7 @@
                 <a class="cartao ficha-cartao" href="@($"ficha/{f.Id}")">
                     @if (RetratoService.Escolher(retratos.GetValueOrDefault(f.Id), f.Retrato) is string img)
                     {
-                        <img class="retrato-mini" src="@img" alt="" />
+                        <RetratoQuadro Src="@img" Enquadre="f.Enquadre" Classe="retrato-mini" />
                     }
                     <h2>@(string.IsNullOrWhiteSpace(f.NomePersonagem) ? "(sem nome)" : f.NomePersonagem)</h2>
                     <p>
@@ -74,7 +74,7 @@
         {
             await Perfis.GarantirAsync();
             fichas = await Db.ListarAsync<Ficha>(
-                "fichas?select=id,dono_id,nome_personagem,raca,classe,cor,nivel,atualizado_em,perfis(nome),classes_resumo:dados->classes,retrato:dados->>retrato_url&order=atualizado_em.desc");
+                "fichas?select=id,dono_id,nome_personagem,raca,classe,cor,nivel,atualizado_em,perfis(nome),classes_resumo:dados->classes,retrato:dados->>retrato_url,enquadre:dados->retrato_enquadre&order=atualizado_em.desc");
             try { retratos = await Retratos.ObterVariosAsync(fichas.Select(f => f.Id)); } catch { }
         }
         catch (Exception ex)
