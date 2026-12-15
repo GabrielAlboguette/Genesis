@@ -16,6 +16,7 @@ public sealed class Mensagem
     public RolagemChat? Rolagem { get; set; }
     public string? Imagem { get; set; }
     public DateTimeOffset CriadoEm { get; set; }
+    public Guid? MesaId { get; set; }
 
     public bool Sussurro => ParaGm || ParaUserId is not null;
 }

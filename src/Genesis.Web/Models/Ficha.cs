@@ -12,6 +12,7 @@ public sealed class Ficha
     public int Nivel { get; set; } = 1;
     public FichaDados Dados { get; set; } = new();
     public DateTimeOffset AtualizadoEm { get; set; }
+    public Guid? MesaId { get; set; }
 
     /// <summary>Vem de "fichas?select=*,perfis(nome)" (nome do jogador).</summary>
     public PerfilNome? Perfis { get; set; }

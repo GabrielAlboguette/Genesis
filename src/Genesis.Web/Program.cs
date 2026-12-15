@@ -21,6 +21,7 @@ builder.Services.AddSingleton(sp => new AuthService(new HttpClient(), sp.GetRequ
 builder.Services.AddSingleton(sp => new DataApi(new HttpClient(), sp.GetRequiredService<AuthService>(), dataApiUrl));
 builder.Services.AddSingleton<PerfilService>();
 builder.Services.AddSingleton<CatalogoService>();
+builder.Services.AddSingleton<MesaService>();
 builder.Services.AddScoped<SkillService>();
 builder.Services.AddSingleton<DiscordService>();
 builder.Services.AddSingleton<RetratoService>();

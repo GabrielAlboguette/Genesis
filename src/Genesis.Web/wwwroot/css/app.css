@@ -237,7 +237,7 @@ select option:disabled { color: #6b6480; }
 
 /* ===== Painel do GM ===== */
 .painel + .painel, .painel + .duas-colunas { margin-top: 1rem; }
-.linha-ficha { display: flex; gap: .6rem; align-items: baseline; flex-wrap: wrap; margin: .15rem 0; }
+.linha-ficha { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; margin: .15rem 0; }
 .interruptor { display: flex; align-items: center; gap: .6rem; padding: .3rem 0; cursor: pointer; }
 .interruptor span { flex: 1; }
 
@@ -837,3 +837,13 @@ input.nome-grupo { min-width: 16rem; flex: 0 1 20rem; }
 .caderneta-corpo .acoes-linha { justify-content: space-between; }
 .confirmar-apagar { display: inline-flex; gap: .9rem; align-items: center; }
 @media (max-width: 860px) { .caderneta-campos { grid-template-columns: 1fr; } }
+
+/* ===== Mesas ===== */
+.seletor-mesa { height: 2.1rem; padding: 0 .6rem; border-radius: 8px; border: 1px solid var(--ouro); background: rgba(0,0,0,.3); color: var(--ouro-claro); font-size: .9rem; max-width: 14rem; width: auto; }
+.lista-mesas { display: flex; flex-direction: column; gap: .5rem; margin-bottom: .9rem; }
+.linha-mesa { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; padding: .55rem .8rem; border: 1px solid var(--borda); border-radius: 10px; min-height: 2.8rem; }
+.linha-mesa .espaco { flex: 1; }
+input.nome-mesa { flex: 1 1 240px; max-width: 360px; height: 2.4rem; }
+select.select-mesa { width: auto; height: 1.9rem; padding: 0 .4rem; font-size: .85rem; }
+.selo-mesa { font-size: .72rem; padding: .05rem .5rem; border-radius: 999px; border: 1px solid var(--ouro); color: var(--ouro); }
+@media (max-width: 860px) { .seletor-mesa { max-width: 100%; } }

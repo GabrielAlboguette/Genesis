@@ -4,6 +4,7 @@
 @inject PerfilService Perfis
 @inject DataApi Db
 @inject Visibilidade Vis
+@inject MesaService MesasSvc
 
 <PageTitle>Rolagens — Gênesis</PageTitle>
 
@@ -61,6 +62,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        MesasSvc.Mudou += AoMudarMesa;
         if (!Auth.Logado) return;
         await Perfis.GarantirAsync();
         await CarregarAsync();
@@ -93,7 +95,7 @@
         try
         {
             rolagens = await Db.ListarAsync<Rolagem>(
-                "rolagens?select=*,fichas(nome_personagem,perfis(nome)),npcs(nome)&order=id.desc&limit=60");
+                $"rolagens?select=*,fichas(nome_personagem,perfis(nome)),npcs(nome){(Perfis.EhGm ? MesasSvc.FiltroGm : "")}&order=id.desc&limit=60");
             atualizadoEm = DateTime.Now;
             erro = null;
         }
@@ -103,8 +105,11 @@
         }
     }
 
+    private void AoMudarMesa() => InvokeAsync(async () => { await CarregarAsync(); StateHasChanged(); });
+
     public void Dispose()
     {
+        MesasSvc.Mudou -= AoMudarMesa;
         cts?.Cancel();
         cts?.Dispose();
     }

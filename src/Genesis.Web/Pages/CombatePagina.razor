@@ -6,6 +6,7 @@
 @inject CatalogoService Catalogo
 @inject RetratoService Retratos
 @inject Visibilidade Vis
+@inject MesaService MesasSvc
 
 <PageTitle>Combate — Gênesis</PageTitle>
 
@@ -235,7 +236,8 @@ else
                     foreach (var n in npcs) n.Dados.Normalizar();
                     await CarregarFichasAsync();
                     try { retratos = await Retratos.ObterVariosAsync(fichas.Select(f => f.Id)); } catch { }
-                    combate = (await Db.ListarAsync<Combate>("combates?select=*&ativo=eq.true&order=atualizado_em.desc&limit=1")).FirstOrDefault();
+                    combate = await CombateDaMesaAsync();
+                    MesasSvc.Mudou += AoMudarMesa;
                     PrepararCampos();
                 }
                 else
@@ -284,7 +286,7 @@ else
 
     private async Task CarregarFichasAsync()
     {
-        fichas = await Db.ListarAsync<Ficha>("fichas?select=*,perfis(nome)&order=nome_personagem");
+        fichas = await Db.ListarAsync<Ficha>($"fichas?select=*,perfis(nome){MesasSvc.FiltroGm}&order=nome_personagem");
         foreach (var f in fichas)
         {
             f.Dados ??= new FichaDados();
@@ -579,8 +581,25 @@ else
             await RolarIniciativaAsync(p);
     }
 
+    /// <summary>GM: combate ativo da mesa atual (ou de qualquer mesa, em "todas as mesas")</summary>
+    private async Task<Combate?> CombateDaMesaAsync() =>
+        (await Db.ListarAsync<Combate>($"combates?select=*&ativo=eq.true{MesasSvc.FiltroGm}&order=atualizado_em.desc&limit=1")).FirstOrDefault();
+
+    private void AoMudarMesa() => InvokeAsync(async () =>
+    {
+        try
+        {
+            await CarregarFichasAsync();
+            combate = await CombateDaMesaAsync();
+            PrepararCampos();
+        }
+        catch (Exception ex) { erro = ex.Message; }
+        StateHasChanged();
+    });
+
     public void Dispose()
     {
+        MesasSvc.Mudou -= AoMudarMesa;
         cts?.Cancel();
         cts?.Dispose();
     }

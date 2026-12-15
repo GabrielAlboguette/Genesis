@@ -4,6 +4,7 @@
 @inject DataApi Db
 @inject CatalogoService Catalogo
 @inject DiscordService Discord
+@inject MesaService MesasSvc
 
 <PageTitle>Painel do GM — Gênesis</PageTitle>
 
@@ -23,6 +24,53 @@ else
         {
             <p class="erro">@erro</p>
         }
+
+        <h2>🎲 Mesas</h2>
+        <p class="nota">
+            Cada ficha fica numa mesa. Os jogadores só veem o chat, as rolagens e o combate da mesa deles.
+            No topo do site você escolhe qual mesa está mestrando agora: o que você manda vai para ela.
+            Em "Todas as mesas" você vê tudo, e o que mandar vale para todo mundo.
+        </p>
+        @if (MesasSvc.Mesas.Count == 0)
+        {
+            <p class="nota">Nenhuma mesa ainda. Enquanto não houver mesas, tudo funciona como uma mesa só.</p>
+        }
+        <div class="lista-mesas">
+            @foreach (var m in MesasSvc.Mesas)
+            {
+                var mesa = m;
+                var qtd = fichas.Count(f => f.MesaId == mesa.Id);
+                <div class="linha-mesa">
+                    @if (renomeando == mesa.Id)
+                    {
+                        <input class="nome-mesa" @bind="nomeRenomear" @bind:event="oninput" maxlength="60" />
+                        <button type="button" class="botao" disabled="@string.IsNullOrWhiteSpace(nomeRenomear)" @onclick="() => RenomearMesaAsync(mesa.Id)">Salvar</button>
+                        <button type="button" class="link" @onclick="() => renomeando = null">cancelar</button>
+                    }
+                    else
+                    {
+                        <strong>@mesa.Nome</strong>
+                        <span class="nota">@qtd ficha(s)</span>
+                        <span class="espaco"></span>
+                        <button type="button" class="link" @onclick="() => { renomeando = mesa.Id; nomeRenomear = mesa.Nome; apagandoMesa = null; }">renomear</button>
+                        @if (apagandoMesa == mesa.Id)
+                        {
+                            <button type="button" class="link perigo" @onclick="() => ApagarMesaAsync(mesa.Id)">confirmar (apaga o chat desta mesa)</button>
+                            <button type="button" class="link" @onclick="() => apagandoMesa = null">cancelar</button>
+                        }
+                        else
+                        {
+                            <button type="button" class="link perigo" @onclick="() => { apagandoMesa = mesa.Id; renomeando = null; }">apagar</button>
+                        }
+                    }
+                </div>
+            }
+        </div>
+        <div class="acoes-linha">
+            <input class="nome-mesa" placeholder="Nome da mesa (ex.: Mesa de Sábado)" maxlength="60" @bind="nomeNovaMesa" @bind:event="oninput" />
+            <button type="button" class="botao" disabled="@string.IsNullOrWhiteSpace(nomeNovaMesa)" @onclick="CriarMesaAsync">＋ Criar mesa</button>
+        </div>
+        @if (msgMesa is not null) { <p class="nota">@msgMesa</p> }
 
         <h2>Jogadores e fichas</h2>
         <table class="tabela">
@@ -45,6 +93,16 @@ else
                                 <div class="linha-ficha">
                                     <a href="@($"ficha/{ficha.Id}")">@ficha.NomePersonagem</a>
                                     <span class="nota">nv @ficha.Nivel · @Ficha.TextoClasses(ficha.ClassesResumo, ficha.Classe, ficha.Nivel)</span>
+                                    @if (MesasSvc.Mesas.Count > 0)
+                                    {
+                                        <select class="select-mesa" title="Mesa desta ficha" value="@(ficha.MesaId?.ToString() ?? "")" @onchange="e => MudarMesaFichaAsync(ficha, e)">
+                                            <option value="">Sem mesa (vê tudo)</option>
+                                            @foreach (var m in MesasSvc.Mesas)
+                                            {
+                                                <option value="@m.Id">@m.Nome</option>
+                                            }
+                                        </select>
+                                    }
                                     @if (apagando == ficha.Id)
                                     {
                                         <button class="link perigo" @onclick="() => ApagarAsync(ficha.Id)">confirmar exclusão</button>
@@ -73,6 +131,11 @@ else
         <div class="acoes-linha">
             <button type="button" class="link" @onclick="() => selecionadas = fichas.Select(f => f.Id).ToHashSet()">marcar todos</button>
             <button type="button" class="link" @onclick="() => selecionadas.Clear()">desmarcar</button>
+            @foreach (var m in MesasSvc.Mesas)
+            {
+                var mesa = m;
+                <button type="button" class="link" title="Selecionar as fichas desta mesa" @onclick="() => selecionadas = fichas.Where(f => f.MesaId == mesa.Id).Select(f => f.Id).ToHashSet()">🎲 @mesa.Nome</button>
+            }
             @foreach (var g in grupos)
             {
                 var grupo = g;
@@ -183,6 +246,64 @@ else
     private List<SubRaca> subRacas = [];
     private Guid? apagando;
     private string webhook = "";
+
+    // ---- Mesas ----
+    private string nomeNovaMesa = "";
+    private string nomeRenomear = "";
+    private Guid? renomeando;
+    private Guid? apagandoMesa;
+    private string? msgMesa;
+
+    private async Task CriarMesaAsync()
+    {
+        msgMesa = null;
+        try
+        {
+            var mesa = await MesasSvc.CriarAsync(nomeNovaMesa);
+            msgMesa = $"Mesa \"{mesa?.Nome}\" criada. Agora escolha a mesa de cada ficha na lista abaixo.";
+            nomeNovaMesa = "";
+        }
+        catch (Exception ex) { msgMesa = ex.Message; }
+    }
+
+    private async Task RenomearMesaAsync(Guid id)
+    {
+        try
+        {
+            await MesasSvc.RenomearAsync(id, nomeRenomear);
+            renomeando = null;
+        }
+        catch (Exception ex) { msgMesa = ex.Message; }
+    }
+
+    private async Task ApagarMesaAsync(Guid id)
+    {
+        try
+        {
+            await MesasSvc.ApagarAsync(id);
+            foreach (var f in fichas.Where(f => f.MesaId == id)) f.MesaId = null;
+            apagandoMesa = null;
+            msgMesa = "Mesa apagada. As fichas dela ficaram sem mesa.";
+        }
+        catch (Exception ex) { msgMesa = ex.Message; }
+    }
+
+    private async Task MudarMesaFichaAsync(Ficha ficha, ChangeEventArgs e)
+    {
+        var nova = Guid.TryParse(e.Value?.ToString(), out var g) ? g : (Guid?)null;
+        var antiga = ficha.MesaId;
+        ficha.MesaId = nova;
+        try
+        {
+            await Db.AtualizarAsync($"fichas?id=eq.{ficha.Id}", new { mesa_id = nova });
+            msgMesa = $"{ficha.NomePersonagem} → {MesasSvc.Nome(nova) ?? "sem mesa"}.";
+        }
+        catch (Exception ex)
+        {
+            ficha.MesaId = antiga;
+            msgMesa = ex.Message;
+        }
+    }
 
     // ---- Descanso longo ----
     private sealed class GrupoDescanso
@@ -302,8 +423,9 @@ else
     private async Task CarregarAsync()
     {
         perfis = await Db.ListarAsync<Perfil>("perfis?select=*&order=nome");
+        await MesasSvc.CarregarAsync(true);
         webhook = await Discord.WebhookAsync(recarregar: true) ?? "";
-        fichas = await Db.ListarAsync<Ficha>("fichas?select=id,dono_id,nome_personagem,classe,nivel,classes_resumo:dados->classes&order=nome_personagem");
+        fichas = await Db.ListarAsync<Ficha>("fichas?select=id,dono_id,nome_personagem,classe,nivel,mesa_id,classes_resumo:dados->classes&order=nome_personagem");
         classes = await Catalogo.ClassesAsync();
         racas = await Catalogo.RacasAsync();
         subRacas = await Catalogo.SubRacasAsync();

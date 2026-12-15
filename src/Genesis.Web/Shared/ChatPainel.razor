@@ -3,12 +3,13 @@
 @inject PerfilService Perfis
 @inject DataApi Db
 @inject Visibilidade Vis
+@inject MesaService MesasSvc
 
 <section class="chat-componente @(Lateral ? "chat-no-lado" : "painel chat-pagina")">
     <div class="cabecalho-linha">
         @if (Lateral)
         {
-            <strong>Chat da mesa</strong>
+            <strong>Chat@(Perfis.EhGm ? (MesasSvc.NomeAtual is string nm ? $" · {nm}" : " · todas as mesas") : " da mesa")</strong>
             <span class="espaco"></span>
             <a href="chat" class="link" title="Abrir em tela cheia">⤢</a>
             <button type="button" class="link" title="Fechar" @onclick="FecharAsync">✕</button>
@@ -34,6 +35,10 @@
                 <div class="msg msg-@m.Tipo @(m.Sussurro ? "sussurro" : "") @(m.SomenteGm ? "so-gm" : "") @(m.UserId == meuId ? "minha" : "")">
                     <div class="msg-topo">
                         <strong>@m.Autor</strong>
+                        @if (Perfis.EhGm && MesasSvc.Atual is null && MesasSvc.Nome(m.MesaId) is string nomeMesa)
+                        {
+                            <span class="selo-mesa">@nomeMesa</span>
+                        }
                         @if (m.ParaUserId is not null)
                         {
                             <span class="selo-sussurro">sussurro para @(m.ParaUserId == meuId ? "você" : m.ParaNome)</span>
@@ -402,7 +407,10 @@
     private string? handoutImagem;
     private string handoutTexto = "";
 
-    private const string Colunas = "id,user_id,ficha_id,autor,tipo,texto,para_user_id,para_nome,para_gm,somente_gm,rolagem,imagem,criado_em";
+    private const string Colunas = "id,user_id,ficha_id,autor,tipo,texto,para_user_id,para_nome,para_gm,somente_gm,rolagem,imagem,criado_em,mesa_id";
+
+    /// <summary>GM: só a mesa atual (e o que vale para todas). Jogador: o banco já filtra.</summary>
+    private string Filtro => Perfis.EhGm ? MesasSvc.FiltroGm : "";
 
     protected override async Task OnInitializedAsync()
     {
@@ -410,10 +418,25 @@
         await Perfis.GarantirAsync();
         meuId = Perfis.Atual?.UserId ?? "";
         await CarregarMacrosAsync();
+        MesasSvc.Mudou += AoMudarMesa;
+        await CarregarTudoAsync();
+
+        cts = new CancellationTokenSource();
+        _ = AcompanharAsync(cts.Token);
+    }
+
+    private void AoMudarMesa() => InvokeAsync(async () =>
+    {
+        await CarregarTudoAsync();
+        StateHasChanged();
+    });
+
+    private async Task CarregarTudoAsync()
+    {
         try
         {
             fichas = Perfis.EhGm
-                ? await Db.ListarAsync<Ficha>("fichas?select=id,nome_personagem&order=nome_personagem")
+                ? await Db.ListarAsync<Ficha>($"fichas?select=id,nome_personagem,mesa_id{MesasSvc.FiltroGm}&order=nome_personagem")
                 : await Db.ListarAsync<Ficha>($"fichas?select=id,nome_personagem&dono_id=eq.{meuId}&order=nome_personagem");
             if (Perfis.EhGm)
             {
@@ -422,7 +445,7 @@
             }
             if (!Perfis.EhGm && fichas.Count == 1) comoFicha = fichas[0].Id.ToString();
 
-            var ultimas = await Db.ListarAsync<Mensagem>($"mensagens?select={Colunas}&order=id.desc&limit=150");
+            var ultimas = await Db.ListarAsync<Mensagem>($"mensagens?select={Colunas}{Filtro}&order=id.desc&limit=150");
             ultimas.Reverse();
             mensagens = ultimas;
             ultimoId = mensagens.Count > 0 ? mensagens[^1].Id : 0;
@@ -432,9 +455,6 @@
         {
             erro = ex.Message;
         }
-
-        cts = new CancellationTokenSource();
-        _ = AcompanharAsync(cts.Token);
     }
 
     private async Task AcompanharAsync(CancellationToken token)
@@ -469,7 +489,7 @@
     private async Task ConferirApagadasAsync()
     {
         if (mensagens.Count == 0) return;
-        var ids = await Db.ListarAsync<SoId>($"mensagens?select=id&id=gte.{mensagens[0].Id}&order=id.asc&limit=1000");
+        var ids = await Db.ListarAsync<SoId>($"mensagens?select=id&id=gte.{mensagens[0].Id}{Filtro}&order=id.asc&limit=1000");
         var existentes = ids.Select(i => i.Id).ToHashSet();
         if (mensagens.RemoveAll(m => !existentes.Contains(m.Id)) > 0)
             await InvokeAsync(StateHasChanged);
@@ -485,7 +505,7 @@
                 await ConferirApagadasAsync();
             }
             var ultimo = Math.Max(ultimoId, mensagens.Count > 0 ? mensagens[^1].Id : 0);
-            var novas = await Db.ListarAsync<Mensagem>($"mensagens?select={Colunas}&id=gt.{ultimo}&order=id.asc&limit=100");
+            var novas = await Db.ListarAsync<Mensagem>($"mensagens?select={Colunas}&id=gt.{ultimo}{Filtro}&order=id.asc&limit=100");
             atualizadoEm = DateTime.Now;
             if (novas.Count > 0)
             {
@@ -644,6 +664,7 @@
 
     public void Dispose()
     {
+        MesasSvc.Mudou -= AoMudarMesa;
         cts?.Cancel();
         cts?.Dispose();
     }

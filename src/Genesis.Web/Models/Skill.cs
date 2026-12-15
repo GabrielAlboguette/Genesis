@@ -40,6 +40,7 @@ public sealed class Rolagem
     public long Id { get; set; }
     /// <summary>Vazio nas rolagens de NPC</summary>
     public Guid? FichaId { get; set; }
+    public Guid? MesaId { get; set; }
     public string UserId { get; set; } = "";
     public string Rotulo { get; set; } = "";
     public string Expressao { get; set; } = "";

@@ -4,6 +4,7 @@
 @inject PerfilService Perfis
 @inject NavigationManager Nav
 @inject IJSRuntime JS
+@inject MesaService MesasSvc
 
 <header class="topo">
     <a class="marca" href="">GÊNESIS <span>Ascension</span></a>
@@ -20,6 +21,13 @@
             <NavLink href="campanha">Campanha</NavLink>
             @if (Perfis.EhGm)
             {
+                <select class="seletor-mesa" title="Mesa que você está mestrando agora" value="@(MesasSvc.Atual?.ToString() ?? "")" @onchange="TrocarMesaAsync">
+                    <option value="">🎲 Todas as mesas</option>
+                    @foreach (var m in MesasSvc.Mesas)
+                    {
+                        <option value="@m.Id">🎲 @m.Nome</option>
+                    }
+                </select>
                 <NavLink href="npcs">NPCs</NavLink>
                 <NavLink href="gm">Painel do GM</NavLink>
             }
@@ -90,6 +98,7 @@
         Nav.LocationChanged += AoNavegar;
         Auth.Mudou += AoMudar;
         Perfis.Mudou += AoMudar;
+        MesasSvc.Mudou += AoMudarMesas;
         await CarregarPerfilAsync();
     }
 
@@ -101,10 +110,11 @@
 
     private async Task CarregarPerfilAsync()
     {
-        if (!Auth.Logado || Perfis.Atual is not null) return;
+        if (!Auth.Logado) return;
         try
         {
-            await Perfis.GarantirAsync();
+            if (Perfis.Atual is null) await Perfis.GarantirAsync();
+            if (Perfis.EhGm && !MesasSvc.Carregadas) await MesasSvc.CarregarAsync();
         }
         catch
         {
@@ -123,5 +133,15 @@
         Nav.LocationChanged -= AoNavegar;
         Auth.Mudou -= AoMudar;
         Perfis.Mudou -= AoMudar;
+        MesasSvc.Mudou -= AoMudarMesas;
+    }
+
+    private void AoMudarMesas() => InvokeAsync(StateHasChanged);
+
+    private async Task TrocarMesaAsync(ChangeEventArgs e)
+    {
+        var valor = e.Value?.ToString();
+        try { await MesasSvc.TrocarAsync(Guid.TryParse(valor, out var g) ? g : null); }
+        catch { }
     }
 }

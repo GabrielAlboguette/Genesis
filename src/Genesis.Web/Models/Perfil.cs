@@ -7,6 +7,15 @@ public sealed class Perfil
     public string Nome { get; set; } = "";
     public string Papel { get; set; } = "jogador";
     public DateTimeOffset CriadoEm { get; set; }
+    /// <summary>Só do GM: a mesa que ele está mestrando agora (null = todas).</summary>
+    public Guid? MesaAtual { get; set; }
 
     public bool EhGm => Papel == "gm";
+}
+
+/// <summary>Uma mesa (grupo de jogadores) no mesmo mundo.</summary>
+public sealed class Mesa
+{
+    public Guid Id { get; set; }
+    public string Nome { get; set; } = "";
 }

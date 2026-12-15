@@ -51,6 +51,7 @@ public sealed class Combate
     public bool Ativo { get; set; } = true;
     public int Rodada { get; set; } = 1;
     public int Turno { get; set; }
+    public Guid? MesaId { get; set; }
     public List<Participante> Participantes { get; set; } = [];
 }
 
