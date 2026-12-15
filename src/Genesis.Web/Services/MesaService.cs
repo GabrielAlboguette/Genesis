@@ -35,7 +35,7 @@ public sealed class MesaService
     public async Task CarregarAsync(bool forcar = false)
     {
         if (Carregadas && !forcar) return;
-        Mesas = await _db.ListarAsync<Mesa>("mesas?select=id,nome&order=criado_em.asc");
+        Mesas = await _db.ListarAsync<Mesa>("mesas?select=id,nome,dia&order=criado_em.asc");
         Carregadas = true;
         Mudou?.Invoke();
     }

@@ -52,6 +52,7 @@ public sealed class Combate
     public int Rodada { get; set; } = 1;
     public int Turno { get; set; }
     public Guid? MesaId { get; set; }
+    public DateTimeOffset AtualizadoEm { get; set; }
     public List<Participante> Participantes { get; set; } = [];
 }
 
@@ -68,6 +69,8 @@ public sealed class Participante
     public int? HpMax { get; set; }
     public int? Barreira { get; set; }
     public List<string> Condicoes { get; set; } = [];
+    /// <summary>Rodadas que faltam de cada condição (condição sem entrada aqui = sem prazo)</summary>
+    public Dictionary<string, int> Duracoes { get; set; } = new();
     /// <summary>Escondido dos jogadores</summary>
     public bool Oculto { get; set; }
     /// <summary>Só na visão dos jogadores: "de pé", "ferido", "caído"</summary>
@@ -93,11 +96,43 @@ public readonly record struct ExpressaoDado(int Qtd, int Lados, int Bonus)
     }
 }
 
+/// <summary>Efeitos de Status do livro (Mecânicas de Ações).</summary>
 public static class Condicoes
 {
-    public static readonly string[] Comuns =
-    [
-        "Atordoado", "Envenenado", "Caído", "Cego", "Surdo", "Amedrontado", "Enfeitiçado",
-        "Paralisado", "Agarrado", "Contido", "Invisível", "Concentrando", "Sangrando", "Exausto"
-    ];
+    public static readonly Dictionary<string, string> Efeitos = new()
+    {
+        ["Cegueira"] = "Falha em testes que dependam da visão. Ataques têm 0 de acerto.",
+        ["Charme"] = "Trate o encantador como aliado. Não pode causar dano a ele.",
+        ["Surdez"] = "Falha em testes que dependem da audição.",
+        ["Pavor"] = "Desvantagem em testes mentais e não pode se aproximar da fonte.",
+        ["Agarrado"] = "Não pode se afastar.",
+        ["Incapacitado"] = "Não pode agir. Falha em testes automaticamente.",
+        ["Invisível"] = "Ataques contra você têm desvantagem. Está escondido automaticamente.",
+        ["Escondido"] = "Ataques contra alvos desavisados têm vantagem.",
+        ["Paralisado"] = "Condição de incapacitado. Recebe acertos automáticos em melee.",
+        ["Petrificado"] = "Como paralisado, mas com resistência a todo dano e imune a veneno.",
+        ["Envenenado"] = "Desvantagem em testes. Inimigos têm vantagem contra suas magias.",
+        ["Caído"] = "Só pode rastejar (3m). Ataques corpo-a-corpo contra você têm vantagem.",
+        ["Restringido"] = "Desvantagem em ataques. Não pode se mover.",
+        ["Enraizado"] = "Recebe todos os ataques com vantagem. Não pode se mover.",
+        ["Atordoado"] = "Não pode agir. Todos os ataques contra você têm vantagem.",
+        ["Arruinado"] = "Desabilita um equipamento, mas não desabilita equipamentos lendários ou míticos.",
+        ["Inconsciente"] = "Incapacitado. Não pode falar ou interagir.",
+    };
+
+    public static IEnumerable<string> Comuns => Efeitos.Keys;
+
+    public static string Efeito(string nome) => Efeitos.GetValueOrDefault(nome) ?? "";
+
+    /// <summary>Texto do chip: "Envenenado · 2 rodadas"</summary>
+    public static string Rotulo(string nome, int? rodadas) =>
+        rodadas is int r ? $"{nome} · {r} {(r == 1 ? "rodada" : "rodadas")}" : nome;
+}
+
+/// <summary>Condição ativa vinda do combate (para mostrar na ficha).</summary>
+public sealed class CondicaoAtiva
+{
+    public string Nome { get; set; } = "";
+    public int? Rodadas { get; set; }
+    public string? Combate { get; set; }
 }

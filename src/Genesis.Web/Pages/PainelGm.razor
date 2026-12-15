@@ -176,6 +176,57 @@ else
     </section>
 
     <section class="painel">
+        <h2>🌅 Passagem de tempo</h2>
+        <p class="nota">
+            Passar um dia tira 1 de <strong>Fome</strong> (de 2) e 1 de <strong>Sede</strong> (de 4) de todos da mesa.
+            Quem ficou <strong>sem dormir</strong> perde também 1 de <strong>Exaustão</strong> (de 6).
+            Com a Fome zerada, o personagem sofre 1d6 de dano ao acordar. O chat da mesa recebe o resumo.
+            A refeição e a água os jogadores marcam na própria ficha; o descanso longo devolve 1 de Exaustão.
+        </p>
+        <div class="acoes-linha">
+            <label class="inline">Mesa
+                <select @bind="mesaTempo" @bind:after="CarregarDiaAsync">
+                    @foreach (var m in MesasSvc.Mesas)
+                    {
+                        <option value="@m.Id">@m.Nome</option>
+                    }
+                    <option value="">Fichas sem mesa</option>
+                </select>
+            </label>
+            <span class="selo-dia">📅 Dia @diaTempo</span>
+            @if (MesaTempoId is not null)
+            {
+                <label class="inline nota">ajustar <input class="mini" type="number" min="1" @bind="diaAjuste" /></label>
+                <button type="button" class="link" disabled="@(diaAjuste < 1 || diaAjuste == diaTempo)" @onclick="AjustarDiaAsync">salvar dia</button>
+            }
+        </div>
+        @{ var fichasTempo = fichas.Where(f => f.MesaId == MesaTempoId).ToList(); }
+        @if (fichasTempo.Count == 0)
+        {
+            <p class="nota">Nenhuma ficha nesta mesa.</p>
+        }
+        else
+        {
+            <p class="nota">Marque quem passou a noite <strong>sem dormir</strong>:</p>
+            <div class="lista-descanso">
+                @foreach (var f in fichasTempo)
+                {
+                    var id = f.Id;
+                    <label class="inline">
+                        <input type="checkbox" checked="@semDormir.Contains(id)"
+                               @onchange="@(e => { if (e.Value is true) semDormir.Add(id); else semDormir.Remove(id); })" />
+                        @f.NomePersonagem
+                    </label>
+                }
+            </div>
+        }
+        <div class="acoes-linha">
+            <button type="button" class="botao" disabled="@passandoDia" @onclick="PassarDiaAsync">🌅 Passar um dia</button>
+        </div>
+        @if (msgTempo is not null) { <p class="nota">@msgTempo</p> }
+    </section>
+
+    <section class="painel">
         <h2>Discord</h2>
         <p class="nota">
             Cole aqui o <strong>link do webhook</strong> do canal do grupo. As rolagens normais dos jogadores vão para o canal;
@@ -305,6 +356,64 @@ else
         }
     }
 
+    // ---- Passagem de tempo ----
+    private string mesaTempo = "";
+    private Guid? MesaTempoId => Guid.TryParse(mesaTempo, out var g) ? g : null;
+    private int diaTempo = 1;
+    private int diaAjuste = 1;
+    private readonly HashSet<Guid> semDormir = [];
+    private bool passandoDia;
+    private string? msgTempo;
+
+    private async Task CarregarDiaAsync()
+    {
+        semDormir.Clear();
+        msgTempo = null;
+        try
+        {
+            if (MesaTempoId is Guid id)
+                diaTempo = MesasSvc.Mesas.FirstOrDefault(m => m.Id == id)?.Dia ?? 1;
+            else
+            {
+                var cfg = (await Db.ListarAsync<Config>("configuracoes?select=chave,valor&chave=eq.dia_sem_mesa")).FirstOrDefault();
+                diaTempo = int.TryParse(cfg?.Valor, out var d) ? d : 1;
+            }
+            diaAjuste = diaTempo;
+        }
+        catch (Exception ex) { msgTempo = ex.Message; }
+    }
+
+    private sealed class ResultadoDia { public int Dia { get; set; } public int Fichas { get; set; } }
+
+    private async Task PassarDiaAsync()
+    {
+        passandoDia = true;
+        msgTempo = null;
+        try
+        {
+            var r = await Db.RpcAsync<ResultadoDia>("passar_dia", new { p_mesa = MesaTempoId, p_sem_dormir = semDormir.ToArray() });
+            await MesasSvc.CarregarAsync(true);
+            diaTempo = diaAjuste = r?.Dia ?? diaTempo + 1;
+            semDormir.Clear();
+            msgTempo = $"🌅 Começou o dia {diaTempo}: {r?.Fichas ?? 0} personagem(ns) atualizados. O resumo foi para o chat da mesa.";
+        }
+        catch (Exception ex) { msgTempo = ex.Message; }
+        finally { passandoDia = false; }
+    }
+
+    private async Task AjustarDiaAsync()
+    {
+        if (MesaTempoId is not Guid id || diaAjuste < 1) return;
+        try
+        {
+            await Db.AtualizarAsync($"mesas?id=eq.{id}", new { dia = diaAjuste });
+            await MesasSvc.CarregarAsync(true);
+            diaTempo = diaAjuste;
+            msgTempo = $"Dia ajustado para {diaTempo}.";
+        }
+        catch (Exception ex) { msgTempo = ex.Message; }
+    }
+
     // ---- Descanso longo ----
     private sealed class GrupoDescanso
     {
@@ -424,12 +533,14 @@ else
     {
         perfis = await Db.ListarAsync<Perfil>("perfis?select=*&order=nome");
         await MesasSvc.CarregarAsync(true);
+        mesaTempo = (MesasSvc.Atual ?? MesasSvc.Mesas.FirstOrDefault()?.Id)?.ToString() ?? "";
         webhook = await Discord.WebhookAsync(recarregar: true) ?? "";
         fichas = await Db.ListarAsync<Ficha>("fichas?select=id,dono_id,nome_personagem,classe,nivel,mesa_id,classes_resumo:dados->classes&order=nome_personagem");
         classes = await Catalogo.ClassesAsync();
         racas = await Catalogo.RacasAsync();
         subRacas = await Catalogo.SubRacasAsync();
         await CarregarGruposAsync();
+        await CarregarDiaAsync();
     }
 
     private async Task AlternarClasseAsync(Classe classe, bool liberada)

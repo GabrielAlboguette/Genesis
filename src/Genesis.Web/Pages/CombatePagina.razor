@@ -42,7 +42,7 @@ else if (!Perfis.EhGm)
                         <span class="ini">@(p.Iniciativa?.ToString() ?? "—")</span>
                         <span class="nome">@p.Nome @if (i == visaoJogador.Turno) { <small class="selo-vez">vez</small> }</span>
                         @if (p.Estado is not null) { <span class="estado @(p.Estado.Replace(' ', '-'))">@p.Estado</span> }
-                        <span class="conds">@foreach (var c in p.Condicoes) { <span class="cond">@c</span> }</span>
+                        <span class="conds">@foreach (var c in p.Condicoes) { <span class="cond" title="@Condicoes.Efeito(c)">@Condicoes.Rotulo(c, p.Duracoes?.GetValueOrDefault(c) is int r && r > 0 ? r : null)</span> }</span>
                     </li>
                 }
             </ol>
@@ -89,6 +89,7 @@ else
                 }
             </div>
             @if (erro is not null) { <p class="erro">@erro</p> }
+            @if (avisoRodada is not null) { <p class="aviso">@avisoRodada</p> }
             @if (ultima is not null)
             {
                 <p class="nota">🎲 @ultima.Rotulo: <strong>@ultima.Total</strong> (@ultima.Expressao · [@ultima.DadosTexto])</p>
@@ -136,8 +137,10 @@ else
                             @foreach (var c in p.Condicoes.ToList())
                             {
                                 var cond = c;
-                                <span class="cond">@cond <button class="x" @onclick="() => RemoverCondicaoAsync(p, cond)">×</button></span>
+                                int? rest = p.Duracoes.TryGetValue(cond, out var rr) ? rr : null;
+                                <span class="cond" title="@Condicoes.Efeito(cond)">@Condicoes.Rotulo(cond, rest) <button class="x" title="Tirar a condição" @onclick="() => RemoverCondicaoAsync(p, cond)">×</button></span>
                             }
+                            <input class="mini rodadas-input" type="number" min="1" max="99" placeholder="rodadas" title="Quantas rodadas (vazio = até você tirar)" @bind="duracaoNova[p.Id]" />
                             <select @bind="novaCondicao[p.Id]" @bind:after="() => AdicionarCondicaoAsync(p)">
                                 <option value="">+ condição</option>
                                 @foreach (var c in Condicoes.Comuns.Where(x => !p.Condicoes.Contains(x)))
@@ -212,6 +215,8 @@ else
     private List<Cor> cores = [];
     private Dictionary<string, int> valores = new();
     private Dictionary<string, string> novaCondicao = new();
+    private Dictionary<string, int?> duracaoNova = new();
+    private string? avisoRodada;
     private string nomeNovo = "";
     private string fichaEscolhida = "";
     private string npcEscolhido = "";
@@ -268,7 +273,11 @@ else
                 if (!await Vis.VisivelAsync()) continue;
                 try
                 {
-                    if (Perfis.EhGm) await CarregarFichasAsync();
+                    if (Perfis.EhGm)
+                    {
+                        await CarregarFichasAsync();
+                        await RecarregarCombateAsync();
+                    }
                     else await CarregarVisaoJogadorAsync();
                     await InvokeAsync(StateHasChanged);
                 }
@@ -281,6 +290,16 @@ else
         catch (OperationCanceledException)
         {
         }
+    }
+
+    /// <summary>GM: traz o combate do servidor se mudou fora desta tela (ex.: dano aplicado pelo chat).</summary>
+    private async Task RecarregarCombateAsync()
+    {
+        if (combate is null || ocupado) return;
+        var servidor = (await Db.ListarAsync<Combate>($"combates?select=*&id=eq.{combate.Id}")).FirstOrDefault();
+        if (servidor is null || !servidor.Ativo || servidor.AtualizadoEm <= combate.AtualizadoEm) return;
+        combate = servidor;
+        PrepararCampos();
     }
 
     private async Task CarregarVisaoJogadorAsync() =>
@@ -302,8 +321,10 @@ else
         foreach (var p in combate.Participantes)
         {
             p.Condicoes ??= [];
+            p.Duracoes ??= new();
             valores.TryAdd(p.Id, 0);
             novaCondicao.TryAdd(p.Id, "");
+            duracaoNova.TryAdd(p.Id, null);
         }
     }
 
@@ -374,12 +395,36 @@ else
     {
         if (combate is null || combate.Participantes.Count == 0) return;
         combate.Turno++;
+        avisoRodada = null;
         if (combate.Turno >= combate.Participantes.Count)
         {
             combate.Turno = 0;
             combate.Rodada++;
+            avisoRodada = PassarRodadaNasCondicoes();
         }
         await SalvarAsync();
+    }
+
+    /// <summary>Nova rodada: cada condição com prazo perde 1; as que chegam a 0 acabam.</summary>
+    private string? PassarRodadaNasCondicoes()
+    {
+        var acabaram = new List<string>();
+        foreach (var p in combate!.Participantes)
+        {
+            p.Duracoes ??= new();
+            foreach (var nome in p.Duracoes.Keys.ToList())
+            {
+                if (!p.Condicoes.Contains(nome)) { p.Duracoes.Remove(nome); continue; }
+                p.Duracoes[nome]--;
+                if (p.Duracoes[nome] <= 0)
+                {
+                    p.Duracoes.Remove(nome);
+                    p.Condicoes.Remove(nome);
+                    acabaram.Add($"{nome} ({p.Nome})");
+                }
+            }
+        }
+        return acabaram.Count == 0 ? null : "⏳ Acabou: " + string.Join(", ", acabaram);
     }
 
     private async Task TurnoAnteriorAsync()
@@ -546,14 +591,20 @@ else
     {
         var c = novaCondicao.GetValueOrDefault(p.Id);
         if (!string.IsNullOrEmpty(c) && !p.Condicoes.Contains(c))
+        {
             p.Condicoes.Add(c);
+            if (duracaoNova.GetValueOrDefault(p.Id) is int r && r > 0) p.Duracoes[c] = r;
+            else p.Duracoes.Remove(c);
+        }
         novaCondicao[p.Id] = "";
+        duracaoNova[p.Id] = null;
         await SalvarAsync();
     }
 
     private async Task RemoverCondicaoAsync(Participante p, string c)
     {
         p.Condicoes.Remove(c);
+        p.Duracoes.Remove(c);
         await SalvarAsync();
     }
 

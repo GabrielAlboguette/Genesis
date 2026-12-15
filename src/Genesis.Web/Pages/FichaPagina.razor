@@ -185,8 +185,45 @@ else
             </div>
         }
 
+        @if (condicoesAtivas.Count > 0)
+        {
+            <div class="condicoes-ficha">
+                <span class="nota">⚔️ No combate:</span>
+                @foreach (var cond in condicoesAtivas)
+                {
+                    <span class="cond-ficha" title="@Condicoes.Efeito(cond.Nome)">
+                        <strong>@Condicoes.Rotulo(cond.Nome, cond.Rodadas)</strong>
+                        @if (Condicoes.Efeito(cond.Nome) is string ef && ef != "") { <small>@ef</small> }
+                    </span>
+                }
+            </div>
+        }
+
         <BarrasStatus Hp="c.HpAtual" HpMax="c.HpMaximo" Barreira="c.BarreiraAtual" BarreiraMax="c.BarreiraMaxima"
                       Sanidade="c.Sanidade" SanidadeMax="@(c.Sanidade + ficha.Dados.SanidadePerda)" />
+
+        @{ var sobrevivencia = Sobrevivencia.Efeitos(ficha.Dados); }
+        @if (sobrevivencia.Count > 0)
+        {
+            <div class="sobrevivencia">
+                <div class="sobrevivencia-linhas">
+                    @foreach (var (titulo, efeito, grave) in sobrevivencia)
+                    {
+                        <div class="sobrevivencia-item @(grave ? "grave" : "")"><strong>@titulo</strong> <span>@efeito</span></div>
+                    }
+                </div>
+                <div class="acoes-linha">
+                    @if (Sobrevivencia.NivelFome(ficha.Dados) > 0)
+                    {
+                        <button type="button" class="botao secundario" disabled="@salvando" @onclick="RefeicaoAsync" title="Uma refeição completa remove todos os níveis de Fome">🍖 Refeição completa</button>
+                    }
+                    @if (Sobrevivencia.NivelSede(ficha.Dados) > 0)
+                    {
+                        <button type="button" class="botao secundario" disabled="@salvando" @onclick="BeberAsync" title="Beber água remove 1 nível de Sede por porção">💧 Beber uma porção</button>
+                    }
+                </div>
+            </div>
+        }
 
         <div class="status-grade">
             <div class="status"><span>Resistência</span><strong>@c.Resistencia</strong></div>
@@ -427,9 +464,9 @@ else
 
                         <h2>Condições</h2>
                         <div class="campos campos-4">
-                            <label>Exaustão <input type="number" @bind="ficha.Dados.Exaustao" /></label>
-                            <label>Fome <input type="number" @bind="ficha.Dados.Fome" /></label>
-                            <label>Sede <input type="number" @bind="ficha.Dados.Sede" /></label>
+                            <label>Exaustão <small class="nota">(de 6)</small> <input type="number" min="0" max="6" @bind="ficha.Dados.Exaustao" /></label>
+                            <label>Fome <small class="nota">(de 2)</small> <input type="number" min="0" max="2" @bind="ficha.Dados.Fome" /></label>
+                            <label>Sede <small class="nota">(de 4)</small> <input type="number" min="0" max="4" @bind="ficha.Dados.Sede" /></label>
                             <label>Movimento <input type="number" @bind="ficha.Dados.Movimento" /></label>
                             <label>Afinidade <input type="number" @bind="ficha.Dados.Afinidade" /></label>
                         </div>
@@ -1169,6 +1206,7 @@ else
             cts?.Cancel();
             cts = new CancellationTokenSource();
             _ = AcompanharAsync(cts.Token);
+            _ = CarregarCondicoesAsync();
 
             comidas = await Catalogo.ComidasAsync();
             skills = await Skills.TodasAsync();
@@ -1879,6 +1917,7 @@ else
             {
                 if (!await Vis.VisivelAsync()) continue;
                 if (ficha is null || salvando || rolando) continue;
+                await CarregarCondicoesAsync();
                 try
                 {
                     var servidor = (await Db.ListarAsync<Ficha>($"fichas?select=*&id=eq.{ficha.Id}")).FirstOrDefault();
@@ -1887,6 +1926,10 @@ else
                     {
                         ficha.Dados.HpDano = servidor.Dados.HpDano;
                         ficha.Dados.BarreiraDano = servidor.Dados.BarreiraDano;
+                        // Fome, Sede e Exaustão: o Mestre passa o dia pelo servidor
+                        ficha.Dados.Fome = servidor.Dados.Fome;
+                        ficha.Dados.Sede = servidor.Dados.Sede;
+                        ficha.Dados.Exaustao = servidor.Dados.Exaustao;
                         // P.D. e Sanidade da Vontade Arcana: quem manda é o servidor (descanso do Mestre)
                         if (servidor.Dados.SanidadeVontade < ficha.Dados.SanidadeVontade)
                             ficha.Dados.SanidadePerda = Math.Max(0, ficha.Dados.SanidadePerda - (ficha.Dados.SanidadeVontade - servidor.Dados.SanidadeVontade));
@@ -1913,6 +1956,37 @@ else
         catch (OperationCanceledException)
         {
         }
+    }
+
+    private List<CondicaoAtiva> condicoesAtivas = [];
+
+    // Fome e Sede: regras do livro, já salvando na hora
+    private async Task RefeicaoAsync()
+    {
+        ficha!.Dados.Fome = Sobrevivencia.FomeMax;
+        alterado = true;
+        await SalvarAsync();
+    }
+
+    private async Task BeberAsync()
+    {
+        ficha!.Dados.Sede = Math.Min(Sobrevivencia.SedeMax, ficha.Dados.Sede + 1);
+        alterado = true;
+        await SalvarAsync();
+    }
+
+    /// <summary>Condições que o Mestre aplicou a este personagem no combate em andamento.</summary>
+    private async Task CarregarCondicoesAsync()
+    {
+        if (ficha is null) return;
+        try
+        {
+            var antes = string.Join("|", condicoesAtivas.Select(x => $"{x.Nome}{x.Rodadas}"));
+            condicoesAtivas = await Db.RpcAsync<List<CondicaoAtiva>>("condicoes_da_ficha", new { p_ficha = ficha.Id }) ?? [];
+            if (antes != string.Join("|", condicoesAtivas.Select(x => $"{x.Nome}{x.Rodadas}")))
+                await InvokeAsync(StateHasChanged);
+        }
+        catch { }
     }
 
     private async Task TrazerDanoDoServidorAsync()

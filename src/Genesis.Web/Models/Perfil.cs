@@ -18,4 +18,6 @@ public sealed class Mesa
 {
     public Guid Id { get; set; }
     public string Nome { get; set; } = "";
+    /// <summary>Dia do mundo nesta mesa (passagem de tempo)</summary>
+    public int Dia { get; set; } = 1;
 }

@@ -1000,3 +1000,21 @@ th.col-alca, td.col-alca { width: 1.8rem; padding-left: .2rem; padding-right: 0;
 .ficha.cor-preto-vanta .ficha-topo { background: linear-gradient(110deg, #000 0%, rgba(0,0,0,.4) 55%, transparent); }
 @keyframes brilho-cor { to { background-position: 200% center; } }
 @media (prefers-reduced-motion: reduce) { .ficha.com-cor .ficha-topo h1 { animation: none; } }
+
+/* ===== Condições do combate e sobrevivência na ficha ===== */
+.condicoes-ficha { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .8rem 0 0; padding: .6rem .8rem; border: 1px solid #e0a03c; border-radius: 10px; background: rgba(224,160,60,.08); }
+.cond-ficha { display: inline-flex; flex-direction: column; gap: .1rem; padding: .3rem .6rem; border-radius: 8px; background: rgba(0,0,0,.25); border: 1px solid rgba(224,160,60,.5); }
+.cond-ficha strong { color: #f0b860; font-size: .9rem; }
+.cond-ficha small { color: var(--texto-2); font-size: .75rem; max-width: 22rem; }
+.sobrevivencia { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; justify-content: space-between; margin: .2rem 0 .8rem; padding: .6rem .8rem; border: 1px solid var(--borda); border-radius: 10px; background: rgba(0,0,0,.2); }
+.sobrevivencia-linhas { display: flex; flex-direction: column; gap: .25rem; min-width: 0; flex: 1 1 320px; }
+.sobrevivencia-item { font-size: .88rem; }
+.sobrevivencia-item strong { color: #e6c86a; margin-right: .35rem; }
+.sobrevivencia-item.grave strong { color: #ff7a7a; }
+.sobrevivencia .acoes-linha { flex: 0 0 auto; }
+.rodadas-input { width: 5.2rem; }
+.selo-dia { display: inline-flex; align-items: center; height: 2.2rem; padding: 0 .8rem; border-radius: 999px; border: 1px solid var(--ouro); color: var(--ouro-claro); font-family: Cinzel, serif; }
+.aplicar-btn { margin-left: auto; font-size: .8rem; white-space: nowrap; align-self: center; }
+.aplicar-form { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .4rem; padding: .45rem .55rem; border: 1px dashed var(--ouro); border-radius: 8px; }
+.aplicar-form select { width: auto; min-width: 9rem; flex: 1 1 9rem; height: 2rem; margin: 0; }
+.aplicar-form input.mini { width: 4.5rem; height: 2rem; margin: 0; }

@@ -74,7 +74,36 @@
                                 @if (m.Rolagem.Natural == 20) { <span class="selo-critico">20 natural</span> }
                                 @if (m.Rolagem.Natural == 1) { <span class="selo-falha">1 natural</span> }
                             </span>
+                            @if (Perfis.EhGm && aplicandoMsg != m.Id)
+                            {
+                                var alvoMsg = m;
+                                <button type="button" class="link aplicar-btn" title="Aplicar este valor como dano ou cura" @onclick="() => AbrirAplicarAsync(alvoMsg)">💥 aplicar</button>
+                            }
                         </div>
+                        @if (Perfis.EhGm && aplicandoMsg == m.Id)
+                        {
+                            var msgAplicar = m;
+                            <div class="aplicar-form">
+                                @if (alvos.Count == 0)
+                                {
+                                    <span class="nota">Nenhum alvo: abra um combate ou coloque fichas na mesa.</span>
+                                }
+                                else
+                                {
+                                    <select @bind="alvoEscolhido">
+                                        <option value="">aplicar em…</option>
+                                        @foreach (var (chave, nome) in alvos)
+                                        {
+                                            <option value="@chave">@nome</option>
+                                        }
+                                    </select>
+                                    <input class="mini" type="number" min="1" @bind="valorAplicar" />
+                                    <button type="button" class="botao-mini dano" disabled="@(aplicando || alvoEscolhido == "" || valorAplicar <= 0)" @onclick="() => AplicarAsync(msgAplicar, true)">Dano</button>
+                                    <button type="button" class="botao-mini cura" disabled="@(aplicando || alvoEscolhido == "" || valorAplicar <= 0)" @onclick="() => AplicarAsync(msgAplicar, false)">Cura</button>
+                                }
+                                <button type="button" class="link" @onclick="() => aplicandoMsg = null">cancelar</button>
+                            </div>
+                        }
                     }
                     else if (m.Tipo == "handout")
                     {
@@ -529,6 +558,62 @@
     private int ciclosDesdeConferencia;
     /// <summary>Maior id já recebido (não volta atrás quando mensagens são apagadas)</summary>
     private long ultimoId;
+
+    // ===== GM: aplicar dano/cura direto de uma rolagem =====
+    private sealed class CombateAlvos
+    {
+        public Guid Id { get; set; }
+        public string Nome { get; set; } = "";
+        public List<Participante> Participantes { get; set; } = [];
+    }
+    private long? aplicandoMsg;
+    private List<(string Chave, string Nome)> alvos = [];
+    private string alvoEscolhido = "";
+    private int valorAplicar;
+    private bool aplicando;
+
+    private async Task AbrirAplicarAsync(Mensagem m)
+    {
+        aplicandoMsg = m.Id;
+        valorAplicar = (int)Math.Max(0, Math.Min(int.MaxValue, m.Rolagem?.Total ?? 0));
+        try
+        {
+            // combate ativo da mesa atual; sem combate, as fichas da mesa
+            var cb = (await Db.ListarAsync<CombateAlvos>($"combates?select=id,nome,participantes&ativo=eq.true{MesasSvc.FiltroGm}&order=atualizado_em.desc&limit=1")).FirstOrDefault();
+            var antes = alvoEscolhido;
+            alvos = cb is not null
+                ? cb.Participantes.Select(p => ($"c:{cb.Id}:{p.Id}", (p.Tipo == "npc" ? "👹 " : "🧙 ") + p.Nome + (p.Tipo == "npc" && p.Hp is int hp ? $" (HP {hp})" : ""))).ToList()
+                : fichas.Select(f => ($"f:{f.Id}", "🧙 " + f.NomePersonagem)).ToList();
+            alvoEscolhido = alvos.Any(a => a.Chave == antes) ? antes : "";
+        }
+        catch (Exception ex) { erro = ex.Message; }
+    }
+
+    private async Task AplicarAsync(Mensagem m, bool dano)
+    {
+        if (alvoEscolhido == "" || valorAplicar <= 0) return;
+        aplicando = true;
+        erro = null;
+        try
+        {
+            var partes = alvoEscolhido.Split(':');
+            Guid? ficha = partes[0] == "f" ? Guid.Parse(partes[1]) : null;
+            Guid? combateId = partes[0] == "c" ? Guid.Parse(partes[1]) : null;
+            var participante = partes[0] == "c" ? partes[2] : null;
+            await Db.RpcAsync<System.Text.Json.JsonElement>("gm_aplicar", new
+            {
+                p_valor = dano ? valorAplicar : -valorAplicar,
+                p_ficha_id = ficha,
+                p_combate_id = combateId,
+                p_participante = participante,
+                p_rotulo = string.IsNullOrWhiteSpace(m.Texto) ? m.Autor : $"{m.Autor}: {m.Texto}",
+            });
+            aplicandoMsg = null;
+            await BuscarNovasAsync();
+        }
+        catch (Exception ex) { erro = ex.Message; }
+        finally { aplicando = false; }
+    }
 
     // ===== Avisos com som =====
     private bool somLigado = true;
