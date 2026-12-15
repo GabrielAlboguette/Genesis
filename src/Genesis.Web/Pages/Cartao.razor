@@ -1,0 +1,125 @@
+@page "/cartao/{Id:guid}"
+@inject DataApi Db
+@inject AuthService Auth
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+
+<PageTitle>@(cartao is null ? "Cartão do personagem" : cartao.Nome) — Gênesis</PageTitle>
+
+@if (!carregou)
+{
+    <section class="painel"><p class="nota">Carregando…</p></section>
+}
+else if (cartao is null)
+{
+    <section class="painel cartao-vazio">
+        <h1>Cartão não encontrado</h1>
+        <p>Este cartão é privado ou não existe. O jogador precisa marcar <strong>Cartão público</strong> na ficha para compartilhar.</p>
+    </section>
+}
+else
+{
+    <div class="cartao-pagina">
+        @if (!cartao.Publico)
+        {
+            <p class="aviso">🔒 Só você e o Mestre veem este cartão. Marque <strong>Cartão público</strong> na ficha (aba Personagem) para compartilhar o link.</p>
+        }
+
+        <article id="cartao-personagem" class="cartao @CorTema.Classe(cartao.Cor)">
+            <div class="cartao-brilho"></div>
+            <header class="cartao-topo">
+                @if (!string.IsNullOrWhiteSpace(cartao.Retrato))
+                {
+                    <img class="cartao-retrato" src="@cartao.Retrato" alt="Retrato de @cartao.Nome" crossorigin="anonymous" />
+                }
+                else
+                {
+                    <div class="cartao-retrato vazio">@(cartao.Nome.Length > 0 ? cartao.Nome[..1].ToUpperInvariant() : "?")</div>
+                }
+                <div class="cartao-titulo">
+                    <h1>@cartao.Nome</h1>
+                    @if (!string.IsNullOrWhiteSpace(cartao.Alias)) { <p class="cartao-alias">“@cartao.Alias”</p> }
+                    <p class="cartao-linha">
+                        Nível @cartao.Nivel
+                        @if (!string.IsNullOrWhiteSpace(cartao.Raca)) { <span> · @cartao.Raca@(string.IsNullOrWhiteSpace(cartao.SubRaca) ? "" : $" ({cartao.SubRaca})")</span> }
+                    </p>
+                    <p class="cartao-linha">@Ficha.TextoClasses(cartao.Classes, cartao.Classe, cartao.Nivel)</p>
+                    @if (!string.IsNullOrWhiteSpace(cartao.Cor))
+                    {
+                        <p><span class="selo-cor">@cartao.Cor</span>@if (!string.IsNullOrWhiteSpace(cartao.Emocao)) { <small class="cartao-emocao">@cartao.Emocao</small> }</p>
+                    }
+                </div>
+            </header>
+
+            @{ var fatos = new[] { ("Idade", cartao.Idade), ("Altura", cartao.Altura), ("Alinhamento", cartao.Alinhamento) }.Where(f => !string.IsNullOrWhiteSpace(f.Item2)).ToList(); }
+            @if (fatos.Count > 0)
+            {
+                <dl class="cartao-fatos">
+                    @foreach (var (rotulo, valor) in fatos)
+                    {
+                        <div><dt>@rotulo</dt><dd>@valor</dd></div>
+                    }
+                </dl>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(cartao.Historia))
+            {
+                <section class="cartao-historia texto-rico">@TextoRico.Html(cartao.Historia)</section>
+            }
+
+            <footer class="cartao-rodape">GÊNESIS <span>Ascension</span></footer>
+        </article>
+
+        <div class="acoes-linha cartao-acoes">
+            <button type="button" class="botao" @onclick="CopiarLinkAsync">📋 Copiar link</button>
+            <button type="button" class="botao secundario" disabled="@gerando" @onclick="BaixarImagemAsync">🖼 Baixar imagem</button>
+            @if (Auth.Logado)
+            {
+                <a class="botao secundario" href="@($"ficha/{cartao.Id}")">← Voltar à ficha</a>
+            }
+        </div>
+        @if (aviso is not null) { <p class="nota cartao-aviso">@aviso</p> }
+    </div>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    private CartaoPersonagem? cartao;
+    private bool carregou;
+    private bool gerando;
+    private string? aviso;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        carregou = false;
+        try
+        {
+            cartao = await Db.RpcPublicoAsync<CartaoPersonagem?>("cartao_personagem", new { p_id = Id });
+        }
+        catch
+        {
+            cartao = null;
+        }
+        carregou = true;
+    }
+
+    private async Task CopiarLinkAsync()
+    {
+        var ok = await JS.InvokeAsync<bool>("genesis.copiar", Nav.Uri);
+        aviso = ok
+            ? cartao!.Publico ? "Link copiado! É só colar no Discord." : "Link copiado, mas o cartão ainda é privado: marque Cartão público na ficha."
+            : $"Não deu para copiar sozinho. Copie este endereço: {Nav.Uri}";
+    }
+
+    private async Task BaixarImagemAsync()
+    {
+        gerando = true;
+        aviso = "Gerando a imagem…";
+        StateHasChanged();
+        var nome = string.Concat((cartao!.Nome.Length > 0 ? cartao.Nome : "personagem").Select(c => char.IsLetterOrDigit(c) ? c : '-'));
+        var erro = await JS.InvokeAsync<string?>("genesis.baixarImagem", "#cartao-personagem", $"cartao-{nome}.png");
+        aviso = erro ?? "Imagem baixada! Dá para arrastar direto para o Discord.";
+        gerando = false;
+    }
+}

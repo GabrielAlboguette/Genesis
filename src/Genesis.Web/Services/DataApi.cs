@@ -95,6 +95,18 @@ public sealed class DataApi
         return await resp.Content.ReadFromJsonAsync<T>(Json);
     }
 
+    /// <summary>Função do banco que também funciona sem login (ex.: cartão público do personagem).</summary>
+    public async Task<T?> RpcPublicoAsync<T>(string funcao, object argumentos)
+    {
+        using var req = new HttpRequestMessage(HttpMethod.Post, $"{_baseUrl}/rpc/{funcao}");
+        if (_auth.Logado && await _auth.ObterJwtAsync() is string jwt)
+            req.Headers.TryAddWithoutValidation("Authorization", $"Bearer {jwt}");
+        req.Content = JsonContent.Create(argumentos);
+        using var resp = await _http.SendAsync(req);
+        await GarantirSucessoAsync(resp);
+        return await resp.Content.ReadFromJsonAsync<T>(Json);
+    }
+
     private async Task<HttpRequestMessage> NovaRequisicaoAsync(HttpMethod metodo, string caminho)
     {
         var jwt = await _auth.ObterJwtAsync()

@@ -76,6 +76,10 @@ public sealed class FichaDados
     public string PassivaUnica { get; set; } = "";
     /// <summary>Link de uma imagem do personagem (Imgur, Discord, etc.)</summary>
     public string RetratoUrl { get; set; } = "";
+    /// <summary>História do personagem (aparece no Cartão). Aceita Markdown.</summary>
+    public string Historia { get; set; } = "";
+    /// <summary>Cartão visível para qualquer pessoa com o link</summary>
+    public bool CartaoPublico { get; set; }
 
     /// <summary>Classes do personagem (multiclasse). A primeira é a principal.</summary>
     public List<ClasseNivel> Classes { get; set; } = [];

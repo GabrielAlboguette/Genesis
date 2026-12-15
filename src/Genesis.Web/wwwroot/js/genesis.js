@@ -87,8 +87,35 @@ window.genesis = (function () {
         piscarAba(texto);
     }
 
+    // ===== Imagem do cartão (PNG) =====
+    function carregarScript(src) {
+        return new Promise(function (ok, falha) {
+            var s = document.createElement('script');
+            s.src = src; s.onload = ok; s.onerror = falha;
+            document.head.appendChild(s);
+        });
+    }
+    async function baixarImagem(seletor, nomeArquivo) {
+        if (!window.htmlToImage) await carregarScript('js/html-to-image.js');
+        var el = document.querySelector(seletor);
+        if (!el) return 'Cartão não encontrado.';
+        try {
+            var url = await window.htmlToImage.toPng(el, { pixelRatio: 2, cacheBust: true, backgroundColor: '#0f0d17' });
+            var a = document.createElement('a');
+            a.href = url; a.download = nomeArquivo; document.body.appendChild(a); a.click(); a.remove();
+            return null;
+        } catch (e) {
+            return 'Não deu para gerar a imagem (o retrato pode estar num site que bloqueia cópia). Tente enviar o retrato pela ficha.';
+        }
+    }
+    async function copiar(texto) {
+        try { await navigator.clipboard.writeText(texto); return true; } catch (e) { return false; }
+    }
+
     return {
         varrer: varrer,
+        baixarImagem: baixarImagem,
+        copiar: copiar,
         avisar: avisar,
         tocar: tocar,
         somLigado: function () { return !silenciado(); },

@@ -8,6 +8,7 @@
 @inject RetratoService Retratos
 @inject Visibilidade Vis
 @inject IJSRuntime JS
+@inject NavigationManager Nav
 @implements IDisposable
 
 <PageTitle>@(ficha?.NomePersonagem ?? "Ficha") — Gênesis</PageTitle>
@@ -475,6 +476,22 @@ else
                 </div>
 
                 <section class="bloco">
+                    <div class="cabecalho-linha">
+                        <h2>🪪 Cartão do personagem</h2>
+                        <div class="acoes-linha">
+                            <a class="botao secundario" href="@($"cartao/{ficha.Id}")">👁 Ver cartão</a>
+                            <button type="button" class="botao secundario" @onclick="CopiarLinkCartaoAsync">📋 Copiar link</button>
+                        </div>
+                    </div>
+                    <p class="nota">Uma página bonita só com retrato, raça, classe, Cor e a história, para mostrar no Discord sem abrir a ficha inteira.</p>
+                    <label class="inline"><input type="checkbox" @bind="ficha.Dados.CartaoPublico" @bind:after="Alterou" /> Cartão público (qualquer pessoa com o link pode ver)</label>
+                    <label class="campo-historia">História <small class="nota">(aparece no cartão; aceita **negrito**, *itálico* e listas com "- ")</small>
+                        <textarea rows="6" @bind="ficha.Dados.Historia" placeholder="Quem é o seu personagem, de onde veio, o que procura…"></textarea>
+                    </label>
+                    @if (avisoCartao is not null) { <p class="nota">@avisoCartao</p> }
+                </section>
+
+                <section class="bloco">
                     <h2>Perícias</h2>
                     <div class="pericias">
                         @foreach (var grupo in Regras.Pericias.GroupBy(p => p.Atributo))
@@ -794,7 +811,36 @@ else
                         <span>💰 Korins</span>
                         <input class="mini" type="number" @bind="ficha.Dados.Korins" />
                         <strong>₭</strong>
+                        <button type="button" class="link" disabled="@(ficha.Dados.Korins <= 0)" @onclick="() => AbrirTrocaAsync(-1)">🤝 dar Korins</button>
                     </div>
+                    @if (trocaItem is not null)
+                    {
+                        <div class="troca-painel">
+                            <strong>🤝 Dar @(trocaItem == -1 ? "Korins" : trocaNome)</strong>
+                            @if (alvosTroca.Count == 0)
+                            {
+                                <span class="nota">Não há outros personagens na sua mesa.</span>
+                            }
+                            else
+                            {
+                                <label class="inline">para
+                                    <select @bind="trocaDestino">
+                                        <option value="">escolha…</option>
+                                        @foreach (var a in alvosTroca)
+                                        {
+                                            <option value="@a.Id">@a.Nome</option>
+                                        }
+                                    </select>
+                                </label>
+                                <label class="inline">quantidade
+                                    <input class="mini" type="number" min="1" step="@(trocaItem == -1 ? "1" : "any")" @bind="trocaQtd" />
+                                    <small class="nota">de @trocaMaximo.ToString("0.##")</small>
+                                </label>
+                                <button type="button" class="botao" disabled="@(trocando || trocaDestino == "" || trocaQtd <= 0 || trocaQtd > trocaMaximo)" @onclick="ConfirmarTrocaAsync">Dar</button>
+                            }
+                            <button type="button" class="link" @onclick="() => trocaItem = null">cancelar</button>
+                        </div>
+                    }
                     <div class="cabecalho-linha">
                         <h2>Inventário</h2>
                         <p class="nota">Itens: @c.PesoItens.ToString("0.##") kg · Peso total (com o personagem): <strong>@c.PesoTotal.ToString("0.##") kg</strong></p>
@@ -818,6 +864,7 @@ else
                                         {
                                             <button type="button" class="link" title="@Sobrevivencia.TextoComida(comida.Fome, comida.Sede)" disabled="@salvando" @onclick="() => ConsumirAsync(it)">🍽 consumir</button>
                                         }
+                                        <button type="button" class="link" title="Dar para outro personagem da mesa" disabled="@(it.Quantidade <= 0 || string.IsNullOrWhiteSpace(it.Nome))" @onclick="() => AbrirTrocaAsync(ficha.Dados.Inventario.IndexOf(it))">🤝 dar</button>
                                         <button type="button" class="link perigo" @onclick="() => Remover(ficha.Dados.Inventario, it)">remover</button>
                                     </td>
                                 </tr>
@@ -1209,6 +1256,7 @@ else
             racaOriginal = ficha.Raca;
             subRacaOriginal = ficha.Dados.SubRaca;
             carregadaEm = ficha.AtualizadoEm;
+            snapInv = SnapInv(ficha.Dados);
             erro = null;
 
             cts?.Cancel();
@@ -1929,6 +1977,7 @@ else
                 dados = ficha.Dados
             });
             if (salvas.FirstOrDefault() is { } salva) carregadaEm = salva.AtualizadoEm;
+            snapInv = SnapInv(ficha.Dados);
             classeOriginal = ficha.Classe;
             classesOriginais = ficha.Dados.Classes.Select(x => x.Classe).ToHashSet();
             racaOriginal = ficha.Raca;
@@ -1978,14 +2027,20 @@ else
                             ficha.Dados.SanidadePerda = Math.Max(0, ficha.Dados.SanidadePerda - (ficha.Dados.SanidadeVontade - servidor.Dados.SanidadeVontade));
                         ficha.Dados.SanidadeVontade = servidor.Dados.SanidadeVontade;
                         ficha.Dados.PdUsados = servidor.Dados.PdUsados ?? new();
+                        // Korins e inventário: uma troca de outro jogador chegou
+                        var snapServidor = SnapInv(servidor.Dados);
+                        if (snapServidor != snapInv)
+                        {
+                            var mexiAqui = SnapInv(ficha.Dados) != snapInv;
+                            ficha.Dados.Korins = servidor.Dados.Korins;
+                            ficha.Dados.Inventario = servidor.Dados.Inventario ?? [];
+                            snapInv = snapServidor;
+                            if (mexiAqui) avisoConsumo = "🤝 Seu inventário mudou por uma troca e foi atualizado. Confira antes de salvar.";
+                        }
                     }
                     else
                     {
-                        servidor.Perfis = ficha.Perfis;
-                        servidor.Dados ??= new FichaDados();
-                        servidor.Dados.Normalizar();
-                        servidor.SincronizarClasses();
-                        ficha = servidor;
+                        AdotarDoServidor(servidor);
                     }
                     carregadaEm = servidor.AtualizadoEm;
                     await InvokeAsync(StateHasChanged);
@@ -2002,6 +2057,92 @@ else
     }
 
     private List<CondicaoAtiva> condicoesAtivas = [];
+
+    private string? avisoCartao;
+
+    // ===== Trocas entre jogadores =====
+    private sealed class AlvoTroca { public Guid Id { get; set; } public string Nome { get; set; } = ""; }
+    private string snapInv = "";
+    private int? trocaItem;          // -1 = Korins; senão, posição no inventário
+    private string trocaNome = "";
+    private decimal trocaQtd = 1;
+    private decimal trocaMaximo = 1;
+    private string trocaDestino = "";
+    private bool trocando;
+    private List<AlvoTroca> alvosTroca = [];
+
+    private static string SnapInv(FichaDados d) =>
+        System.Text.Json.JsonSerializer.Serialize(new { d.Korins, d.Inventario }, DataApi.Json);
+
+    private void AdotarDoServidor(Ficha servidor)
+    {
+        servidor.Perfis = ficha!.Perfis;
+        servidor.Dados ??= new FichaDados();
+        servidor.Dados.Normalizar();
+        servidor.SincronizarClasses();
+        ficha = servidor;
+        snapInv = SnapInv(ficha.Dados);
+    }
+
+    private async Task AbrirTrocaAsync(int indice)
+    {
+        avisoConsumo = null;
+        // o servidor usa a ficha salva (posição do item e saldo)
+        if (alterado) await SalvarAsync();
+        if (alterado) return; // não salvou (erro aparece na barra)
+        if (indice >= 0 && indice >= ficha!.Dados.Inventario.Count) return;
+        trocaItem = indice;
+        trocaNome = indice >= 0 ? ficha!.Dados.Inventario[indice].Nome : "Korins";
+        trocaMaximo = indice >= 0 ? ficha!.Dados.Inventario[indice].Quantidade : ficha!.Dados.Korins;
+        trocaQtd = indice >= 0 ? Math.Min(1, trocaMaximo) : Math.Min(10, trocaMaximo);
+        try
+        {
+            alvosTroca = await Db.RpcAsync<List<AlvoTroca>>("fichas_para_troca", new { p_ficha = ficha.Id }) ?? [];
+            if (alvosTroca.All(a => a.Id.ToString() != trocaDestino)) trocaDestino = "";
+        }
+        catch (Exception ex) { avisoConsumo = ex.Message; trocaItem = null; }
+    }
+
+    private async Task ConfirmarTrocaAsync()
+    {
+        if (trocaItem is not int indice || !Guid.TryParse(trocaDestino, out var destino)) return;
+        trocando = true;
+        avisoConsumo = null;
+        try
+        {
+            await Db.RpcAsync<System.Text.Json.JsonElement>("transferir", new
+            {
+                p_de = ficha!.Id,
+                p_para = destino,
+                p_korins = indice == -1 ? (int)trocaQtd : 0,
+                p_item = indice >= 0 ? indice : (int?)null,
+                p_item_nome = indice >= 0 ? trocaNome : null,
+                p_qtd = indice >= 0 ? trocaQtd : 1m,
+            });
+            var para = alvosTroca.FirstOrDefault(a => a.Id == destino)?.Nome ?? "outro personagem";
+            // traz a ficha atualizada do servidor
+            var servidor = (await Db.ListarAsync<Ficha>($"fichas?select=*,perfis(nome)&id=eq.{ficha.Id}")).FirstOrDefault();
+            if (servidor is not null)
+            {
+                AdotarDoServidor(servidor);
+                carregadaEm = servidor.AtualizadoEm;
+                alterado = false;
+            }
+            avisoConsumo = $"🤝 Você deu {(indice == -1 ? $"{(int)trocaQtd} ₭" : $"{trocaQtd:0.##}× {trocaNome}")} a {para}.";
+            trocaItem = null;
+        }
+        catch (Exception ex) { avisoConsumo = ex.Message; }
+        finally { trocando = false; }
+    }
+
+    private async Task CopiarLinkCartaoAsync()
+    {
+        var url = Nav.ToAbsoluteUri($"cartao/{ficha!.Id}").ToString();
+        var ok = await JS.InvokeAsync<bool>("genesis.copiar", url);
+        avisoCartao = !ok ? $"Copie este endereço: {url}"
+            : ficha.Dados.CartaoPublico ? (alterado ? "Link copiado! Salve a ficha para o cartão ficar público." : "Link copiado! É só colar no Discord.")
+            : "Link copiado, mas o cartão ainda é privado: marque Cartão público e salve a ficha.";
+    }
 
     // Fome e Sede: regras do livro, já salvando na hora
     private async Task RefeicaoAsync()
