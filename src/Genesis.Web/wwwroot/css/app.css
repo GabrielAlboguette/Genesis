@@ -1020,3 +1020,5 @@ th.col-alca, td.col-alca { width: 1.8rem; padding-left: .2rem; padding-right: 0;
 .aplicar-form input.mini { width: 4.5rem; height: 2rem; margin: 0; }
 td.acoes-item { white-space: nowrap; }
 td.acoes-item .link + .link { margin-left: .7rem; }
+.inventario td.col-alca { min-width: 0; }
+.inventario td:nth-child(2) { min-width: 10rem; }
