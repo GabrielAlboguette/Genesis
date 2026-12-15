@@ -1018,3 +1018,5 @@ th.col-alca, td.col-alca { width: 1.8rem; padding-left: .2rem; padding-right: 0;
 .aplicar-form { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .4rem; padding: .45rem .55rem; border: 1px dashed var(--ouro); border-radius: 8px; }
 .aplicar-form select { width: auto; min-width: 9rem; flex: 1 1 9rem; height: 2rem; margin: 0; }
 .aplicar-form input.mini { width: 4.5rem; height: 2rem; margin: 0; }
+td.acoes-item { white-space: nowrap; }
+td.acoes-item .link + .link { margin-left: .7rem; }

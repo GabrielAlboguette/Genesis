@@ -182,6 +182,20 @@ public sealed class ItemInventario
     public decimal Quantidade { get; set; } = 1;
     public decimal PesoUnitario { get; set; }
     public string Descricao { get; set; } = "";
+    /// <summary>Comida do catálogo: valores na escala do catálogo (negativo = mata a fome/sede)</summary>
+    public int? ComidaFome { get; set; }
+    public int? ComidaSede { get; set; }
+
+    private static readonly System.Text.RegularExpressions.Regex DescricaoComida =
+        new(@"Fome\s*(-?\d+)\s*·\s*Sede\s*(-?\d+)");
+
+    /// <summary>Valores de comida (também lê itens antigos pela descrição "Fome X · Sede Y").</summary>
+    public (int Fome, int Sede)? Comida()
+    {
+        if (ComidaFome is not null || ComidaSede is not null) return (ComidaFome ?? 0, ComidaSede ?? 0);
+        var m = DescricaoComida.Match(Descricao ?? "");
+        return m.Success ? (int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value)) : null;
+    }
 }
 
 public sealed class Contato

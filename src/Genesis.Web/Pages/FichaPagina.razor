@@ -211,6 +211,7 @@ else
                     {
                         <div class="sobrevivencia-item @(grave ? "grave" : "")"><strong>@titulo</strong> <span>@efeito</span></div>
                     }
+                    <small class="nota">As penalidades já entram sozinhas na Resistência, Iniciativa, Movimento e nas rolagens de teste.</small>
                 </div>
                 <div class="acoes-linha">
                     @if (Sobrevivencia.NivelFome(ficha.Dados) > 0)
@@ -230,7 +231,7 @@ else
             <div class="status"><span>Iniciativa</span><strong>@c.Iniciativa</strong></div>
             <div class="status"><span>Proficiência</span><strong>+@c.Proficiencia</strong></div>
             <div class="status"><span>Percepção passiva</span><strong>@c.PercepcaoPassiva</strong></div>
-            <div class="status"><span>Movimento</span><strong>@ficha.Dados.Movimento</strong></div>
+            <div class="status" title="@(c.Movimento != ficha.Dados.Movimento ? "Exaustão 3: metade da velocidade" : null)"><span>Movimento</span><strong>@c.Movimento@(c.Movimento != ficha.Dados.Movimento ? "*" : "")</strong></div>
         </div>
 
         <div class="opcoes-rolagem">
@@ -812,18 +813,25 @@ else
                                     <td><input class="mini" type="number" step="0.1" @bind="it.PesoUnitario" /></td>
                                     <td class="nota">@((it.Quantidade * it.PesoUnitario).ToString("0.##"))</td>
                                     <td><input @bind="it.Descricao" /></td>
-                                    <td><button type="button" class="link perigo" @onclick="() => Remover(ficha.Dados.Inventario, it)">remover</button></td>
+                                    <td class="acoes-item">
+                                        @if (it.Comida() is { } comida && it.Quantidade > 0 && Sobrevivencia.NiveisComida(comida.Fome, comida.Sede) != (0, 0))
+                                        {
+                                            <button type="button" class="link" title="@Sobrevivencia.TextoComida(comida.Fome, comida.Sede)" disabled="@salvando" @onclick="() => ConsumirAsync(it)">🍽 consumir</button>
+                                        }
+                                        <button type="button" class="link perigo" @onclick="() => Remover(ficha.Dados.Inventario, it)">remover</button>
+                                    </td>
                                 </tr>
                             }
                         </tbody>
                     </table>
+                    @if (avisoConsumo is not null) { <p class="nota">@avisoConsumo</p> }
                     <div class="acoes-linha">
                         <button type="button" class="botao secundario" @onclick="AdicionarItem">+ Item</button>
                         <select @bind="comidaEscolhida">
                             <option value="0">Adicionar comida/bebida...</option>
                             @foreach (var co in comidas)
                             {
-                                <option value="@co.Id">@co.Nome (fome @co.Fome, sede @co.Sede)</option>
+                                <option value="@co.Id">@co.Nome (@Sobrevivencia.TextoComida(co.Fome, co.Sede))</option>
                             }
                         </select>
                         <button type="button" class="botao secundario" @onclick="AdicionarComida" disabled="@(comidaEscolhida == 0)">Adicionar</button>
@@ -1725,6 +1733,13 @@ else
     private async Task<bool> UsarAsync(string id, int? pd)
     {
         if (ficha is null) return false;
+        // Exaustão 4: não pode usar Habilidades de Classe ou Magias
+        if (Sobrevivencia.BloqueiaClasseEMagia(ficha.Dados) && !Perfis.EhGm
+            && skills.FirstOrDefault(x => x.Id == id)?.Tipo is "classe" or "subclasse" or "magia")
+        {
+            erroRolagem = "Exaustão 4: o personagem não pode usar Habilidades de Classe nem Magias.";
+            return false;
+        }
         if (pd is not int limite)
         {
             usoAtivo = id;
@@ -1747,6 +1762,17 @@ else
     private async Task RolarHabilidadeAsync(string id, int? pd, string rotulo, int qtd, int lados, string? atributo, bool proficiente, int bonusExtra = 0)
     {
         if (!await UsarAsync(id, pd)) return;
+        // acerto de magia (1d20) com Exaustão 2: desvantagem
+        var magia = skills.FirstOrDefault(x => x.Id == id)?.Tipo == "magia";
+        if (magia && qtd == 1 && lados == 20)
+        {
+            var (_, desv, _) = Sobrevivencia.Teste(ficha!.Dados, null, acertoMagico: true);
+            if (desv.Count > 0)
+            {
+                await RolarComPenalidadesAsync(rotulo, qtd, lados, atributo, proficiente, 0, desv, [], bonusExtra);
+                return;
+            }
+        }
         await RolarAsync(rotulo, qtd, lados, atributo, proficiente, bonusExtra);
     }
 
@@ -1777,11 +1803,21 @@ else
     /// <summary>Teste de atributo ou perícia: aplica a desvantagem da Sanidade sozinho.</summary>
     private Task RolarTesteAsync(string rotulo, string atributo, bool proficiente, string? pericia)
     {
-        var motivo = Sanidade.Desvantagem(CalculoDe(ficha!).Sanidade, atributo, pericia);
-        if (motivo is null) return RolarAsync(rotulo, 1, 20, atributo, proficiente);
+        var (bonus, desvantagens, motivos) = Sobrevivencia.Teste(ficha!.Dados, atributo);
+        if (Sanidade.Desvantagem(CalculoDe(ficha).Sanidade, atributo, pericia) is not null)
+            desvantagens.Insert(0, "Sanidade: desvantagem");
+        return RolarComPenalidadesAsync(rotulo, 1, 20, atributo, proficiente, bonus, desvantagens, motivos);
+    }
+
+    /// <summary>Rola somando as penalidades de Sede/Exaustão e forçando a desvantagem (Sanidade, Fome, Exaustão).</summary>
+    private Task RolarComPenalidadesAsync(string rotulo, int qtd, int lados, string? atributo, bool proficiente,
+                                         int bonus, List<string> desvantagens, List<string> motivos, int bonusExtra = 0)
+    {
+        var avisos = motivos.Concat(desvantagens).ToList();
+        if (avisos.Count > 0) rotulo = $"{rotulo} ({string.Join("; ", avisos)})";
         // vantagem + desvantagem se anulam
-        var modo = modoRolagem == "vantagem" ? "normal" : "desvantagem";
-        return RolarAsync($"{rotulo} (Sanidade: desvantagem)", 1, 20, atributo, proficiente, modoForcado: modo);
+        string? modo = desvantagens.Count > 0 ? (modoRolagem == "vantagem" ? "normal" : "desvantagem") : null;
+        return RolarAsync(rotulo, qtd, lados, atributo, proficiente, bonusExtra + bonus, modo);
     }
 
     private async Task RolarAsync(string rotulo, int qtd, int lados, string? atributo, bool proficiente, int bonusExtra = 0, string? modoForcado = null)
@@ -1790,6 +1826,11 @@ else
         if (CalculoDe(ficha).Sanidade <= 0 && !Perfis.EhGm)
         {
             erroRolagem = "Sanidade 0: o Mestre assume as ações do personagem até ele recuperar ao menos 1 ponto.";
+            return;
+        }
+        if (Sobrevivencia.Impedido(ficha.Dados) is string impedido && !Perfis.EhGm)
+        {
+            erroRolagem = impedido;
             return;
         }
         rolando = true;
@@ -1849,7 +1890,9 @@ else
             Nome = co.Nome,
             Quantidade = 1,
             PesoUnitario = co.Peso,
-            Descricao = $"Fome {co.Fome} · Sede {co.Sede}"
+            Descricao = Sobrevivencia.TextoComida(co.Fome, co.Sede),
+            ComidaFome = co.Fome,
+            ComidaSede = co.Sede
         });
         comidaEscolhida = 0;
         alterado = true;
@@ -1964,6 +2007,23 @@ else
     private async Task RefeicaoAsync()
     {
         ficha!.Dados.Fome = Sobrevivencia.FomeMax;
+        alterado = true;
+        await SalvarAsync();
+    }
+
+    private string? avisoConsumo;
+
+    /// <summary>Come/bebe 1 unidade: aplica os níveis da conversão e já salva.</summary>
+    private async Task ConsumirAsync(ItemInventario it)
+    {
+        if (it.Comida() is not { } comida || it.Quantidade <= 0) return;
+        var (fome, sede) = Sobrevivencia.NiveisComida(comida.Fome, comida.Sede);
+        var d = ficha!.Dados;
+        d.Fome = Math.Clamp(d.Fome + fome, 0, Sobrevivencia.FomeMax);
+        d.Sede = Math.Clamp(d.Sede + sede, 0, Sobrevivencia.SedeMax);
+        it.Quantidade -= 1;
+        if (it.Quantidade <= 0) d.Inventario.Remove(it);
+        avisoConsumo = $"🍽 {it.Nome}: {Sobrevivencia.TextoComida(comida.Fome, comida.Sede)}. Fome {d.Fome}/{Sobrevivencia.FomeMax} · Sede {d.Sede}/{Sobrevivencia.SedeMax}.";
         alterado = true;
         await SalvarAsync();
     }
