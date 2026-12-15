@@ -1034,9 +1034,10 @@ td.acoes-item .link + .link { margin-left: .7rem; }
     box-shadow: 0 18px 50px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.03);
 }
 .cartao-brilho { position: absolute; inset: -40% -40% auto auto; width: 60%; height: 80%; background: radial-gradient(closest-side, color-mix(in srgb, var(--cor-a) 30%, transparent), transparent); pointer-events: none; }
-.cartao-topo { position: relative; display: flex; gap: 1.3rem; align-items: center; }
-.cartao-retrato { width: 150px; height: 150px; flex: none; object-fit: cover; border-radius: 16px; border: 2px solid var(--cor-a); box-shadow: 0 0 22px color-mix(in srgb, var(--cor-a) 45%, transparent); }
-.cartao-retrato.vazio { display: flex; align-items: center; justify-content: center; font-family: Cinzel, serif; font-size: 3.4rem; color: var(--cor-a); background: rgba(0,0,0,.35); }
+.cartao-topo { position: relative; display: flex; gap: 1.3rem; align-items: flex-start; }
+/* a imagem aparece inteira, no formato dela (em pé, deitada ou quadrada) */
+img.cartao-retrato { width: 190px; height: auto; max-height: 340px; flex: none; object-fit: contain; background: rgba(0,0,0,.35); border-radius: 16px; border: 2px solid var(--cor-a); box-shadow: 0 0 22px color-mix(in srgb, var(--cor-a) 45%, transparent); }
+.cartao-retrato.vazio { width: 150px; height: 150px; flex: none; border-radius: 16px; border: 2px solid var(--cor-a); box-shadow: 0 0 22px color-mix(in srgb, var(--cor-a) 45%, transparent); display: flex; align-items: center; justify-content: center; font-family: Cinzel, serif; font-size: 3.4rem; color: var(--cor-a); background: rgba(0,0,0,.35); }
 .cartao-titulo { min-width: 0; }
 .cartao-titulo h1 { margin: 0 0 .2rem; font-size: 2rem; line-height: 1.1; color: var(--cor-a); text-shadow: 0 0 18px color-mix(in srgb, var(--cor-a) 35%, transparent); overflow-wrap: anywhere; }
 .cartao-alias { margin: 0 0 .4rem; font-style: italic; color: var(--texto-2); }
@@ -1056,7 +1057,9 @@ td.acoes-item .link + .link { margin-left: .7rem; }
     .cartao { padding: 1.2rem 1rem 1rem; }
     .cartao-topo { flex-direction: column; text-align: center; }
     .cartao-fatos { justify-content: center; }
-    .cartao-retrato { width: 130px; height: 130px; }
+    .cartao-topo { align-items: center; }
+    img.cartao-retrato { width: 200px; max-height: 360px; }
+    .cartao-retrato.vazio { width: 130px; height: 130px; }
 }
 .troca-painel { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; margin: .2rem 0 .9rem; padding: .7rem .9rem; border: 1px dashed var(--ouro); border-radius: 10px; background: rgba(201,162,77,.06); }
 .troca-painel select { width: auto; min-width: 11rem; height: 2.3rem; margin: 0; }
