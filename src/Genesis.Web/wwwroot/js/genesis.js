@@ -99,13 +99,23 @@ window.genesis = (function () {
         if (!window.htmlToImage) await carregarScript('js/html-to-image.js');
         var el = document.querySelector(seletor);
         if (!el) return 'Cartão não encontrado.';
-        try {
-            var url = await window.htmlToImage.toPng(el, { pixelRatio: 2, cacheBust: true, backgroundColor: '#0f0d17' });
+        var opcoes = { pixelRatio: 2, backgroundColor: '#0f0d17' };
+        var baixar = function (url) {
             var a = document.createElement('a');
             a.href = url; a.download = nomeArquivo; document.body.appendChild(a); a.click(); a.remove();
+        };
+        try {
+            baixar(await window.htmlToImage.toPng(el, opcoes));
             return null;
+        } catch (e) { }
+        // O site do retrato (ex.: Pinterest) não deixa copiar a imagem: gera o cartão sem ela
+        try {
+            opcoes.imagePlaceholder = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+                '<svg xmlns="http://www.w3.org/2000/svg" width="150" height="150"><rect width="150" height="150" fill="#14111f"/></svg>');
+            baixar(await window.htmlToImage.toPng(el, opcoes));
+            return 'Imagem baixada, mas sem o retrato: o site onde ele está (ex.: Pinterest) não deixa copiar. Para o retrato sair na imagem, use o botão "Enviar imagem" no Retrato da ficha.';
         } catch (e) {
-            return 'Não deu para gerar a imagem (o retrato pode estar num site que bloqueia cópia). Tente enviar o retrato pela ficha.';
+            return 'Não deu para gerar a imagem. Tente usar o botão "Enviar imagem" no Retrato da ficha.';
         }
     }
     async function copiar(texto) {

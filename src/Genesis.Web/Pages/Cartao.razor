@@ -30,7 +30,7 @@ else
             <header class="cartao-topo">
                 @if (!string.IsNullOrWhiteSpace(cartao.Retrato))
                 {
-                    <img class="cartao-retrato" src="@cartao.Retrato" alt="Retrato de @cartao.Nome" crossorigin="anonymous" />
+                    <img class="cartao-retrato" src="@cartao.Retrato" alt="Retrato de @cartao.Nome" referrerpolicy="no-referrer" />
                 }
                 else
                 {
