@@ -476,22 +476,6 @@ else
                 </div>
 
                 <section class="bloco">
-                    <div class="cabecalho-linha">
-                        <h2>🪪 Cartão do personagem</h2>
-                        <div class="acoes-linha">
-                            <a class="botao secundario" href="@($"cartao/{ficha.Id}")">👁 Ver cartão</a>
-                            <button type="button" class="botao secundario" @onclick="CopiarLinkCartaoAsync">📋 Copiar link</button>
-                        </div>
-                    </div>
-                    <p class="nota">Uma página bonita só com retrato, raça, classe, Cor e a história, para mostrar no Discord sem abrir a ficha inteira.</p>
-                    <label class="inline"><input type="checkbox" @bind="ficha.Dados.CartaoPublico" @bind:after="Alterou" /> Cartão público (qualquer pessoa com o link pode ver)</label>
-                    <label class="campo-historia">História <small class="nota">(aparece no cartão; aceita **negrito**, *itálico* e listas com "- ")</small>
-                        <textarea rows="6" @bind="ficha.Dados.Historia" placeholder="Quem é o seu personagem, de onde veio, o que procura…"></textarea>
-                    </label>
-                    @if (avisoCartao is not null) { <p class="nota">@avisoCartao</p> }
-                </section>
-
-                <section class="bloco">
                     <h2>Perícias</h2>
                     <div class="pericias">
                         @foreach (var grupo in Regras.Pericias.GroupBy(p => p.Atributo))
@@ -517,6 +501,22 @@ else
                         }
                     </div>
                     <p class="nota">Marque as perícias em que o personagem é proficiente (+@c.Proficiencia).</p>
+                </section>
+
+                <section class="bloco">
+                    <div class="cabecalho-linha">
+                        <h2>🪪 Cartão do personagem</h2>
+                        <div class="acoes-linha">
+                            <a class="botao secundario" href="@($"cartao/{ficha.Id}")">👁 Ver cartão</a>
+                            <button type="button" class="botao secundario" @onclick="CopiarLinkCartaoAsync">📋 Copiar link</button>
+                        </div>
+                    </div>
+                    <p class="nota">Uma página bonita só com retrato, raça, classe, Cor e a história, para mostrar no Discord sem abrir a ficha inteira.</p>
+                    <label class="inline"><input type="checkbox" @bind="ficha.Dados.CartaoPublico" @bind:after="Alterou" /> Cartão público (qualquer pessoa com o link pode ver)</label>
+                    <label class="campo-historia">História <small class="nota">(aparece no cartão; aceita **negrito**, *itálico* e listas com "- ")</small>
+                        <textarea rows="6" @bind="ficha.Dados.Historia" placeholder="Quem é o seu personagem, de onde veio, o que procura…"></textarea>
+                    </label>
+                    @if (avisoCartao is not null) { <p class="nota">@avisoCartao</p> }
                 </section>
                 break;
 
