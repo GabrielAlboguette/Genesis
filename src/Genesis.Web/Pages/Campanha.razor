@@ -2,6 +2,8 @@
 @inject AuthService Auth
 @inject PerfilService Perfis
 @inject DataApi Db
+@inject MesaService MesasSvc
+@implements IDisposable
 
 <PageTitle>Campanha — Gênesis</PageTitle>
 
@@ -38,9 +40,13 @@
                 ? "Notas privadas: nunca aparecem para os jogadores."
                 : "🔒 oculto = só você vê · 👁 revelado = os jogadores leem. Revele a lore aos poucos, conforme a história avança.")
         </p>
+        @if (aba != "nota" && MesasSvc.NomeAtual is string mesaAtual)
+        {
+            <p class="nota">🎲 Mostrando o que vale para a <strong>@mesaAtual</strong>. Escolha "Todas as mesas" no topo para ver tudo.</p>
+        }
     }
 
-    @{ var lista = entradas.Where(e => e.Tipo == aba).ToList(); }
+    @{ var lista = entradas.Where(e => e.Tipo == aba && DaMesaAtual(e)).ToList(); }
     @if (lista.Count == 0 && carregou)
     {
         <p class="nota">@(Perfis.EhGm ? "Nada aqui ainda." : "O Mestre ainda não revelou nada aqui.")</p>
@@ -73,6 +79,21 @@
                     @if (e.Tipo != "nota")
                     {
                         <label class="inline"><input type="checkbox" @bind="e.Visivel" /> Revelado aos jogadores</label>
+                        @if (MesasSvc.Mesas.Count > 0)
+                        {
+                            <fieldset class="mesas-escolha">
+                                <legend>Para quais mesas? <small class="nota">(nenhuma marcada = todas)</small></legend>
+                                @foreach (var m in MesasSvc.Mesas)
+                                {
+                                    var mesaId = m.Id;
+                                    <label class="inline">
+                                        <input type="checkbox" checked="@e.Mesas.Contains(mesaId)"
+                                               @onchange="@(ev => { if (ev.Value is true) { if (!e.Mesas.Contains(mesaId)) e.Mesas.Add(mesaId); } else e.Mesas.Remove(mesaId); })" />
+                                        @m.Nome
+                                    </label>
+                                }
+                            </fieldset>
+                        }
                     }
                     <div class="acoes-linha">
                         <button class="botao" @onclick="() => SalvarAsync(e)">Salvar</button>
@@ -94,6 +115,10 @@
                     <h2>
                         @(string.IsNullOrWhiteSpace(e.Titulo) ? "(sem título)" : e.Titulo)
                         @if (e.Tipo == "quest") { <small class="selo-quest @e.Status">@NomeStatus(e.Status)</small> }
+                        @if (Perfis.EhGm && e.Tipo != "nota" && MesasSvc.Mesas.Count > 0)
+                        {
+                            <small class="selo-mesa">@TextoMesas(e)</small>
+                        }
                     </h2>
                     @if (Perfis.EhGm)
                     {
@@ -142,9 +167,11 @@
     protected override async Task OnInitializedAsync()
     {
         if (!Auth.Logado) return;
+        MesasSvc.Mudou += AoMudarMesa;
         try
         {
             await Perfis.GarantirAsync();
+            if (Perfis.EhGm) await MesasSvc.CarregarAsync();
             entradas = await Db.ListarAsync<EntradaCampanha>("campanha?select=*&order=data_sessao.desc.nullslast,criado_em.desc");
         }
         catch (Exception ex)
@@ -174,6 +201,7 @@
                 tipo = aba,
                 titulo = aba == "sessao" ? $"Sessão {entradas.Count(x => x.Tipo == "sessao") + 1}" : "",
                 visivel = false,
+                mesas = MesasSvc.Atual is Guid atual && aba != "nota" ? new[] { atual } : Array.Empty<Guid>(),
                 status = aba == "quest" ? "ativa" : null,
                 data_sessao = aba == "sessao" ? DateTime.Today.ToString("yyyy-MM-dd") : null
             });
@@ -197,6 +225,7 @@
                 titulo = e.Titulo,
                 conteudo = e.Conteudo,
                 visivel = e.Tipo != "nota" && e.Visivel,
+                mesas = e.Mesas.Where(id => MesasSvc.Mesas.Any(m => m.Id == id)).ToArray(),
                 status = e.Status,
                 data_sessao = e.DataSessao?.ToString("yyyy-MM-dd")
             });
@@ -221,6 +250,20 @@
             erro = ex.Message;
         }
     }
+
+    /// <summary>GM com uma mesa escolhida no topo: só o que vale para ela (e para todas)</summary>
+    private bool DaMesaAtual(EntradaCampanha e) =>
+        e.Tipo == "nota" || MesasSvc.Atual is not Guid atual || e.Mesas.Count == 0 || e.Mesas.Contains(atual);
+
+    private string TextoMesas(EntradaCampanha e)
+    {
+        var nomes = e.Mesas.Select(id => MesasSvc.Nome(id)).OfType<string>().ToList();
+        return nomes.Count == 0 ? "🎲 todas as mesas" : "🎲 " + string.Join(", ", nomes);
+    }
+
+    private void AoMudarMesa() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => MesasSvc.Mudou -= AoMudarMesa;
 
     private async Task ApagarAsync(EntradaCampanha e)
     {

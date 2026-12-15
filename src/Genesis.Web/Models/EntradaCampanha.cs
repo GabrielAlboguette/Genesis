@@ -14,4 +14,6 @@ public sealed class EntradaCampanha
     public string? Status { get; set; }
     public DateOnly? DataSessao { get; set; }
     public DateTimeOffset CriadoEm { get; set; }
+    /// <summary>Mesas que podem ler (vazio = todas as mesas)</summary>
+    public List<Guid> Mesas { get; set; } = [];
 }
