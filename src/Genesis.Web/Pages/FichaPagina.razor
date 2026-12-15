@@ -959,8 +959,82 @@ else
 
             case "anotacoes":
                 <section class="bloco">
-                    <h2>Anotações</h2>
-                    <textarea class="anotacoes" rows="18" @bind="ficha.Dados.Anotacoes"></textarea>
+                    <div class="cabecalho-linha">
+                        <h2>Cadernetas</h2>
+                        <button type="button" class="botao" @onclick="NovaCaderneta">📓 Adicionar Caderneta</button>
+                    </div>
+                    @if (ficha.Dados.Cadernetas.Count > 0)
+                    {
+                        <div class="caderneta-filtros">
+                            <CampoBusca @bind-Valor="buscaCaderneta" Placeholder="Buscar nas cadernetas…" />
+                            <select @bind="filtroCategoria">
+                                <option value="">Todas as categorias</option>
+                                @foreach (var cat in CategoriasCadernetas)
+                                {
+                                    <option value="@cat">@cat</option>
+                                }
+                            </select>
+                        </div>
+                    }
+                    <datalist id="categorias-caderneta">
+                        @foreach (var cat in CategoriasCadernetas.Union(new[] { "Investigação", "Herbalismo", "Personagens", "Lugares", "Missões", "Itens", "Criaturas" }).Distinct())
+                        {
+                            <option value="@cat"></option>
+                        }
+                    </datalist>
+                    @if (ficha.Dados.Cadernetas.Count == 0)
+                    {
+                        <p class="nota">Nenhuma caderneta ainda. Crie uma para cada assunto: uma investigação, uma planta estranha, um NPC…</p>
+                    }
+                    else if (!CadernetasVisiveis.Any())
+                    {
+                        <p class="nota">Nenhuma caderneta encontrada com esse filtro.</p>
+                    }
+                    <div class="cadernetas">
+                        @foreach (var cadItem in CadernetasVisiveis)
+                        {
+                            var cad = cadItem;
+                            var aberta = cadernetasAbertas.Contains(cad.Id);
+                            <div class="caderneta @(aberta ? "aberta" : "")">
+                                <div class="caderneta-topo" @onclick="() => AlternarCaderneta(cad.Id)">
+                                    <span class="seta">@(aberta ? "▾" : "▸")</span>
+                                    <strong>@(string.IsNullOrWhiteSpace(cad.Nome) ? "(sem nome)" : cad.Nome)</strong>
+                                    @if (!string.IsNullOrWhiteSpace(cad.Categoria))
+                                    {
+                                        <span class="selo-categoria">@cad.Categoria</span>
+                                    }
+                                </div>
+                                @if (aberta)
+                                {
+                                    <div class="caderneta-corpo">
+                                        <div class="caderneta-campos">
+                                            <label>Nome <input @bind="cad.Nome" @bind:event="oninput" @bind:after="Alterou" placeholder="Ex.: Investigação de Nigto" /></label>
+                                            <label>Categoria <input list="categorias-caderneta" @bind="cad.Categoria" @bind:after="Alterou" placeholder="Ex.: Investigação" /></label>
+                                        </div>
+                                        <textarea class="caderneta-texto" rows="10" @bind="cad.Texto" @bind:after="Alterou" placeholder="Escreva aqui tudo o que descobrir…"></textarea>
+                                        <div class="acoes-linha">
+                                            <button type="button" class="botao secundario" @onclick="() => cadernetasAbertas.Remove(cad.Id)">Fechar</button>
+                                            @if (apagandoCaderneta == cad.Id)
+                                            {
+                                                <span class="confirmar-apagar">
+                                                    <button type="button" class="link perigo" @onclick="() => ApagarCaderneta(cad)">confirmar exclusão</button>
+                                                    <button type="button" class="link" @onclick="() => apagandoCaderneta = null">cancelar</button>
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <button type="button" class="link perigo" @onclick="() => apagandoCaderneta = cad.Id">apagar caderneta</button>
+                                            }
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </section>
+                <section class="bloco">
+                    <h2>Anotações gerais</h2>
+                    <textarea class="anotacoes" rows="12" @bind="ficha.Dados.Anotacoes"></textarea>
                 </section>
                 break;
         }
@@ -1256,6 +1330,47 @@ else
     }
 
     private bool organizando;
+
+    // ===== Cadernetas =====
+    private string buscaCaderneta = "";
+    private string filtroCategoria = "";
+    private readonly HashSet<string> cadernetasAbertas = [];
+
+    private IEnumerable<string> CategoriasCadernetas => ficha!.Dados.Cadernetas
+        .Select(c => c.Categoria.Trim()).Where(c => c.Length > 0)
+        .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(c => c);
+
+    private IEnumerable<Caderneta> CadernetasVisiveis => ficha!.Dados.Cadernetas.Where(c =>
+        (filtroCategoria == "" || string.Equals(c.Categoria.Trim(), filtroCategoria, StringComparison.OrdinalIgnoreCase)) &&
+        (string.IsNullOrWhiteSpace(buscaCaderneta) ||
+         c.Nome.Contains(buscaCaderneta, StringComparison.OrdinalIgnoreCase) ||
+         c.Categoria.Contains(buscaCaderneta, StringComparison.OrdinalIgnoreCase) ||
+         c.Texto.Contains(buscaCaderneta, StringComparison.OrdinalIgnoreCase)));
+
+    private void NovaCaderneta()
+    {
+        var cad = new Caderneta();
+        ficha!.Dados.Cadernetas.Insert(0, cad);
+        cadernetasAbertas.Add(cad.Id);
+        buscaCaderneta = "";
+        filtroCategoria = "";
+        alterado = true;
+    }
+
+    private void AlternarCaderneta(string id)
+    {
+        if (!cadernetasAbertas.Remove(id)) cadernetasAbertas.Add(id);
+    }
+
+    private string? apagandoCaderneta;
+
+    private void ApagarCaderneta(Caderneta cad)
+    {
+        ficha!.Dados.Cadernetas.Remove(cad);
+        cadernetasAbertas.Remove(cad.Id);
+        apagandoCaderneta = null;
+        alterado = true;
+    }
 
     /// <summary>Aplica a ordem escolhida pelo jogador; o que nunca foi movido fica na ordem do livro.</summary>
     private List<Skill> Ordenar(IEnumerable<Skill> lista)

@@ -127,6 +127,7 @@ public sealed class FichaDados
     public List<ItemInventario> Inventario { get; set; } = [];
     public List<Contato> Contatos { get; set; } = [];
     public string Anotacoes { get; set; } = "";
+    public List<Caderneta> Cadernetas { get; set; } = [];
 
     /// <summary>Garante que todos os atributos, slots e campos de bônus existem (para os formulários).</summary>
     public void Normalizar()
@@ -141,6 +142,7 @@ public sealed class FichaDados
         Magias ??= [];
         HabilidadesUnicas ??= [];
         OrdemHabilidades ??= [];
+        Cadernetas ??= [];
         foreach (var h in HabilidadesUnicas) h.Bonus ??= new();
         PdUsados ??= new();
         Subclasse ??= "";
@@ -205,4 +207,15 @@ public sealed class HabilidadeUnica
     public int Pd { get; set; }
     /// <summary>Bônus passivos que a habilidade dá na ficha, ex.: {"FOR": 5}</summary>
     public Dictionary<string, int> Bonus { get; set; } = new();
+}
+
+
+/// <summary>Uma caderneta de anotações (ex.: "Investigação de Nigto", categoria "Investigação").</summary>
+public class Caderneta
+{
+    public string Id { get; set; } = "cad-" + Guid.NewGuid().ToString("N")[..8];
+    public string Nome { get; set; } = "";
+    public string Categoria { get; set; } = "";
+    public string Texto { get; set; } = "";
+    public DateTime Criada { get; set; } = DateTime.UtcNow;
 }
