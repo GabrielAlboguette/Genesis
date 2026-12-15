@@ -392,7 +392,7 @@ select option:disabled { color: #6b6480; }
 .busca-npc { background: #100e18; color: var(--texto); border: 1px solid var(--borda); border-radius: 7px; padding: .4rem .6rem; font: inherit; }
 
 /* ===== Subir de nível ===== */
-.subir-btn { margin-bottom: .6rem; }
+.subir-btn { margin: 1rem 0 .6rem; }
 .subida { border-color: var(--ouro); }
 .ganhos { padding-left: 1.2rem; margin: .4rem 0 .8rem; }
 .ganhos li { margin: .2rem 0; }

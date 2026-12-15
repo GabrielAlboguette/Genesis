@@ -36,7 +36,7 @@
             @for (var i = mensagens.Count - 1; i >= 0; i--)
             {
                 var m = mensagens[i];
-                <div class="msg msg-@m.Tipo @(m.Sussurro ? "sussurro" : "") @(m.SomenteGm ? "so-gm" : "") @(m.UserId == meuId ? "minha" : "")">
+                <div @key="m.Id" class="msg msg-@m.Tipo @(m.Sussurro ? "sussurro" : "") @(m.SomenteGm ? "so-gm" : "") @(m.UserId == meuId ? "minha" : "")">
                     <div class="msg-topo">
                         <strong>@m.Autor</strong>
                         @if (Perfis.EhGm && MesasSvc.Atual is null && MesasSvc.Nome(m.MesaId) is string nomeMesa)
@@ -573,6 +573,13 @@
     /// <summary>Rolagens que chegaram agora: o dado gira antes de mostrar o resultado</summary>
     private readonly HashSet<long> animar = [];
 
+    /// <summary>Depois que o dado parou, a rolagem deixa de ser "nova" (não anima de novo).</summary>
+    private async Task EncerrarAnimacaoAsync(List<long> ids)
+    {
+        await Task.Delay(2500);
+        foreach (var id in ids) animar.Remove(id);
+    }
+
     /// <summary>
     /// Confere se alguma mensagem que está na tela foi apagada (pelo ✕ ou pelo "Limpar Rolagens")
     /// e tira da tela de todo mundo, sem precisar de F5.
@@ -601,7 +608,9 @@
             if (novas.Count > 0)
             {
                 var realmenteNovas = novas.Where(n => mensagens.All(m => m.Id != n.Id)).ToList();
-                foreach (var n in realmenteNovas.Where(n => n.Tipo == "rolagem")) animar.Add(n.Id);
+                var rolagensNovas = realmenteNovas.Where(n => n.Tipo == "rolagem").Select(n => n.Id).ToList();
+                foreach (var id in rolagensNovas) animar.Add(id);
+                if (rolagensNovas.Count > 0) _ = EncerrarAnimacaoAsync(rolagensNovas);
                 var sussurro = realmenteNovas.FirstOrDefault(n => n.UserId != meuId
                     && (n.ParaUserId == meuId || (Perfis.EhGm && n.ParaGm && n.Tipo == "texto")));
                 if (sussurro is not null) await AvisarAsync("sussurro", $"💬 Sussurro de {sussurro.Autor}");
