@@ -7,6 +7,7 @@
 @inject RetratoService Retratos
 @inject Visibilidade Vis
 @inject MesaService MesasSvc
+@inject IJSRuntime JS
 
 <PageTitle>Combate — Gênesis</PageTitle>
 
@@ -93,7 +94,7 @@ else
                 <p class="nota">🎲 @ultima.Rotulo: <strong>@ultima.Total</strong> (@ultima.Expressao · [@ultima.DadosTexto])</p>
             }
 
-            <div class="combate-lista">
+            <div class="combate-lista" data-arrastar="combate:ordem">
                 @for (var i = 0; i < combate.Participantes.Count; i++)
                 {
                     var p = combate.Participantes[i];
@@ -103,6 +104,7 @@ else
                     var calc = f is null ? null : Calculo(f);
                     <div class="combatente @(vez ? "vez" : "") @p.Tipo @(p.Oculto ? "oculto" : "")">
                         <div class="combatente-topo">
+                            <span class="alca-arrastar" title="Arraste para mudar a ordem">⠿</span>
                             <input class="mini ini-input" type="number" title="Iniciativa" @bind="p.Iniciativa" @bind:after="SalvarAsync" />
                             <button class="dado-btn mini-dado" title="Rolar iniciativa" disabled="@ocupado" @onclick="() => RolarIniciativaAsync(p)">🎲</button>
                             @if (f is not null && RetratoService.Escolher(retratos.GetValueOrDefault(f.Id), f.Dados.RetratoUrl) is string img)
@@ -399,6 +401,36 @@ else
         await SalvarAsync();
     }
 
+    private DotNetObjectReference<CombatePagina>? refArrastar;
+
+    protected override async Task OnAfterRenderAsync(bool primeira)
+    {
+        if (!Perfis.EhGm) return;
+        try
+        {
+            refArrastar ??= DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("genesis.varrer", refArrastar, "combate");
+        }
+        catch { }
+    }
+
+    /// <summary>Arrastou um combatente: muda a ordem e a "vez" continua com a mesma pessoa.</summary>
+    [JSInvokable]
+    public async Task MoverArrastado(string chave, int de, int para)
+    {
+        if (combate is null || chave != "combate:ordem") return;
+        var lista = combate.Participantes;
+        if (de < 0 || para < 0 || de >= lista.Count || para >= lista.Count) return;
+        var daVez = combate.Turno >= 0 && combate.Turno < lista.Count ? lista[combate.Turno] : null;
+        var p = lista[de];
+        lista.RemoveAt(de);
+        lista.Insert(para, p);
+        if (daVez is not null) combate.Turno = lista.IndexOf(daVez);
+        StateHasChanged();
+        await SalvarAsync();
+        StateHasChanged();
+    }
+
     private async Task OrdenarAsync()
     {
         if (combate is null) return;
@@ -599,6 +631,7 @@ else
 
     public void Dispose()
     {
+        refArrastar?.Dispose();
         MesasSvc.Mudou -= AoMudarMesa;
         cts?.Cancel();
         cts?.Dispose();

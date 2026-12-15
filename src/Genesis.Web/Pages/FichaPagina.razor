@@ -7,6 +7,7 @@
 @inject DiscordService Discord
 @inject RetratoService Retratos
 @inject Visibilidade Vis
+@inject IJSRuntime JS
 @implements IDisposable
 
 <PageTitle>@(ficha?.NomePersonagem ?? "Ficha") — Gênesis</PageTitle>
@@ -475,7 +476,7 @@ else
                 </div>
                 @if (organizando)
                 {
-                    <p class="aviso">Use ▲ e ▼ em cada cartão para mudar a ordem dentro da seção. Depois clique em <strong>Salvar ficha</strong>.</p>
+                    <p class="aviso">Arraste cada cartão pela alça <strong>⠿</strong> (ou use ▲ e ▼) para mudar a ordem dentro da seção. Depois clique em <strong>Salvar ficha</strong>.</p>
                 }
                 @if (AvisoSubclasse is string aviso)
                 {
@@ -489,8 +490,8 @@ else
                         {
                             <p class="nota">@(proximas.Count > 0 ? $"Nenhuma habilidade liberada ainda — a primeira chega no nível {proximas[0].Nivel}." : "Nada aqui ainda.")</p>
                         }
-                        <div class="skills">
-                            @{ var ordenada = Ordenar(lista); }
+                        @{ var ordenada = Ordenar(lista); var chaveSec = $"ficha:sec-{titulo}"; arrastaveis[chaveSec] = (de, para) => ReordenarSecao(ordenada, de, para); }
+                        <div class="skills" data-arrastar="@chaveSec" data-arrastar-ativo="@(organizando ? "true" : "false")">
                             @for (var i = 0; i < ordenada.Count; i++)
                             {
                                 var sk = ordenada[i];
@@ -530,7 +531,8 @@ else
                     {
                         <p class="nota">Nenhuma ainda.</p>
                     }
-                    <div class="skills">
+                    @{ arrastaveis["ficha:unicas"] = (de, para) => MoverIndice(ficha.Dados.HabilidadesUnicas, de, para); }
+                    <div class="skills" data-arrastar="ficha:unicas" data-arrastar-ativo="@(organizando ? "true" : "false")">
                         @foreach (var hab in ficha.Dados.HabilidadesUnicas)
                         {
                             var h = hab;
@@ -619,6 +621,10 @@ else
                             {
                                 <div class="skill unica @(bloqueada ? "esgotada" : "") @(usoAtivo == h.Id ? "em-uso" : "")">
                                     <div class="skill-topo">
+                                        @if (organizando)
+                                        {
+                                            <span class="alca-arrastar" title="Arraste para mudar a ordem">⠿</span>
+                                        }
                                         <h4>@h.Nome <small class="selo-nivel">única</small></h4>
                                         @if (organizando)
                                         {
@@ -689,8 +695,8 @@ else
                     {
                         <p class="nota">🛡️ Usando armadura pesada: alguns feats mudam ou ficam indisponíveis.</p>
                     }
-                    <div class="skills">
-                        @{ var feats = Escolhidas(ficha.Dados.Feats).ToList(); }
+                    <div class="skills" data-arrastar="ficha:feats" data-arrastar-ativo="@(organizando ? "true" : "false")">
+                        @{ var feats = Escolhidas(ficha.Dados.Feats).ToList(); arrastaveis["ficha:feats"] = (de, para) => ReordenarIds(ficha.Dados.Feats, feats.Select(x => x.Id).ToList(), de, para); }
                         @for (var i = 0; i < feats.Count; i++)
                         {
                             var sk = feats[i];
@@ -729,8 +735,8 @@ else
                 <section class="bloco">
                     <h2>Magias</h2>
                     <p class="nota">Liberadas até o @(SkillService.NivelMagiaMaximo(NivelConjurador))º nível pelo nível @NivelConjurador @(TemConjuradora ? "da classe conjuradora" : "do personagem") (1º no nv 1 · 2º no nv 5 · 3º no nv 10 · 4º no nv 15). Acerto mágico = 1d20 + atributo da escola; CD Mágica = Proficiência + atributo da escola.</p>
-                    <div class="skills">
-                        @{ var magias = Escolhidas(ficha.Dados.Magias).ToList(); }
+                    <div class="skills" data-arrastar="ficha:magias" data-arrastar-ativo="@(organizando ? "true" : "false")">
+                        @{ var magias = Escolhidas(ficha.Dados.Magias).ToList(); arrastaveis["ficha:magias"] = (de, para) => ReordenarIds(ficha.Dados.Magias, magias.Select(x => x.Id).ToList(), de, para); }
                         @for (var i = 0; i < magias.Count; i++)
                         {
                             var sk = magias[i];
@@ -816,12 +822,14 @@ else
                         <p class="nota">Itens: @c.PesoItens.ToString("0.##") kg · Peso total (com o personagem): <strong>@c.PesoTotal.ToString("0.##") kg</strong></p>
                     </div>
                     <table class="tabela inventario">
-                        <thead><tr><th>Item</th><th>Qtd.</th><th>Peso un.</th><th>Peso</th><th>Descrição</th><th></th></tr></thead>
-                        <tbody>
+                        <thead><tr><th class="col-alca"></th><th>Item</th><th>Qtd.</th><th>Peso un.</th><th>Peso</th><th>Descrição</th><th></th></tr></thead>
+                        @{ arrastaveis["ficha:inventario"] = (de, para) => MoverIndice(ficha.Dados.Inventario, de, para); }
+                        <tbody data-arrastar="ficha:inventario">
                             @foreach (var item in ficha.Dados.Inventario)
                             {
                                 var it = item;
                                 <tr>
+                                    <td class="col-alca"><span class="alca-arrastar" title="Arraste para mudar a ordem">⠿</span></td>
                                     <td><input @bind="it.Nome" /></td>
                                     <td><input class="mini" type="number" step="1" @bind="it.Quantidade" /></td>
                                     <td><input class="mini" type="number" step="0.1" @bind="it.PesoUnitario" /></td>
@@ -990,13 +998,18 @@ else
                     {
                         <p class="nota">Nenhuma caderneta encontrada com esse filtro.</p>
                     }
-                    <div class="cadernetas">
+                    @{ var filtrando = buscaCaderneta.Trim() != "" || filtroCategoria != ""; arrastaveis["ficha:cadernetas"] = (de, para) => MoverIndice(ficha.Dados.Cadernetas, de, para); }
+                    <div class="cadernetas" data-arrastar="ficha:cadernetas" data-arrastar-ativo="@(filtrando ? "false" : "true")">
                         @foreach (var cadItem in CadernetasVisiveis)
                         {
                             var cad = cadItem;
                             var aberta = cadernetasAbertas.Contains(cad.Id);
                             <div class="caderneta @(aberta ? "aberta" : "")">
                                 <div class="caderneta-topo" @onclick="() => AlternarCaderneta(cad.Id)">
+                                    @if (!filtrando)
+                                    {
+                                        <span class="alca-arrastar" title="Arraste para mudar a ordem" @onclick:stopPropagation="true">⠿</span>
+                                    }
                                     <span class="seta">@(aberta ? "▾" : "▸")</span>
                                     <strong>@(string.IsNullOrWhiteSpace(cad.Nome) ? "(sem nome)" : cad.Nome)</strong>
                                     @if (!string.IsNullOrWhiteSpace(cad.Categoria))
@@ -1330,6 +1343,47 @@ else
     }
 
     private bool organizando;
+
+    // ===== Arrastar para organizar =====
+    // Cada lista arrastável se registra aqui ao desenhar; o JS chama MoverArrastado(chave, de, para).
+    private readonly Dictionary<string, Action<int, int>> arrastaveis = new();
+    private DotNetObjectReference<FichaPagina>? refArrastar;
+
+    [JSInvokable]
+    public void MoverArrastado(string chave, int de, int para)
+    {
+        if (!arrastaveis.TryGetValue(chave, out var mover)) return;
+        mover(de, para);
+        alterado = true;
+        StateHasChanged();
+    }
+
+    private static void MoverIndice<T>(List<T> lista, int de, int para)
+    {
+        if (de < 0 || de >= lista.Count || para < 0 || para >= lista.Count || de == para) return;
+        var item = lista[de];
+        lista.RemoveAt(de);
+        lista.Insert(para, item);
+    }
+
+    /// <summary>Reordena só os ids exibidos; ids que não aparecem (ex.: removidos do livro) vão para o fim.</summary>
+    private static void ReordenarIds(List<string> lista, List<string> exibidos, int de, int para)
+    {
+        MoverIndice(exibidos, de, para);
+        var resto = lista.Where(id => !exibidos.Contains(id)).ToList();
+        lista.Clear();
+        lista.AddRange(exibidos);
+        lista.AddRange(resto);
+    }
+
+    private void ReordenarSecao(List<Skill> secao, int de, int para)
+    {
+        var ids = secao.Select(x => x.Id).ToList();
+        MoverIndice(ids, de, para);
+        var ordem = ficha!.Dados.OrdemHabilidades;
+        ordem.RemoveAll(ids.Contains);
+        ordem.AddRange(ids);
+    }
 
     // ===== Cadernetas =====
     private string buscaCaderneta = "";
@@ -1745,10 +1799,21 @@ else
         }
     }
 
+    protected override async Task OnAfterRenderAsync(bool primeira)
+    {
+        try
+        {
+            refArrastar ??= DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("genesis.varrer", refArrastar, "ficha");
+        }
+        catch { }
+    }
+
     public void Dispose()
     {
         cts?.Cancel();
         cts?.Dispose();
+        refArrastar?.Dispose();
     }
 
     // ---------------------------------------------------------------- Subir de nível

@@ -4,6 +4,7 @@
 @inject DataApi Db
 @inject Visibilidade Vis
 @inject MesaService MesasSvc
+@inject IJSRuntime JS
 
 <section class="chat-componente @(Lateral ? "chat-no-lado" : "painel chat-pagina")">
     <div class="cabecalho-linha">
@@ -188,10 +189,13 @@
                     Ex.: <code>Martelo divino</code> = <code>1d6+20</code> e <code>Tiro divino</code> = <code>{Martelo divino}+1d10</code> rola <code>(1d6+20)+1d10</code>.
                     Usa o "Como" e o "Para" escolhidos acima.
                 </p>
+                <div class="macros-lista" data-arrastar="chat:macros">
                 @foreach (var m in macros)
                 {
                     var mac = m;
+                    <div class="macro-item">
                     <div class="linha-macro">
+                        <span class="alca-arrastar" title="Arraste para mudar a ordem">⠿</span>
                         <input @bind="mac.Nome" maxlength="40" placeholder="Nome" />
                         <input @bind="mac.Comando" @bind:event="oninput" maxlength="300" placeholder="1d20+5 ou /r 1d20+5 Ataque" />
                         <button type="button" class="botao-mini" @onclick="() => SalvarMacroAsync(mac)">salvar</button>
@@ -207,8 +211,11 @@
                         </select>
                         <small class="nota">= @Expandir(mac.Comando, mac.Nome)</small>
                     </div>
+                    </div>
                 }
+                </div>
                 <div class="linha-macro">
+                    <span></span>
                     <input @bind="novaMacroNome" @bind:event="oninput" maxlength="40" placeholder="Nome (ex.: Martelo divino)" />
                     <input @bind="novaMacroComando" @bind:event="oninput" maxlength="300" placeholder="1d6+20 ou {Outra macro}+1d10" />
                     <button type="button" class="botao-mini" disabled="@(string.IsNullOrWhiteSpace(novaMacroNome) || string.IsNullOrWhiteSpace(novaMacroComando))" @onclick="CriarMacroAsync">+ criar</button>
@@ -335,6 +342,35 @@
             await CarregarMacrosAsync();
         }
         catch (Exception ex) { erro = ex.Message; }
+    }
+
+    private DotNetObjectReference<ChatPainel>? refArrastar;
+
+    protected override async Task OnAfterRenderAsync(bool primeira)
+    {
+        try
+        {
+            refArrastar ??= DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("genesis.varrer", refArrastar, "chat");
+        }
+        catch { }
+    }
+
+    [JSInvokable]
+    public async Task MoverArrastado(string chave, int de, int para)
+    {
+        if (chave != "chat:macros" || de < 0 || para < 0 || de >= macros.Count || para >= macros.Count) return;
+        var m = macros[de];
+        macros.RemoveAt(de);
+        macros.Insert(para, m);
+        StateHasChanged();
+        try
+        {
+            // grava a nova ordem só das macros que mudaram de posição
+            for (var i = Math.Min(de, para); i <= Math.Max(de, para); i++)
+                await Db.AtualizarAsync($"macros?id=eq.{macros[i].Id}", new { ordem = i });
+        }
+        catch (Exception ex) { erro = ex.Message; StateHasChanged(); }
     }
 
     private async Task SalvarMacroAsync(Macro m)
@@ -664,6 +700,7 @@
 
     public void Dispose()
     {
+        refArrastar?.Dispose();
         MesasSvc.Mudou -= AoMudarMesa;
         cts?.Cancel();
         cts?.Dispose();

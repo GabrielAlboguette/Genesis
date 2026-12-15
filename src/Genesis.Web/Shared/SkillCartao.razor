@@ -2,6 +2,10 @@
 
 <div class="skill @(Bloqueada ? "esgotada" : "") @(EmUso ? "em-uso" : "")">
     <div class="skill-topo">
+        @if (Organizando)
+        {
+            <span class="alca-arrastar" title="Arraste para mudar a ordem">⠿</span>
+        }
         <h4>
             @Skill.Nome
             @if (Skill.Nivel is int n && Skill.Tipo != "magia")
