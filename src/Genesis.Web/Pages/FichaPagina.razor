@@ -209,7 +209,7 @@ else
 
         @if (ultimaRolagem is not null || erroRolagem is not null)
         {
-            <div class="resultado-rolagem @(ultimaRolagem?.Critico == true ? "critico" : "") @(ultimaRolagem?.FalhaCritica == true ? "falha" : "")">
+            <div @key="ultimaRolagem" class="resultado-rolagem animar @(ultimaRolagem?.Critico == true ? "critico" : "") @(ultimaRolagem?.FalhaCritica == true ? "falha" : "")">
                 @if (erroRolagem is not null)
                 {
                     <span class="erro">@erroRolagem</span>
@@ -225,7 +225,7 @@ else
                     <span class="nota">@ultimaRolagem.Expressao · dados [@ultimaRolagem.DadosTexto]</span>
                     @if (ultimaRolagem.Critico) { <span class="selo-critico">20 natural!</span> }
                     @if (ultimaRolagem.FalhaCritica) { <span class="selo-falha">1 natural</span> }
-                    <span class="total-rolagem">@ultimaRolagem.Total</span>
+                    <span class="total-rolagem"><span class="dado-gira"><IconeD20 /></span><span class="valor">@ultimaRolagem.Total</span></span>
                 }
                 <button type="button" class="link" @onclick="() => { ultimaRolagem = null; erroRolagem = null; }">fechar</button>
             </div>

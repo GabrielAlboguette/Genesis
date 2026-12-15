@@ -62,8 +62,8 @@
 
                     @if (m.Tipo == "rolagem" && m.Rolagem is not null)
                     {
-                        <div class="msg-rolagem @(m.Rolagem.Natural == 20 ? "critico" : "") @(m.Rolagem.Natural == 1 ? "falha" : "")">
-                            <span class="total-rolagem">@m.Rolagem.Total</span>
+                        <div class="msg-rolagem @(m.Rolagem.Natural == 20 ? "critico" : "") @(m.Rolagem.Natural == 1 ? "falha" : "") @(animar.Contains(m.Id) ? "animar" : "")">
+                            <span class="total-rolagem"><span class="dado-gira"><IconeD20 /></span><span class="valor">@m.Rolagem.Total</span></span>
                             <span>
                                 @if (!string.IsNullOrWhiteSpace(m.Texto)) { <span>@m.Texto</span> <br /> }
                                 <small class="nota">@m.Rolagem.Detalhe</small>
@@ -517,6 +517,8 @@
     private int ciclosDesdeConferencia;
     /// <summary>Maior id já recebido (não volta atrás quando mensagens são apagadas)</summary>
     private long ultimoId;
+    /// <summary>Rolagens que chegaram agora: o dado gira antes de mostrar o resultado</summary>
+    private readonly HashSet<long> animar = [];
 
     /// <summary>
     /// Confere se alguma mensagem que está na tela foi apagada (pelo ✕ ou pelo "Limpar Rolagens")
@@ -546,6 +548,7 @@
             if (novas.Count > 0)
             {
                 var realmenteNovas = novas.Where(n => mensagens.All(m => m.Id != n.Id)).ToList();
+                foreach (var n in realmenteNovas.Where(n => n.Tipo == "rolagem")) animar.Add(n.Id);
                 mensagens.AddRange(realmenteNovas);
                 ultimoId = Math.Max(ultimoId, novas.Max(n => n.Id));
                 if (!Aberto)
