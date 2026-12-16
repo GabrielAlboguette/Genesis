@@ -22,7 +22,12 @@ public sealed class FichaCalculo(Ficha ficha, int bonusHpClasse, int bonusHpCor)
     /// <summary>Equipamentos + habilidades únicas.</summary>
     public int BonusPassivo(string chave) => BonusItens(chave) + BonusUnicas(chave);
 
-    public int Total(string atributo) => Base(atributo) + BonusPassivo(atributo);
+    /// <summary>"Aumento no Valor de Habilidade" da raça e da sub-raça.</summary>
+    public Dictionary<string, int> BonusRacialAtual => BonusRacial.Calcular(ficha.Raca, D.SubRaca, D.EscolhasRaciais);
+
+    public int BonusRaca(string atributo) => BonusRacialAtual.GetValueOrDefault(atributo);
+
+    public int Total(string atributo) => Base(atributo) + BonusRaca(atributo) + BonusPassivo(atributo);
 
     // ---------- Armadura pesada e feats com efeito automático ----------
 

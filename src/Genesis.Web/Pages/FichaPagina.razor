@@ -439,7 +439,7 @@ else
                             · Pontos extras <input class="mini" type="number" @bind="ficha.Dados.PontosExtras" />
                         </p>
                         <table class="tabela">
-                            <thead><tr><th>Atributo</th><th>Base</th><th>Itens</th><th>Total</th><th></th></tr></thead>
+                            <thead><tr><th>Atributo</th><th>Base</th><th title="Aumento no Valor de Habilidade da raça e da sub-raça">Raça</th><th>Itens</th><th>Total</th><th></th></tr></thead>
                             <tbody>
                                 @foreach (var a in Regras.Atributos)
                                 {
@@ -447,6 +447,7 @@ else
                                     <tr>
                                         <td>@a.Nome</td>
                                         <td><input class="mini" type="number" min="0" @bind="ficha.Dados.Atributos[sigla]" /></td>
+                                        <td class="nota">@(c.BonusRaca(sigla) == 0 ? "" : Sinal(c.BonusRaca(sigla)))</td>
                                         <td class="nota">@Sinal(c.BonusItens(sigla))</td>
                                         <td><strong>@c.Total(sigla)</strong></td>
                                         <td><button type="button" class="dado-btn" disabled="@rolando"
@@ -455,6 +456,42 @@ else
                                 }
                             </tbody>
                         </table>
+
+                        @{ var regrasRaca = BonusRacial.Regras(ficha.Raca, ficha.Dados.SubRaca).ToList(); }
+                        @if (regrasRaca.Count > 0)
+                        {
+                            <div class="bonus-raca">
+                                <span class="nota">🧬 Bônus da raça (soma sozinho):</span>
+                                @foreach (var (chaveRaca, regra) in regrasRaca)
+                                {
+                                    var chaveR = chaveRaca;
+                                    var regraR = regra;
+                                    if (regraR.Fixo)
+                                    {
+                                        <span class="selo-raca">@BonusRacial.Texto(regraR)</span>
+                                    }
+                                    else
+                                    {
+                                        var escolhidos = BonusRacial.Escolhidos(regraR, ficha.Dados.EscolhasRaciais, chaveR);
+                                        <span class="selo-raca @(escolhidos.Count < regraR.Escolhas ? "pendente" : "")">
+                                            +@regraR.Pontos (@regraR.Origem):
+                                            @for (var n = 0; n < regraR.Escolhas; n++)
+                                            {
+                                                var pos = n;
+                                                var atual = pos < escolhidos.Count ? escolhidos[pos] : "";
+                                                <select value="@atual" @onchange="e => EscolherRaca(chaveR, regraR, pos, e.Value?.ToString())">
+                                                    <option value="">escolha…</option>
+                                                    @foreach (var op in regraR.Opcoes.Where(o => o == atual || !escolhidos.Contains(o)))
+                                                    {
+                                                        <option value="@op">@op</option>
+                                                    }
+                                                </select>
+                                            }
+                                        </span>
+                                    }
+                                }
+                            </div>
+                        }
 
                         <h2>Recursos</h2>
                         <table class="tabela">
@@ -1985,6 +2022,8 @@ else
         {
             ficha.SincronizarClasses();
             await TrazerDanoDoServidorAsync();
+            // o servidor usa este valor nas rolagens
+            ficha.Dados.BonusRacial = BonusRacial.Calcular(ficha.Raca, ficha.Dados.SubRaca, ficha.Dados.EscolhasRaciais);
             var salvas = await Db.AtualizarRetornandoAsync<Ficha>($"fichas?id=eq.{ficha.Id}", new
             {
                 nome_personagem = ficha.NomePersonagem.Trim(),
@@ -2077,6 +2116,16 @@ else
     private List<CondicaoAtiva> condicoesAtivas = [];
 
     private string? avisoCartao;
+
+    /// <summary>Escolhe o atributo de um bônus de raça com opção (ex.: "+1 FOR ou DES").</summary>
+    private void EscolherRaca(string chave, BonusRacial.Regra regra, int posicao, string? atributo)
+    {
+        var atuais = BonusRacial.Escolhidos(regra, ficha!.Dados.EscolhasRaciais, chave);
+        while (atuais.Count <= posicao) atuais.Add("");
+        atuais[posicao] = regra.Opcoes.Contains(atributo) ? atributo! : "";
+        ficha.Dados.EscolhasRaciais[chave] = atuais.Where(a => a != "").Distinct().ToList();
+        alterado = true;
+    }
 
     // ===== Trocas entre jogadores =====
     private sealed class AlvoTroca { public Guid Id { get; set; } public string Nome { get; set; } = ""; }

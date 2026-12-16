@@ -91,6 +91,10 @@ public sealed class FichaDados
     /// <summary>Subclasse da classe principal (mantido por compatibilidade)</summary>
     public string Subclasse { get; set; } = "";
     public string SubRaca { get; set; } = "";
+    /// <summary>Atributo escolhido para o bônus da raça ("raca") e da sub-raça ("sub") quando há opção</summary>
+    public Dictionary<string, List<string>> EscolhasRaciais { get; set; } = new();
+    /// <summary>Bônus da raça já calculado (o servidor soma isto nas rolagens)</summary>
+    public Dictionary<string, int> BonusRacial { get; set; } = new();
 
     // Feats e magias escolhidos (ids de wwwroot/data/skills.json)
     public List<string> Feats { get; set; } = [];
@@ -161,6 +165,8 @@ public sealed class FichaDados
         PdUsados ??= new();
         Subclasse ??= "";
         SubRaca ??= "";
+        EscolhasRaciais ??= new();
+        BonusRacial ??= new();
         Inventario ??= [];
         Contatos ??= [];
         Equipamentos ??= new();
