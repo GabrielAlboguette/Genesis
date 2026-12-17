@@ -111,7 +111,7 @@
             }
             else
             {
-                <div class="cabecalho-linha">
+                <div class="cabecalho-linha topo-cartao">
                     <h2>
                         @(string.IsNullOrWhiteSpace(e.Titulo) ? "(sem título)" : e.Titulo)
                         @if (e.Tipo == "quest") { <small class="selo-quest @e.Status">@NomeStatus(e.Status)</small> }

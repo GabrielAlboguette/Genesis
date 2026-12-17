@@ -8,7 +8,9 @@
 
 <header class="topo">
     <a class="marca" href="">GÊNESIS <span>Ascension</span></a>
-    <nav>
+    <button type="button" class="botao-menu" aria-expanded="@(menuAberto ? "true" : "false")" aria-controls="menu-principal"
+            @onclick="() => menuAberto = !menuAberto">@(menuAberto ? "✕ Fechar" : "☰ Menu")</button>
+    <nav id="menu-principal" class="@(menuAberto ? "aberto" : "")">
         <NavLink href="" Match="NavLinkMatch.All">Início</NavLink>
         <NavLink href="livro">Livro</NavLink>
         <NavLink href="loja">Loja</NavLink>
@@ -76,6 +78,7 @@
 <footer class="rodape">Gênesis: Ascension — sistema de RPG de mesa</footer>
 
 @code {
+    private bool menuAberto;
     private ErrorBoundary? limiteErro;
 
     private bool chatAberto;
@@ -98,6 +101,7 @@
     private void AoNavegar(object? _, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) => InvokeAsync(() =>
     {
         limiteErro?.Recover(); // ao trocar de página, a página com erro sai da tela
+        menuAberto = false;    // no celular, o menu fecha ao escolher uma página
         StateHasChanged();
     });
 

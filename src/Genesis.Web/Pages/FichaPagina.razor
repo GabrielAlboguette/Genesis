@@ -549,7 +549,9 @@ else
                                                title="@(c.ProficienteDeFeat(pericia.Nome) ? "Proficiência dada por um feat" : null)"
                                                @onchange="e => AlternarPericia(pericia.Nome, e.Value is true)" />
                                         <span>@pericia.Nome</span>
-                                        <strong>@Sinal(c.Pericia(pericia))</strong>
+                                        @{ var pen = Sobrevivencia.Teste(ficha!.Dados, pericia.Atributo); }
+                                        <strong class="@(pen.Bonus < 0 || pen.Desvantagens.Count > 0 ? "com-penalidade" : "")"
+                                                title="@(pen.Bonus < 0 || pen.Desvantagens.Count > 0 ? string.Join(" · ", pen.Motivos.Concat(pen.Desvantagens)) : null)">@Sinal(c.Pericia(pericia) + pen.Bonus)@(pen.Desvantagens.Count > 0 ? " ⤓" : "")</strong>
                                         <button type="button" class="dado-btn mini-dado" disabled="@rolando"
                                                 @onclick:preventDefault="true"
                                                 @onclick="() => RolarTesteAsync(pericia.Nome, pericia.Atributo, c.Proficiente(pericia.Nome), pericia.Nome)">🎲</button>
@@ -929,6 +931,10 @@ else
                             }
                         </tbody>
                     </table>
+                    @if (ficha.Dados.Inventario.Count == 0)
+                    {
+                        <p class="nota">Inventário vazio. Use <strong>+ Item</strong>, adicione uma comida ou compre na aba Loja.</p>
+                    }
                     @if (avisoConsumo is not null) { <p class="nota">@avisoConsumo</p> }
                     <div class="acoes-linha">
                         <button type="button" class="botao secundario" @onclick="AdicionarItem">+ Item</button>
@@ -976,6 +982,10 @@ else
                             }
                         </tbody>
                     </table>
+                    @if (!LojaFiltrada.Any())
+                    {
+                        <p class="nota">Nenhum item encontrado.</p>
+                    }
                 </section>
                 break;
 

@@ -4,6 +4,8 @@
 @inject DataApi Db
 @inject NavigationManager Nav
 @inject RetratoService Retratos
+@inject MesaService MesasSvc
+@implements IDisposable
 
 <PageTitle>Fichas — Gênesis</PageTitle>
 
@@ -36,8 +38,17 @@
     }
     else
     {
+        @if (Perfis.EhGm && MesasSvc.NomeAtual is string mesaAtual)
+        {
+            <p class="nota">🎲 Mostrando as fichas da <strong>@mesaAtual</strong>. Escolha "Todas as mesas" no topo para ver todas.</p>
+        }
+        @{ var lista = fichas.Where(DaMesaAtual).ToList(); }
+        @if (lista.Count == 0)
+        {
+            <p class="nota">Nenhuma ficha nesta mesa. Para pôr uma ficha aqui, escolha a mesa dela no Painel do GM.</p>
+        }
         <div class="lista-fichas">
-            @foreach (var f in fichas)
+            @foreach (var f in lista)
             {
                 <a class="cartao ficha-cartao" href="@($"ficha/{f.Id}")">
                     @if (RetratoService.Escolher(retratos.GetValueOrDefault(f.Id), f.Retrato) is string img)
@@ -54,6 +65,10 @@
                     @if (Perfis.EhGm && f.DonoId != Auth.Usuario?.Id)
                     {
                         <p class="nota">Jogador: <strong>@(f.Perfis?.Nome ?? "?")</strong></p>
+                    }
+                    @if (Perfis.EhGm && MesasSvc.Atual is null && MesasSvc.Nome(f.MesaId) is string mesa)
+                    {
+                        <p><small class="selo-mesa">🎲 @mesa</small></p>
                     }
                 </a>
             }
@@ -73,8 +88,13 @@
         try
         {
             await Perfis.GarantirAsync();
+            if (Perfis.EhGm)
+            {
+                MesasSvc.Mudou += AoMudarMesa;
+                await MesasSvc.CarregarAsync();
+            }
             fichas = await Db.ListarAsync<Ficha>(
-                "fichas?select=id,dono_id,nome_personagem,raca,classe,cor,nivel,atualizado_em,perfis(nome),classes_resumo:dados->classes,retrato:dados->>retrato_url,enquadre:dados->retrato_enquadre&order=atualizado_em.desc");
+                "fichas?select=id,dono_id,nome_personagem,raca,classe,cor,nivel,atualizado_em,mesa_id,perfis(nome),classes_resumo:dados->classes,retrato:dados->>retrato_url,enquadre:dados->retrato_enquadre&order=atualizado_em.desc");
             try { retratos = await Retratos.ObterVariosAsync(fichas.Select(f => f.Id)); } catch { }
         }
         catch (Exception ex)
@@ -82,6 +102,12 @@
             erro = ex.Message;
         }
     }
+
+    private bool DaMesaAtual(Ficha f) => MesasSvc.Atual is not Guid atual || f.MesaId is null || f.MesaId == atual;
+
+    private void AoMudarMesa() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => MesasSvc.Mudou -= AoMudarMesa;
 
     private async Task CriarAsync()
     {

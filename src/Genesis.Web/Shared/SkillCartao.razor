@@ -78,9 +78,12 @@
         {
             <span class="cd">CD @(Proficiencia + TotalAtributo(cd)) <small>(Prof + @cd)</small></span>
         }
-        @if (Skill.Tipo == "magia" && Skill.Atributo is string atr && atr.Length == 3)
+        @if (Skill.Atributo is string atr && atr.Length == 3 && (Skill.Tipo == "magia" || AcertoNoTexto))
         {
-            <span class="cd">CD Mágica @(Proficiencia + TotalAtributo(atr))</span>
+            @if (Skill.Tipo == "magia")
+            {
+                <span class="cd">CD Mágica @(Proficiencia + TotalAtributo(atr))</span>
+            }
             <button type="button" class="dado-btn" disabled="@(Rolando || Bloqueada)" title="@(Bloqueada ? "Sem P.D.: espere o descanso longo" : null)"
                     @onclick="() => AoRolar.InvokeAsync(new SkillDado { Qtd = 1, Lados = 20, Atributo = atr })">🎲 Acerto (1d20 + @atr)</button>
         }
@@ -98,6 +101,9 @@
 </div>
 
 @code {
+    /// <summary>Habilidades que não são magia mas têm "Acerto: 1d20 + ATR" (ex.: Tiro de Mana).</summary>
+    private bool AcertoNoTexto => System.Text.RegularExpressions.Regex.IsMatch(Skill.Descricao ?? "", @"Acerto\s*:\s*1d20", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
     [Parameter, EditorRequired] public Skill Skill { get; set; } = default!;
     [Parameter] public int Proficiencia { get; set; }
     [Parameter] public Func<string, int> TotalAtributo { get; set; } = _ => 0;

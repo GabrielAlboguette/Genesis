@@ -35,13 +35,17 @@ else
         }
     </section>
 
+    @if (npcs.Count > 0 && !Filtrados.Any())
+    {
+        <p class="nota busca-resumo">Nenhum NPC com "@busca.Trim()".</p>
+    }
     <div class="npcs">
         @foreach (var n in Filtrados)
         {
             var npc = n;
             var aberto = editando == npc.Id;
             <section class="bloco npc @npc.Tipo">
-                <div class="cabecalho-linha">
+                <div class="cabecalho-linha topo-cartao">
                     <h2>@npc.Nome <small class="selo-nivel">@npc.Tipo · nv @npc.Nivel</small></h2>
                     <div class="acoes-linha">
                         <button class="link" @onclick="@(() => editando = aberto ? (Guid?)null : npc.Id)">@(aberto ? "fechar" : "editar")</button>

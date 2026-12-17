@@ -384,6 +384,10 @@ select option:disabled { color: #6b6480; }
 .estado.ferido { color: #ffb347; }
 .estado.caído { color: #ff7a7a; }
 .npcs { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 1rem; margin-top: 1rem; }
+/* nome longo quebra dentro do título; o "editar" fica sempre no canto direito */
+.cabecalho-linha.topo-cartao { flex-wrap: nowrap; align-items: flex-start; }
+.cabecalho-linha.topo-cartao > h2 { min-width: 0; }
+.cabecalho-linha.topo-cartao > .acoes-linha { flex: none; padding-top: .2rem; }
 .npc.chefe { border-color: #b8452f; }
 .npc-status { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .88rem; color: var(--texto-2); margin: .2rem 0 .5rem; }
 .npc-status strong { color: var(--texto); }
@@ -641,9 +645,20 @@ input.nome-grupo { min-width: 16rem; flex: 0 1 20rem; }
 }
 /* Cabeçalho no celular: marca numa linha, menu embaixo dela */
 .marca { white-space: nowrap; }
+.botao-menu { display: none; }
 @media (max-width: 640px) {
     .topo { flex-wrap: wrap; padding: .7rem 1rem; gap: .4rem; }
     .topo nav { width: 100%; gap: .3rem 1rem; }
+    /* menu recolhido: só a marca e o botão; aberto, os links aparecem em duas colunas */
+    .botao-menu {
+        display: inline-flex; align-items: center; gap: .3rem; min-height: 2.2rem; padding: 0 .8rem;
+        border: 1px solid var(--borda); border-radius: 8px; background: rgba(0,0,0,.3);
+        color: var(--ouro-claro); font: inherit; font-size: .9rem; cursor: pointer;
+    }
+    .topo nav:not(.aberto) { display: none; }
+    .topo nav.aberto { display: grid; grid-template-columns: 1fr 1fr; gap: .2rem 1rem; padding: .4rem 0 .2rem; }
+    .topo nav.aberto > a, .topo nav.aberto > .link { padding: .45rem 0; text-align: left; }
+    .topo nav.aberto > .seletor-mesa { grid-column: 1 / -1; max-width: none; width: 100%; }
 }
 
 /* busca ocupa a mesma largura que a lista ao lado */
@@ -1084,3 +1099,6 @@ img.cartao-retrato { width: 190px; height: auto; max-height: 340px; flex: none; 
 .selo-raca.pendente { border-color: #e0a03c; color: #f0b860; }
 .selo-raca select { width: auto; height: 1.8rem; padding: 0 .3rem; margin: 0; font-size: .85rem; }
 .busca-resumo { margin: .2rem 0 .6rem; font-size: .82rem; }
+
+/* perícia com penalidade de Sede/Exaustão/Fome: valor já descontado, em vermelho; o título explica */
+.pericia strong.com-penalidade { color: var(--erro); cursor: help; }

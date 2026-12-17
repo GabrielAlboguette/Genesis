@@ -105,7 +105,7 @@ else
                     var vez = i == combate.Turno;
                     var f = p.Tipo == "ficha" ? fichas.FirstOrDefault(x => x.Id == p.RefId) : null;
                     var calc = f is null ? null : Calculo(f);
-                    <div class="combatente @(vez ? "vez" : "") @p.Tipo @(p.Oculto ? "oculto" : "")">
+                    <div @key="p.Id" class="combatente @(vez ? "vez" : "") @p.Tipo @(p.Oculto ? "oculto" : "")">
                         <div class="combatente-topo">
                             <span class="alca-arrastar" title="Arraste para mudar a ordem">⠿</span>
                             <input class="mini ini-input" type="number" title="Iniciativa" @bind="p.Iniciativa" @bind:after="SalvarAsync" />
@@ -444,6 +444,10 @@ else
             {
                 combate.Rodada--;
                 combate.Turno = combate.Participantes.Count - 1;
+                // desfaz a rodada nas condições que ainda estão ativas (as que já acabaram não voltam)
+                foreach (var p in combate.Participantes)
+                    foreach (var nome in (p.Duracoes ?? new()).Keys.ToList())
+                        if (p.Condicoes.Contains(nome)) p.Duracoes[nome]++;
             }
             else
             {

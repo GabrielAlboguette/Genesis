@@ -124,17 +124,26 @@ public sealed class DataApi
 
         var corpo = await resp.Content.ReadAsStringAsync();
         string mensagem = corpo;
+        string? codigo = null;
         try
         {
             using var doc = JsonDocument.Parse(corpo);
             if (doc.RootElement.TryGetProperty("message", out var m))
                 mensagem = m.GetString() ?? corpo;
+            if (doc.RootElement.TryGetProperty("code", out var c))
+                codigo = c.GetString();
         }
         catch
         {
             // corpo não é JSON
         }
 
+        // P0001 = aviso escrito por nós nas funções do banco: já é uma frase pronta para o jogador
+        if (codigo == "P0001") throw new DataApiException(mensagem);
+        if (codigo == "42501" || (int)resp.StatusCode == 403)
+            throw new DataApiException("Você não tem permissão para fazer isso.");
+        if ((int)resp.StatusCode == 401)
+            throw new DataApiException("Sua sessão expirou. Entre de novo.");
         throw new DataApiException($"{(int)resp.StatusCode}: {mensagem}");
     }
 }
