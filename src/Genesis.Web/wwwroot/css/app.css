@@ -1141,3 +1141,7 @@ img.cartao-retrato { width: 190px; height: auto; max-height: 340px; flex: none; 
   .topo nav.aberto .menu-grupo-botao { display: none; }
   .topo nav.aberto .submenu > a, .topo nav.aberto .submenu > .link { padding: .45rem 0; }
 }
+
+/* Ao trocar de página o Blazor põe o foco no título (para leitores de tela);
+   o título não é clicável, então não precisa do contorno de foco do navegador */
+h1:focus, h1:focus-visible { outline: none; }
