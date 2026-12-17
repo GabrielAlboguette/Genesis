@@ -1145,3 +1145,28 @@ img.cartao-retrato { width: 190px; height: auto; max-height: 340px; flex: none; 
 /* Ao trocar de página o Blazor põe o foco no título (para leitores de tela);
    o título não é clicável, então não precisa do contorno de foco do navegador */
 h1:focus, h1:focus-visible { outline: none; }
+
+/* Painel do GM · Jogadores e fichas: mesa e ações de cada ficha em colunas fixas, alinhadas à direita */
+.tabela-jogadores { width: 100%; }
+.tabela-jogadores td { vertical-align: top; }
+.tabela-jogadores .col-jogador { width: 11rem; }
+.tabela-jogadores .col-jogador > div { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .3rem; }
+.tabela-jogadores .col-conta { width: 12rem; text-align: right; }
+.linha-ficha {
+  display: grid; grid-template-columns: minmax(0, 1fr) 10.5rem 8rem; gap: .4rem .8rem;
+  align-items: center; padding: .2rem 0; margin: 0; flex-wrap: nowrap;
+}
+.linha-ficha + .linha-ficha { border-top: 1px dashed #ffffff12; }
+.linha-ficha-nome { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .6rem; min-width: 0; }
+.linha-ficha select.select-mesa { width: 100%; }
+.linha-ficha-acoes { display: flex; justify-content: flex-end; gap: .6rem; white-space: nowrap; }
+.acoes-conta { display: inline-flex; gap: .9rem; justify-content: flex-end; }
+.confirma-conta { display: flex; flex-direction: column; align-items: flex-end; gap: .35rem; text-align: right; }
+.confirma-conta input { width: 100%; height: 1.9rem; font-size: .85rem; }
+.selo.banido { background: #e0484833; color: var(--erro); }
+tr.linha-banida .col-jogador strong { text-decoration: line-through; opacity: .7; }
+@media (max-width: 860px) {
+  .linha-ficha { grid-template-columns: minmax(0, 1fr) auto; }
+  .linha-ficha-nome { grid-column: 1 / -1; }
+  .tabela-jogadores .col-conta { width: auto; }
+}

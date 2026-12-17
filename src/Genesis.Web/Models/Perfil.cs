@@ -9,6 +9,8 @@ public sealed class Perfil
     public DateTimeOffset CriadoEm { get; set; }
     /// <summary>Só do GM: a mesa que ele está mestrando agora (null = todas).</summary>
     public Guid? MesaAtual { get; set; }
+    /// <summary>Banido pelo Mestre: não entra mais no site.</summary>
+    public bool Banido { get; set; }
 
     public bool EhGm => Papel == "gm";
 }

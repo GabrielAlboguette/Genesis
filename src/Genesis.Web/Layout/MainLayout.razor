@@ -55,7 +55,20 @@
 
 <main class="conteudo @(LateralVisivel && chatAberto ? "com-chat" : "")">
     <ErrorBoundary @ref="limiteErro">
-        <ChildContent>@Body</ChildContent>
+        <ChildContent>
+            @if (Perfis.Atual?.Banido == true)
+            {
+                <section class="painel estreito">
+                    <h1>Conta suspensa</h1>
+                    <p>O Mestre suspendeu esta conta. Se acha que foi engano, fale com ele.</p>
+                    <button class="botao" @onclick="SairAsync">Sair</button>
+                </section>
+            }
+            else
+            {
+                @Body
+            }
+        </ChildContent>
         <ErrorContent Context="ex">
             <section class="painel">
                 <h1>Algo deu errado nesta página</h1>

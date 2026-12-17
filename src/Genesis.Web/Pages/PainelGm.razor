@@ -73,46 +73,96 @@ else
         @if (msgMesa is not null) { <p class="nota">@msgMesa</p> }
 
         <h2>Jogadores e fichas</h2>
-        <table class="tabela">
-            <thead><tr><th>Jogador</th><th>Papel</th><th>Fichas</th></tr></thead>
+        <table class="tabela tabela-jogadores">
+            <thead><tr><th>Jogador</th><th>Fichas</th><th class="col-conta">Conta</th></tr></thead>
             <tbody>
                 @foreach (var p in perfis)
                 {
-                    var dele = fichas.Where(f => f.DonoId == p.UserId).ToList();
-                    <tr>
-                        <td>@p.Nome</td>
-                        <td><span class="selo @(p.EhGm ? "gm" : "jogador")">@(p.EhGm ? "GM" : "Jogador")</span></td>
+                    var perfil = p;
+                    var dele = fichas.Where(f => f.DonoId == perfil.UserId).ToList();
+                    <tr class="@(perfil.Banido ? "linha-banida" : "")">
+                        <td class="col-jogador">
+                            <strong>@perfil.Nome</strong>
+                            <div>
+                                <span class="selo @(perfil.EhGm ? "gm" : "jogador")">@(perfil.EhGm ? "GM" : "Jogador")</span>
+                                @if (perfil.Banido) { <span class="selo banido">Banido</span> }
+                            </div>
+                        </td>
                         <td>
                             @if (dele.Count == 0)
                             {
-                                <span class="nota">nenhuma</span>
+                                <span class="nota">nenhuma ficha</span>
                             }
                             @foreach (var f in dele)
                             {
                                 var ficha = f;
                                 <div class="linha-ficha">
-                                    <a href="@($"ficha/{ficha.Id}")">@ficha.NomePersonagem</a>
-                                    <span class="nota">nv @ficha.Nivel · @Ficha.TextoClasses(ficha.ClassesResumo, ficha.Classe, ficha.Nivel)</span>
+                                    <div class="linha-ficha-nome">
+                                        <a href="@($"ficha/{ficha.Id}")">@ficha.NomePersonagem</a>
+                                        <span class="nota">nv @ficha.Nivel · @Ficha.TextoClasses(ficha.ClassesResumo, ficha.Classe, ficha.Nivel)</span>
+                                    </div>
                                     @if (MesasSvc.Mesas.Count > 0)
                                     {
                                         <select class="select-mesa" title="Mesa desta ficha" value="@(ficha.MesaId?.ToString() ?? "")" @onchange="e => MudarMesaFichaAsync(ficha, e)">
-                                            <option value="">Sem mesa (vê tudo)</option>
+                                            <option value="">Sem mesa</option>
                                             @foreach (var m in MesasSvc.Mesas)
                                             {
                                                 <option value="@m.Id">@m.Nome</option>
                                             }
                                         </select>
                                     }
-                                    @if (apagando == ficha.Id)
-                                    {
-                                        <button class="link perigo" @onclick="() => ApagarAsync(ficha.Id)">confirmar exclusão</button>
-                                        <button class="link" @onclick="() => apagando = null">cancelar</button>
-                                    }
-                                    else
-                                    {
-                                        <button class="link perigo" @onclick="() => apagando = ficha.Id">apagar</button>
-                                    }
+                                    <div class="linha-ficha-acoes">
+                                        @if (apagando == ficha.Id)
+                                        {
+                                            <button class="link perigo" @onclick="() => ApagarAsync(ficha.Id)">confirmar</button>
+                                            <button class="link" @onclick="() => apagando = null">cancelar</button>
+                                        }
+                                        else
+                                        {
+                                            <button class="link perigo" @onclick="() => apagando = ficha.Id">apagar ficha</button>
+                                        }
+                                    </div>
                                 </div>
+                            }
+                        </td>
+                        <td class="col-conta">
+                            @if (!perfil.EhGm)
+                            {
+                                @if (EmAcao(perfil, "banir"))
+                                {
+                                    <div class="confirma-conta">
+                                        <input placeholder="Motivo (opcional)" maxlength="200" @bind="motivoBan" />
+                                        <span class="nota">Sai da conta na hora e não consegue entrar de novo. As fichas ficam guardadas.</span>
+                                        <span class="acoes-linha">
+                                            <button class="botao-mini dano" disabled="@ocupadoConta" @onclick="() => BanirAsync(perfil, true)">Banir</button>
+                                            <button class="link" @onclick="() => acaoConta = null">cancelar</button>
+                                        </span>
+                                    </div>
+                                }
+                                else if (EmAcao(perfil, "excluir"))
+                                {
+                                    <div class="confirma-conta">
+                                        <span class="nota">Apaga a conta de <strong>@perfil.Nome</strong>@(dele.Count > 0 ? $" e {dele.Count} ficha(s)" : ""), com mensagens e rolagens. <strong>Não tem volta.</strong></span>
+                                        <span class="acoes-linha">
+                                            <button class="botao-mini dano" disabled="@ocupadoConta" @onclick="() => ExcluirJogadorAsync(perfil)">Excluir de vez</button>
+                                            <button class="link" @onclick="() => acaoConta = null">cancelar</button>
+                                        </span>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="acoes-conta">
+                                        @if (perfil.Banido)
+                                        {
+                                            <button class="link" disabled="@ocupadoConta" @onclick="() => BanirAsync(perfil, false)">desbanir</button>
+                                        }
+                                        else
+                                        {
+                                            <button class="link perigo" @onclick="() => AbrirBanir(perfil)">banir</button>
+                                        }
+                                        <button class="link perigo" @onclick="() => AbrirExcluir(perfil)">excluir</button>
+                                    </span>
+                                }
                             }
                         </td>
                     </tr>
@@ -291,6 +341,48 @@ else
 @code {
     private bool carregou;
     private List<Perfil> perfis = [];
+    private (string UserId, string Tipo)? acaoConta;
+    private string motivoBan = "";
+    private bool ocupadoConta;
+
+    private bool EmAcao(Perfil p, string tipo) => acaoConta is { } a && a.UserId == p.UserId && a.Tipo == tipo;
+
+    private void AbrirBanir(Perfil p) => AbrirAcao(p, "banir");
+    private void AbrirExcluir(Perfil p) => AbrirAcao(p, "excluir");
+
+    private void AbrirAcao(Perfil p, string tipo)
+    {
+        acaoConta = (p.UserId, tipo);
+        motivoBan = "";
+        erro = null;
+    }
+
+    private async Task BanirAsync(Perfil p, bool banir)
+    {
+        ocupadoConta = true; erro = null;
+        try
+        {
+            await Db.RpcAsync<bool>("gm_banir", new { p_user = p.UserId, p_banir = banir, p_motivo = banir ? motivoBan : null });
+            p.Banido = banir;
+            acaoConta = null;
+        }
+        catch (Exception ex) { erro = ex.Message; }
+        finally { ocupadoConta = false; }
+    }
+
+    private async Task ExcluirJogadorAsync(Perfil p)
+    {
+        ocupadoConta = true; erro = null;
+        try
+        {
+            await Db.RpcAsync<bool>("gm_excluir_jogador", new { p_user = p.UserId });
+            perfis.Remove(p);
+            fichas.RemoveAll(f => f.DonoId == p.UserId);
+            acaoConta = null;
+        }
+        catch (Exception ex) { erro = ex.Message; }
+        finally { ocupadoConta = false; }
+    }
     private List<Ficha> fichas = [];
     private List<Classe> classes = [];
     private List<Raca> racas = [];
