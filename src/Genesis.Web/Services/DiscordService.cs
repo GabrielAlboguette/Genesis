@@ -7,7 +7,7 @@ namespace Genesis.Web.Services;
 /// Manda as rolagens públicas para um canal do Discord (webhook configurado pelo Mestre).
 /// Rolagens secretas e de NPC nunca são enviadas.
 /// </summary>
-public sealed class DiscordService(DataApi db)
+public sealed class DiscordService(DataApi db, AuthService auth, Microsoft.AspNetCore.Components.NavigationManager nav)
 {
     private readonly HttpClient _http = new();
     private string? _webhook;
@@ -28,26 +28,28 @@ public sealed class DiscordService(DataApi db)
         return _webhook;
     }
 
-    public async Task<string?> EnviarRolagemAsync(Rolagem r, string personagem)
+    /// <summary>
+    /// Pede ao Worker do Cloudflare (/api/discord) para postar a rolagem.
+    /// O link do webhook fica só no banco: o navegador do jogador nunca o vê.
+    /// </summary>
+    public async Task EnviarRolagemAsync(Rolagem r)
     {
-        if (r.Oculta || r.Secreta || r.NpcId is not null) return null;
-        var url = await WebhookAsync();
-        if (string.IsNullOrWhiteSpace(url)) return null;
-
-        var destaque = r.Critico ? " — **20 natural!**" : r.FalhaCritica ? " — **1 natural**" : "";
-        return await PostarAsync(url, new
+        if (r.Oculta || r.Secreta || r.NpcId is not null || r.Id <= 0) return;
+        try
         {
-            username = "Gênesis: Ascension",
-            embeds = new[]
+            var jwt = await auth.ObterJwtAsync();
+            if (jwt is null) return;
+            using var req = new HttpRequestMessage(HttpMethod.Post, nav.ToAbsoluteUri("api/discord"))
             {
-                new
-                {
-                    title = $"🎲 {personagem} — {r.Rotulo}",
-                    description = $"**{r.Total}**{destaque}\n`{r.Expressao}` · dados [{r.DadosTexto}]",
-                    color = r.Critico ? 0x5FD38D : r.FalhaCritica ? 0xFF7A7A : 0xC9A24D
-                }
-            }
-        });
+                Content = JsonContent.Create(new { id = r.Id })
+            };
+            req.Headers.TryAddWithoutValidation("Authorization", $"Bearer {jwt}");
+            using var _ = await _http.SendAsync(req);
+        }
+        catch
+        {
+            // sem Discord não é motivo para atrapalhar a rolagem
+        }
     }
 
     public Task<string?> TestarAsync(string url) => PostarAsync(url, new

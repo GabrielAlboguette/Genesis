@@ -14,9 +14,15 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+env:
+  SITE_NOVO: https://genesis-ascension.pages.dev
+  CLOUDFLARE_ACCOUNT_ID: 4d456f1c2304933ea45319027a873f93
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      cloudflare: ${{ steps.cf.outputs.ok }}
     steps:
       - uses: actions/checkout@v4
 
@@ -27,21 +33,56 @@ jobs:
       - name: Compilar (Blazor WebAssembly)
         run: dotnet publish src/Genesis.Web/Genesis.Web.csproj -c Release -o out
 
-      - name: Ajustar para o GitHub Pages
+      - name: Versão nos links (força o navegador a baixar o CSS/JS novo)
         run: |
-          # o site fica em /Genesis/, não na raiz
-          sed -i 's|<base href="/" />|<base href="/Genesis/" />|' out/wwwroot/index.html
-          # versão no link do CSS: cada publicação força o navegador a baixar o estilo novo
           sed -i "s|href=\"css/app.css\"|href=\"css/app.css?v=${GITHUB_SHA::7}\"|" out/wwwroot/index.html
           sed -i "s|src=\"js/genesis.js\"|src=\"js/genesis.js?v=${GITHUB_SHA::7}\"|" out/wwwroot/index.html
-          # qualquer endereço (ex.: /Genesis/conta) abre o app
-          cp out/wwwroot/index.html out/wwwroot/404.html
+
+      # ---------- Cloudflare Pages (site principal): fica na raiz, sem 404.html (assim todo endereço abre o app com status 200)
+      - name: Montar a versão do Cloudflare
+        run: |
+          cp -r out/wwwroot cf
+          rm -f cf/404.html
+          cp cloudflare/worker.js cf/_worker.js
+
+      - name: Publicar no Cloudflare
+        id: cf
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "Sem CLOUDFLARE_API_TOKEN: o site continua só no GitHub Pages."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          npx --yes wrangler@4 pages deploy cf --project-name genesis-ascension --branch main --commit-dirty=true
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+
+      # ---------- GitHub Pages: com o Cloudflare no ar, vira só um redirecionamento para o endereço novo
+      - name: Montar a versão do GitHub Pages
+        run: |
+          mkdir gh
+          if [ "${{ steps.cf.outputs.ok }}" = "true" ]; then
+            cat > gh/index.html <<HTML
+          <!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Gênesis: Ascension mudou de endereço</title>
+          <script>location.replace("${SITE_NOVO}" + location.pathname.replace(/^\/Genesis/, "") + location.search + location.hash);</script>
+          </head><body style="background:#0f0d17;color:#e9e4f5;font-family:sans-serif;text-align:center;padding:3rem">
+          <p>O site mudou para <a style="color:#e6c77a" href="${SITE_NOVO}">${SITE_NOVO}</a></p></body></html>
+          HTML
+            cp gh/index.html gh/404.html
+          else
+            cp -r out/wwwroot/. gh/
+            # o site fica em /Genesis/, não na raiz
+            sed -i 's|<base href="/" />|<base href="/Genesis/" />|' gh/index.html
+            # qualquer endereço (ex.: /Genesis/conta) abre o app
+            cp gh/index.html gh/404.html
+          fi
           # impede o Jekyll de esconder a pasta _framework
-          touch out/wwwroot/.nojekyll
+          touch gh/.nojekyll
 
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: out/wwwroot
+          path: gh
 
   deploy:
     needs: build
