@@ -62,6 +62,8 @@
             </form>
         }
 
+        @if (Perfis.EhGm)
+        {
         <h2>Teste de permissões</h2>
         <p class="nota">Esta seção serve para conferirmos as regras do banco.</p>
         <ul class="testes">
@@ -69,6 +71,8 @@
                 <span class="nota">(jogador vê 1, o próprio; GM vê todos)</span></li>
             <li>Fichas visíveis para você: <strong>@(fichasVisiveis?.ToString() ?? "...")</strong></li>
         </ul>
+
+        }
 
         @if (erro is not null)
         {

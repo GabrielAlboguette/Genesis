@@ -19,6 +19,10 @@
     </div>
     <p class="nota">Para comprar, abra sua ficha e use a aba <strong>Loja</strong>: o preço sai dos Korins do personagem e o item vai para o Inventário.</p>
 
+    @if (!Filtrados.Any() && (!string.IsNullOrWhiteSpace(busca) || !string.IsNullOrEmpty(categoria)))
+    {
+        <p class="nota">Nenhum item encontrado. Tente outra palavra ou "Todas as categorias".</p>
+    }
     @foreach (var grupo in Filtrados.GroupBy(x => x.Categoria))
     {
         <h2>@grupo.Key</h2>

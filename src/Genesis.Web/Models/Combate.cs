@@ -80,7 +80,8 @@ public sealed class Participante
 /// <summary>Expressão de dados simples: "2d6+3", "1d8", "d20-1".</summary>
 public readonly record struct ExpressaoDado(int Qtd, int Lados, int Bonus)
 {
-    private static readonly Regex Padrao = new(@"^\s*(\d*)\s*[dD]\s*(\d+)\s*(?:([+-])\s*(\d+))?\s*$");
+    // no máximo 3 dígitos em cada número: "1d99999999999" não estoura a conversão
+    private static readonly Regex Padrao = new(@"^\s*(\d{0,3})\s*[dD]\s*(\d{1,3})\s*(?:([+-])\s*(\d{1,3}))?\s*$");
 
     public static bool TentarLer(string? texto, out ExpressaoDado dado)
     {

@@ -15,16 +15,16 @@
         {
             <label>
                 Nome
-                <input @bind="nome" autocomplete="name" required />
+                <input @bind="nome" @bind:event="oninput" autocomplete="name" required />
             </label>
         }
         <label>
             E-mail
-            <input type="email" @bind="email" autocomplete="email" required />
+            <input type="email" @bind="email" @bind:event="oninput" autocomplete="email" required />
         </label>
         <label>
             Senha
-            <input type="password" @bind="senha" autocomplete="@(criandoConta ? "new-password" : "current-password")"
+            <input type="password" @bind="senha" @bind:event="oninput" autocomplete="@(criandoConta ? "new-password" : "current-password")"
                    minlength="8" required />
         </label>
 

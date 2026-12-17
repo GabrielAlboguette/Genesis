@@ -540,8 +540,10 @@
             {
                 ciclo++;
                 var visivel = await Vis.VisivelAsync();
-                // aba escondida: confere a cada 10 s (para avisar de sussurro e da vez no combate)
-                if (!visivel && ciclo % 5 != 0) continue;
+                ciclosEscondido = visivel ? 0 : ciclosEscondido + 1;
+                // aba escondida: confere a cada 10 s (para avisar de sussurro e da vez no combate),
+                // mas só nos primeiros 15 min; depois para, para o banco poder "dormir" (plano gratuito do Neon)
+                if (!visivel && (ciclo % 5 != 0 || ciclosEscondido > 450)) continue;
                 // fechado na lateral: confere a cada 6 s, só para contar as novas
                 if (visivel && !Aberto && ciclo % 3 != 0) continue;
                 await BuscarNovasAsync();
@@ -558,6 +560,7 @@
     private int ciclosDesdeConferencia;
     /// <summary>Maior id já recebido (não volta atrás quando mensagens são apagadas)</summary>
     private long ultimoId;
+    private int ciclosEscondido;
 
     // ===== GM: aplicar dano/cura direto de uma rolagem =====
     private sealed class CombateAlvos

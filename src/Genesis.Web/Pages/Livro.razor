@@ -10,7 +10,15 @@
         <button type="button" class="botao secundario so-celular" @onclick="() => indiceAberto = !indiceAberto">
             @(indiceAberto ? "Fechar índice" : "☰ Índice")
         </button>
-        <CampoBusca @bind-Valor="busca" Placeholder="Buscar capítulo..." Classe="largo" />
+        <CampoBusca Valor="@busca" ValorChanged="BuscarAsync" Placeholder="Buscar no livro..." Classe="largo" />
+        @if (!string.IsNullOrWhiteSpace(busca))
+        {
+            <p class="nota busca-resumo">
+                @if (carregandoTextos) { <span>Procurando…</span> }
+                else if (!Filtrados.Any()) { <span>Nada encontrado para “@busca.Trim()”.</span> }
+                else { <span>@Filtrados.Count() capítulo(s) com “@busca.Trim()”</span> }
+            </p>
+        }
         @foreach (var grupo in Filtrados.GroupBy(c => c.Grupo))
         {
             <h3>@grupo.Key</h3>
@@ -65,9 +73,38 @@
     private string busca = "";
     private bool indiceAberto;
 
+    // texto de cada capítulo (sem HTML), carregado na primeira busca
+    private Dictionary<string, string>? textos;
+    private bool carregandoTextos;
+
     private IEnumerable<Capitulo> Filtrados => string.IsNullOrWhiteSpace(busca)
         ? capitulos
-        : capitulos.Where(c => (c.Titulo + " " + c.Grupo).Contains(busca.Trim(), StringComparison.OrdinalIgnoreCase));
+        : capitulos.Where(c => Contem(c.Titulo + " " + c.Grupo, busca) || (textos?.TryGetValue(c.Id, out var t) == true && Contem(t, busca)));
+
+    private static bool Contem(string texto, string termo) =>
+        System.Globalization.CultureInfo.InvariantCulture.CompareInfo.IndexOf(texto, termo.Trim(),
+            System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace) >= 0;
+
+    private async Task BuscarAsync(string valor)
+    {
+        busca = valor;
+        if (textos is not null || string.IsNullOrWhiteSpace(valor) || carregandoTextos) return;
+        carregandoTextos = true;
+        StateHasChanged();
+        var carregados = new Dictionary<string, string>();
+        await Task.WhenAll(capitulos.Select(async c =>
+        {
+            try
+            {
+                var bruto = await Http.GetStringAsync($"data/livro/{c.Id}.html");
+                var semTags = System.Text.RegularExpressions.Regex.Replace(bruto, "<[^>]+>", " ");
+                lock (carregados) carregados[c.Id] = System.Net.WebUtility.HtmlDecode(semTags);
+            }
+            catch { }
+        }));
+        textos = carregados;
+        carregandoTextos = false;
+    }
 
     private Capitulo? Anterior => atual is null ? null : capitulos.ElementAtOrDefault(capitulos.IndexOf(atual) - 1);
     private Capitulo? Proximo => atual is null ? null : capitulos.ElementAtOrDefault(capitulos.IndexOf(atual) + 1);

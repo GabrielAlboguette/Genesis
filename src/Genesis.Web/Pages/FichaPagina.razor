@@ -15,7 +15,10 @@
 
 @if (erro is not null && ficha is null)
 {
-    <section class="painel"><p class="erro">@erro</p><p><a href="fichas">Voltar para as fichas</a></p></section>
+    <section class="painel">
+        <p class="erro">@erro</p>
+        <p>@if (!Auth.Logado) { <a class="botao" href="entrar">Entrar</a> } else { <a href="fichas">Voltar para as fichas</a> }</p>
+    </section>
 }
 else if (ficha is null)
 {
