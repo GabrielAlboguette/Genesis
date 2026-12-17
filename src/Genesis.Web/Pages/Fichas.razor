@@ -42,7 +42,7 @@
         {
             <p class="nota">🎲 Mostrando as fichas da <strong>@mesaAtual</strong>. Escolha "Todas as mesas" no topo para ver todas.</p>
         }
-        @{ var lista = fichas.Where(DaMesaAtual).ToList(); }
+        var lista = fichas.Where(DaMesaAtual).ToList();
         @if (lista.Count == 0)
         {
             <p class="nota">Nenhuma ficha nesta mesa. Para pôr uma ficha aqui, escolha a mesa dela no Painel do GM.</p>
