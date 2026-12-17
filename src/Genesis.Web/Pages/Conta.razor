@@ -114,7 +114,7 @@
         try
         {
             var nome = await Db.RpcAsync<string>("mudar_meu_nome", new { p_nome = novoNome });
-            if (perfil is not null && nome is not null) perfil.Nome = nome;
+            if (nome is not null) { if (perfil is not null) perfil.Nome = nome; Perfis.NomeMudou(nome); }
             editandoNome = false;
         }
         catch (Exception ex) { erroNome = ex.Message; }

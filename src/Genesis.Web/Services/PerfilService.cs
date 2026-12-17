@@ -30,6 +30,14 @@ public sealed class PerfilService
         };
     }
 
+    /// <summary>Troca o nome no perfil já carregado e avisa o topo do site.</summary>
+    public void NomeMudou(string nome)
+    {
+        if (Atual is null) return;
+        Atual.Nome = nome;
+        Mudou?.Invoke();
+    }
+
     public Task<Perfil?> GarantirAsync()
     {
         if (!_auth.Logado) return Task.FromResult<Perfil?>(null);
