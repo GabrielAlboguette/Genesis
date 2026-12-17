@@ -121,7 +121,11 @@
                     }
                 </div>
             }
-            @if (mensagens.Count == 0 && atualizadoEm is not null)
+            @if (semMesa)
+            {
+                <p class="aviso">Você ainda não está em nenhuma mesa: o que mandar aqui vai só para o Mestre. Peça para ele pôr sua ficha na mesa.</p>
+            }
+            else if (mensagens.Count == 0 && atualizadoEm is not null)
             {
                 <p class="nota">Ninguém falou nada ainda. Diga oi!</p>
             }
@@ -480,6 +484,7 @@
     private string? handoutImagem;
     private string handoutTexto = "";
 
+    private bool semMesa;
     private const string Colunas = "id,user_id,ficha_id,autor,tipo,texto,para_user_id,para_nome,para_gm,somente_gm,rolagem,imagem,criado_em,mesa_id";
 
     /// <summary>GM: só a mesa atual (e o que vale para todas). Jogador: o banco já filtra.</summary>
@@ -509,12 +514,20 @@
         try
         {
             fichas = Perfis.EhGm
-                ? await Db.ListarAsync<Ficha>($"fichas?select=id,nome_personagem,mesa_id{MesasSvc.FiltroGm}&order=nome_personagem")
+                ? await Db.ListarAsync<Ficha>($"fichas?select=id,dono_id,nome_personagem,mesa_id{MesasSvc.FiltroGm}&order=nome_personagem")
                 : await Db.ListarAsync<Ficha>($"fichas?select=id,nome_personagem&dono_id=eq.{meuId}&order=nome_personagem");
             if (Perfis.EhGm)
             {
+                // sussurros: com uma mesa escolhida, só os jogadores que têm ficha nela
+                var donosDaMesa = MesasSvc.Atual is Guid mesa
+                    ? fichas.Where(f => f.MesaId == mesa).Select(f => f.DonoId).ToHashSet()
+                    : null;
                 jogadores = (await Db.ListarAsync<Perfil>("perfis?select=user_id,nome,papel&order=nome"))
-                    .Where(p => p.UserId != meuId).ToList();
+                    .Where(p => p.UserId != meuId && (donosDaMesa is null || donosDaMesa.Contains(p.UserId))).ToList();
+            }
+            else
+            {
+                try { semMesa = await Db.RpcAsync<bool>("sem_mesa", new { }); } catch { semMesa = false; }
             }
             if (!Perfis.EhGm && fichas.Count == 1) comoFicha = fichas[0].Id.ToString();
 

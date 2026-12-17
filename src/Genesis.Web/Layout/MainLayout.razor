@@ -30,11 +30,21 @@
                         <option value="@m.Id">🎲 @m.Nome</option>
                     }
                 </select>
-                <NavLink href="npcs">NPCs</NavLink>
-                <NavLink href="gm">Painel do GM</NavLink>
+                <div class="menu-grupo">
+                    <button type="button" class="link menu-grupo-botao" aria-haspopup="true">Mestre ▾</button>
+                    <div class="submenu">
+                        <NavLink href="npcs">NPCs</NavLink>
+                        <NavLink href="gm">Painel do GM</NavLink>
+                    </div>
+                </div>
             }
-            <NavLink href="conta">Minha conta</NavLink>
-            <button class="link" @onclick="SairAsync">Sair</button>
+            <div class="menu-grupo">
+                <button type="button" class="link menu-grupo-botao" aria-haspopup="true">👤 @(Perfis.Atual?.Nome ?? "Conta") ▾</button>
+                <div class="submenu direita">
+                    <NavLink href="conta">Minha conta</NavLink>
+                    <button class="link" @onclick="SairAsync">Sair</button>
+                </div>
+            </div>
         }
         else
         {
@@ -102,6 +112,7 @@
     {
         limiteErro?.Recover(); // ao trocar de página, a página com erro sai da tela
         menuAberto = false;    // no celular, o menu fecha ao escolher uma página
+        _ = JS.InvokeVoidAsync("genesis.soltarFoco").AsTask(); // fecha o submenu (Mestre / Conta) aberto pelo foco
         StateHasChanged();
     });
 

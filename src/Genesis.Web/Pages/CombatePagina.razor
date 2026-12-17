@@ -69,8 +69,10 @@ else
                 <h1><input class="titulo-input" @bind="combate.Nome" @bind:after="SalvarAsync" /></h1>
                 <div class="acoes-linha">
                     <span class="selo-rodada">Rodada @combate.Rodada</span>
-                    <button class="botao secundario" @onclick="TurnoAnteriorAsync">◀ Anterior</button>
-                    <button class="botao" @onclick="ProximoTurnoAsync">Próximo turno ▶</button>
+                    <span class="turnos">
+                        <button class="botao secundario" @onclick="TurnoAnteriorAsync">◀ Anterior</button>
+                        <button class="botao" @onclick="ProximoTurnoAsync">Próximo turno ▶</button>
+                    </span>
                 </div>
             </div>
 
@@ -130,9 +132,11 @@ else
                                 <span class="hp-texto">HP <strong>@p.Hp</strong>/@p.HpMax · Bar @(p.Barreira ?? 0)</span>
                             }
 
-                            <input class="mini" type="number" min="0" placeholder="valor" @bind="valores[p.Id]" />
-                            <button class="botao-mini dano" disabled="@ocupado" @onclick="() => AplicarAsync(p, valores.GetValueOrDefault(p.Id))">Dano</button>
-                            <button class="botao-mini cura" disabled="@ocupado" @onclick="() => AplicarAsync(p, -valores.GetValueOrDefault(p.Id))">Cura</button>
+                            <span class="dano-cura">
+                                <input class="mini" type="number" min="0" placeholder="valor" @bind="valores[p.Id]" />
+                                <button class="botao-mini dano" disabled="@ocupado" @onclick="() => AplicarAsync(p, valores.GetValueOrDefault(p.Id))">Dano</button>
+                                <button class="botao-mini cura" disabled="@ocupado" @onclick="() => AplicarAsync(p, -valores.GetValueOrDefault(p.Id))">Cura</button>
+                            </span>
                         </div>
 
                         <div class="combatente-baixo">

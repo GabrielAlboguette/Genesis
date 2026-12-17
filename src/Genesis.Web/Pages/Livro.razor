@@ -120,7 +120,7 @@
             if (atual is null) return;
 
             html = null;
-            html = await Http.GetStringAsync($"data/livro/{atual.Id}.html");
+            html = TabelasEmCartoes(await Http.GetStringAsync($"data/livro/{atual.Id}.html"));
             erro = null;
         }
         catch (Exception ex)
@@ -135,4 +135,25 @@
         public string Grupo { get; set; } = "";
         public string Titulo { get; set; } = "";
     }
+
+    /// <summary>
+    /// Tabelas largas (4+ colunas): cada célula ganha o nome da coluna em data-label,
+    /// para o celular mostrar cada linha como um cartão (ver .tabela-cartoes no CSS).
+    /// </summary>
+    private static string TabelasEmCartoes(string bruto) =>
+        System.Text.RegularExpressions.Regex.Replace(bruto, @"<table>(.*?)</table>", m =>
+        {
+            var corpo = m.Groups[1].Value;
+            var titulos = System.Text.RegularExpressions.Regex.Matches(corpo, @"<th[^>]*>(.*?)</th>", System.Text.RegularExpressions.RegexOptions.Singleline)
+                .Select(t => System.Net.WebUtility.HtmlEncode(System.Net.WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Replace(t.Groups[1].Value, "<.*?>", "")).Trim()))
+                .ToList();
+            if (titulos.Count < 4) return m.Value;
+            var linhas = System.Text.RegularExpressions.Regex.Replace(corpo, @"<tr>(.*?)</tr>", tr =>
+            {
+                var i = 0;
+                return "<tr>" + System.Text.RegularExpressions.Regex.Replace(tr.Groups[1].Value, @"<td(?=[\s>])", _ =>
+                    i < titulos.Count ? $"<td data-label=\"{titulos[i++]}\"" : "<td") + "</tr>";
+            }, System.Text.RegularExpressions.RegexOptions.Singleline);
+            return $"<table class=\"tabela-cartoes\">{linhas}</table>";
+        }, System.Text.RegularExpressions.RegexOptions.Singleline);
 }

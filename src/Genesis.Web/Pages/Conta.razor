@@ -16,7 +16,26 @@
     {
         <dl class="dados">
             <dt>Nome</dt>
-            <dd>@Auth.Usuario!.Nome</dd>
+            <dd>
+                @if (editandoNome)
+                {
+                    <span class="acoes-linha">
+                        <input @bind="novoNome" @bind:event="oninput" maxlength="40" />
+                        <button type="button" class="botao-mini" disabled="@(salvandoNome || string.IsNullOrWhiteSpace(novoNome))" @onclick="SalvarNomeAsync">Salvar</button>
+                        <button type="button" class="link" @onclick="() => editandoNome = false">cancelar</button>
+                    </span>
+                }
+                else
+                {
+                    <span>@(perfil?.Nome ?? Auth.Usuario!.Nome)</span>
+                    @if (perfil is not null)
+                    {
+                        <button type="button" class="link" style="margin-left:.6rem" @onclick="() => { novoNome = perfil.Nome; editandoNome = true; erroNome = null; }">trocar</button>
+                    }
+                }
+                @if (erroNome is not null) { <p class="erro">@erroNome</p> }
+                <p class="nota">É o nome que o Mestre e a mesa veem no chat.</p>
+            </dd>
             <dt>E-mail</dt>
             <dd>@Auth.Usuario.Email</dd>
             <dt>Papel</dt>
@@ -85,6 +104,22 @@
 
 @code {
     private Perfil? perfil;
+    private bool editandoNome, salvandoNome;
+    private string novoNome = "";
+    private string? erroNome;
+
+    private async Task SalvarNomeAsync()
+    {
+        salvandoNome = true; erroNome = null;
+        try
+        {
+            var nome = await Db.RpcAsync<string>("mudar_meu_nome", new { p_nome = novoNome });
+            if (perfil is not null && nome is not null) perfil.Nome = nome;
+            editandoNome = false;
+        }
+        catch (Exception ex) { erroNome = ex.Message; }
+        finally { salvandoNome = false; }
+    }
     private int? perfisVisiveis;
     private int? fichasVisiveis;
     private bool carregando;

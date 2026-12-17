@@ -148,6 +148,11 @@ window.genesis = (function () {
         varrer: varrer,
         baixarImagem: baixarImagem,
         copiar: copiar,
+        // fecha os submenus do topo (abertos por foco) depois de escolher uma página
+        soltarFoco: function () {
+            var a = document.activeElement;
+            if (a && a.closest && a.closest('.menu-grupo')) a.blur();
+        },
         avisar: avisar,
         tocar: tocar,
         somLigado: function () { return !silenciado(); },
