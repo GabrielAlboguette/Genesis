@@ -340,6 +340,9 @@ public sealed class AuthService
             "INVALID_TOKEN" => "Este link de redefinição é inválido ou já expirou (vale por 1 hora). Peça um novo.",
             "INVALID_PASSWORD" => "A senha atual está incorreta.",
             "CREDENTIAL_ACCOUNT_NOT_FOUND" => "Essa conta não usa senha.",
+            "BANNED_USER" => "Esta conta foi suspensa pelo Mestre. Se acha que foi engano, fale com ele.",
+            _ when mensagem?.Contains("banned", StringComparison.OrdinalIgnoreCase) == true
+                => "Esta conta foi suspensa pelo Mestre. Se acha que foi engano, fale com ele.",
             _ => mensagem ?? "Não foi possível concluir. Tente de novo."
         };
     }
