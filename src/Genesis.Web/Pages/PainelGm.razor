@@ -235,6 +235,24 @@ else
     </section>
 
     <section class="painel">
+        <h2>🏅 Conquistas</h2>
+        <p class="nota">As conquistas e os números dos perfis contam a partir de um marco zero. Zere quando começar uma campanha nova: todo mundo volta a desbloquear do começo (MVPs, títulos e histórico continuam).</p>
+        @if (confirmandoZerar)
+        {
+            <div class="acoes-linha">
+                <span class="nota"><strong>Zerar as conquistas de todos?</strong> Não tem volta.</span>
+                <button type="button" class="botao-mini dano" @onclick="ZerarConquistasAsync">Zerar de todos</button>
+                <button type="button" class="link" @onclick="() => confirmandoZerar = false">Cancelar</button>
+            </div>
+        }
+        else
+        {
+            <button type="button" class="link perigo" @onclick="() => confirmandoZerar = true">Zerar conquistas de todos</button>
+        }
+        @if (msgConquistas is not null) { <p class="nota">@msgConquistas</p> }
+    </section>
+
+    <section class="painel">
         <h2>🌙 Descanso longo</h2>
         <p class="nota">
             Recupera todos os P.D. dos personagens escolhidos e devolve a Sanidade gasta na Vontade Arcana.
@@ -439,6 +457,19 @@ else
     }
 
     private List<ElogioResumo> elogiosRecentes = [];
+    private bool confirmandoZerar;
+    private string? msgConquistas;
+
+    private async Task ZerarConquistasAsync()
+    {
+        try
+        {
+            await Db.RpcAsync<bool>("gm_zerar_conquistas", new { });
+            msgConquistas = "Pronto: conquistas zeradas. A contagem recomeça a partir de agora.";
+        }
+        catch (Exception ex) { msgConquistas = ex.Message; }
+        confirmandoZerar = false;
+    }
 
     private static string JuntarLinhas(IEnumerable<string> textos) => string.Join(Environment.NewLine, textos);
 

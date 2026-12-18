@@ -271,10 +271,14 @@ else
             var lista = Conquistas.De(numeros);
             <section class="painel">
                 <h2>🏅 Conquistas <small class="nota">@lista.Count(c => c.Obtida) de @lista.Count</small></h2>
+                @if (numeros.Desde is DateTimeOffset desde && desde.Year > 2000)
+                {
+                    <p class="nota">Contando desde @desde.ToLocalTime().ToString("dd/MM/yyyy").</p>
+                }
                 <div class="grade-conquistas">
                     @foreach (var c in lista.OrderByDescending(c => c.Obtida))
                     {
-                        <div class="conquista @(c.Obtida ? "obtida" : "")" title="@c.Descricao">
+                        <div class="conquista @(c.Obtida ? "obtida" : "")" title="@(c.ObtidaEm is DateTimeOffset q ? $"Desbloqueada em {q.ToLocalTime():dd/MM/yyyy}" : c.Descricao)">
                             <span class="conquista-icone">@c.Icone</span>
                             <span class="conquista-texto">
                                 <strong>@c.Nome</strong>
@@ -302,7 +306,7 @@ else
                     <div class="numero"><strong>@(numeros.MaiorTotal?.ToString() ?? "—")</strong><span>Maior resultado</span></div>
                     <div class="numero largo"><strong>@(numeros.PericiaTop ?? "—")</strong><span>Mais rolado @(numeros.PericiaTopVezes > 0 ? $"({numeros.PericiaTopVezes}×)" : "")</span></div>
                 </div>
-                <p class="nota">Contam as rolagens que todos veem (as secretas ficam de fora).</p>
+                <p class="nota">Contam as rolagens que todos veem (as secretas ficam de fora), a partir do mesmo marco das conquistas.</p>
             </section>
         }
 
@@ -406,7 +410,7 @@ else
                     {
                         <li class="@($"ev-{ev.Tipo}")">
                             <span class="linha-tempo-icone">@ev.Icone</span>
-                            <span class="linha-tempo-texto">@ev.Texto</span>
+                            <span class="linha-tempo-texto">@TextoEvento(ev)</span>
                             <span class="nota">@ev.Quando.ToLocalTime().ToString("dd/MM/yyyy")</span>
                         </li>
                     }
@@ -510,6 +514,13 @@ else
     private int PosicaoAtual => editando ? posicaoBanner : perfil?.BannerPosicao ?? 50;
 
     private void LimparCor() => cor = "";
+
+    private static string TextoEvento(EventoLinha ev)
+    {
+        if (ev.Tipo != "conquista") return ev.Texto;
+        var (icone, nome, _) = Conquistas.Info(ev.Texto);
+        return $"Desbloqueou a conquista {icone} “{nome}”";
+    }
 
     private static string LinhaDestaque(PersonagemDestaque d) =>
         string.Join(" · ", new[] { d.Nivel is int n ? $"Nível {n}" : null, d.Raca, d.Classe, d.Cor }.Where(x => !string.IsNullOrWhiteSpace(x)));

@@ -738,7 +738,11 @@
 
     private async Task EnviarAsync()
     {
-        if (await EnviarTextoAsync(texto)) texto = "";
+        if (await EnviarTextoAsync(texto))
+        {
+            texto = "";
+            _ = Perfis.ChecarConquistasAsync(forcar: true);
+        }
     }
 
     /// <summary>Envia uma mensagem ou um comando (/r, /gr). Usado pela caixa de texto e pelas macros.</summary>

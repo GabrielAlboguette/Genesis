@@ -1,0 +1,70 @@
+@* Pop-up "Conquista desbloqueada!" (aparece no canto da tela, uma de cada vez) *@
+@inject PerfilService Perfis
+@inject IJSRuntime JS
+@implements IDisposable
+
+@if (atual is not null)
+{
+    <div class="popup-conquista" role="status" aria-live="polite" @key="atual.Value.Codigo" @onclick="Fechar" title="Clique para fechar">
+        <div class="popup-conquista-brilho"></div>
+        <span class="popup-conquista-icone">@atual.Value.Icone</span>
+        <div class="popup-conquista-texto">
+            <span class="popup-conquista-titulo">🏅 Conquista desbloqueada!</span>
+            <strong>@atual.Value.Nome</strong>
+            <small>@atual.Value.Descricao</small>
+        </div>
+        @if (fila.Count > 0) { <span class="popup-conquista-mais">+@fila.Count</span> }
+    </div>
+}
+
+@code {
+    private readonly record struct Item(string Codigo, string Icone, string Nome, string Descricao);
+
+    private readonly Queue<Item> fila = new();
+    private Item? atual;
+    private CancellationTokenSource? cts;
+
+    protected override void OnInitialized() => Perfis.ConquistasDesbloqueadas += AoDesbloquear;
+
+    private void AoDesbloquear(IReadOnlyList<string> codigos) => InvokeAsync(() =>
+    {
+        foreach (var c in codigos)
+        {
+            var (icone, nome, desc) = Conquistas.Info(c);
+            fila.Enqueue(new Item(c, icone, nome, desc));
+        }
+        if (atual is null) _ = MostrarProximaAsync();
+        StateHasChanged();
+    });
+
+    private async Task MostrarProximaAsync()
+    {
+        if (!fila.TryDequeue(out var proxima)) { atual = null; StateHasChanged(); return; }
+        atual = proxima;
+        StateHasChanged();
+        try { await JS.InvokeVoidAsync("genesis.tocar", "conquista"); } catch { }
+        cts?.Cancel();
+        cts = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(6000, cts.Token);
+        }
+        catch (TaskCanceledException)
+        {
+            return; // fechada na mão: Fechar() já chamou a próxima
+        }
+        await MostrarProximaAsync();
+    }
+
+    private void Fechar()
+    {
+        cts?.Cancel();
+        _ = MostrarProximaAsync();
+    }
+
+    public void Dispose()
+    {
+        Perfis.ConquistasDesbloqueadas -= AoDesbloquear;
+        cts?.Cancel();
+    }
+}

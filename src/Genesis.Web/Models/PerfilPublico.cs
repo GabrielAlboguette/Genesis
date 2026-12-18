@@ -135,8 +135,11 @@ public sealed class PerfilNumeros
     public int? MaiorTotal { get; set; }
     public int Sessoes { get; set; }
     public DateOnly? UltimaSessao { get; set; }
-    public int NivelMax { get; set; }
+    public int NiveisSubidos { get; set; }
     public int Personagens { get; set; }
+    /// <summary>Marco zero: números e conquistas contam a partir daqui.</summary>
+    public DateTimeOffset? Desde { get; set; }
+    public List<ConquistaObtida> Obtidas { get; set; } = [];
     public int Mvps { get; set; }
     public int Titulos { get; set; }
     public int ComentariosFeitos { get; set; }
@@ -159,7 +162,13 @@ public sealed class EventoLinha
         "aposentou" => "🕯",
         "mvp" => "🏆",
         "titulo" => "👑",
-        "vinte" => "🎯",
+        "conquista" => "🏅",
         _ => "•"
     };
+}
+
+public sealed class ConquistaObtida
+{
+    public string Codigo { get; set; } = "";
+    public DateTimeOffset ObtidaEm { get; set; }
 }

@@ -60,6 +60,31 @@ public sealed class PerfilService
         }
     }
 
+    /// <summary>Avisa a tela (pop-up) quando o jogador desbloqueia conquistas.</summary>
+    public event Action<IReadOnlyList<string>>? ConquistasDesbloqueadas;
+    private DateTime _conquistasEm = DateTime.MinValue;
+
+    /// <summary>
+    /// Pergunta ao banco se há conquistas novas. Na troca de página, no máximo a cada 30 s;
+    /// depois de uma rolagem ou mensagem (forcar), a cada 4 s.
+    /// </summary>
+    public async Task ChecarConquistasAsync(bool forcar = false)
+    {
+        if (Atual is null || EhGm) return;
+        var espera = forcar ? TimeSpan.FromSeconds(4) : TimeSpan.FromSeconds(30);
+        if (DateTime.UtcNow - _conquistasEm < espera) return;
+        _conquistasEm = DateTime.UtcNow;
+        try
+        {
+            var novas = await _db.RpcAsync<List<string>>("checar_minhas_conquistas", new { });
+            if (novas is { Count: > 0 }) ConquistasDesbloqueadas?.Invoke(novas);
+        }
+        catch
+        {
+            // conquista é só diversão: nunca atrapalha o jogo
+        }
+    }
+
     public void NovidadesVistas()
     {
         if (Novidades == 0) return;

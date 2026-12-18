@@ -1393,3 +1393,29 @@ body:has(.perfil-fundo) main.conteudo { position: relative; z-index: 1; }
 .menu-grupo .submenu > a.aviso-perfil { color: var(--ouro-claro); font-weight: 600; }
 
 .elogio-resumo { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Pop-up de conquista desbloqueada */
+.popup-conquista {
+  position: fixed; top: 5.2rem; right: 1.2rem; z-index: 1000; width: min(360px, calc(100vw - 2rem));
+  display: flex; align-items: center; gap: .9rem; padding: .9rem 1.1rem; border-radius: 14px; cursor: pointer; overflow: hidden;
+  background: linear-gradient(135deg, #2a2140, #17121f); border: 1px solid #e6c77a; color: var(--texto);
+  box-shadow: 0 0 0 1px #e6c77a33, 0 0 28px #c9a24d55, 0 18px 40px rgba(0,0,0,.55);
+  animation: conquista-entra .55s cubic-bezier(.2, 1.4, .4, 1) both, conquista-sai .4s ease-in 5.6s both;
+}
+.popup-conquista-brilho {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, #ffffff26 48%, transparent 66%); transform: translateX(-120%);
+  animation: conquista-brilho 1.6s ease-out .45s both;
+}
+.popup-conquista-icone { font-size: 2.6rem; line-height: 1; flex: none; filter: drop-shadow(0 0 10px #e6c77a88); animation: conquista-pulo .8s ease-out .3s both; }
+.popup-conquista-texto { display: flex; flex-direction: column; gap: .1rem; min-width: 0; }
+.popup-conquista-titulo { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: #e6c77a; font-weight: 700; }
+.popup-conquista-texto strong { font-family: Cinzel, Georgia, serif; font-size: 1.15rem; color: #ffe7a8; }
+.popup-conquista-texto small { color: var(--texto-2); font-size: .82rem; }
+.popup-conquista-mais { margin-left: auto; align-self: flex-start; font-size: .75rem; color: #e6c77a; }
+@keyframes conquista-entra { from { opacity: 0; transform: translateX(120%) scale(.9); } to { opacity: 1; transform: none; } }
+@keyframes conquista-sai { to { opacity: 0; transform: translateY(-12px); } }
+@keyframes conquista-brilho { to { transform: translateX(120%); } }
+@keyframes conquista-pulo { 0% { transform: scale(.3) rotate(-20deg); } 60% { transform: scale(1.25) rotate(8deg); } 100% { transform: none; } }
+@media (max-width: 640px) { .popup-conquista { top: auto; bottom: 5rem; right: 1rem; } }
+@media (prefers-reduced-motion: reduce) { .popup-conquista, .popup-conquista-brilho, .popup-conquista-icone { animation: none; } }

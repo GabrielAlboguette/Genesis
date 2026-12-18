@@ -47,7 +47,7 @@ window.genesis = (function () {
         try {
             audio = audio || new (window.AudioContext || window.webkitAudioContext)();
             if (audio.state === 'suspended') audio.resume();
-            var notas = tipo === 'vez' ? [660, 880, 1100] : [880, 660];
+            var notas = tipo === 'conquista' ? [523, 659, 784, 1047] : tipo === 'vez' ? [660, 880, 1100] : [880, 660];
             var t = audio.currentTime;
             notas.forEach(function (f, i) {
                 var o = audio.createOscillator(), g = audio.createGain();

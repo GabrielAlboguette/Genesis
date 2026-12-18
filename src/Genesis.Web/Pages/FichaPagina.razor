@@ -1969,6 +1969,7 @@ else
             });
             if (ultimaRolagem is not null)
                 _ = Discord.EnviarRolagemAsync(ultimaRolagem);
+            _ = Perfis.ChecarConquistasAsync(forcar: true);
             // as opções valem para uma rolagem só
             modoRolagem = "normal";
             bonusRolagem = 0;

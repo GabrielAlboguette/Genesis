@@ -111,6 +111,8 @@
 
 <footer class="rodape">Gênesis: Ascension — sistema de RPG de mesa</footer>
 
+<PopupConquista />
+
 @code {
     private bool menuAberto;
     private ErrorBoundary? limiteErro;
@@ -137,7 +139,12 @@
         limiteErro?.Recover(); // ao trocar de página, a página com erro sai da tela
         menuAberto = false;    // no celular, o menu fecha ao escolher uma página
         _ = JS.InvokeVoidAsync("genesis.soltarFoco").AsTask(); // fecha o submenu (Mestre / Conta) aberto pelo foco
-        if (Auth.Logado) _ = Perfis.AtualizarNovidadesAsync(); // no máximo 1 vez por minuto
+        if (Auth.Logado)
+        {
+            _ = Perfis.AtualizarNovidadesAsync();
+            _ = Perfis.ChecarConquistasAsync(); // no máximo 1 vez por minuto
+            _ = Perfis.ChecarConquistasAsync();   // no máximo a cada 30 s
+        }
         StateHasChanged();
     });
 
