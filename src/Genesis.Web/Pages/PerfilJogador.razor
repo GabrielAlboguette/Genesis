@@ -269,13 +269,30 @@ else
         @if (numeros is not null && !perfil.EhGm)
         {
             var lista = Conquistas.De(numeros);
+            var ocultas = Conquistas.OcultasObtidas(numeros);
+            var faltamOcultas = Conquistas.Ocultas.Length - ocultas.Count;
             <section class="painel">
-                <h2>🏅 Conquistas <small class="nota">@lista.Count(c => c.Obtida) de @lista.Count</small></h2>
+                <h2>🏅 Conquistas <small class="nota">@(lista.Count(c => c.Obtida) + ocultas.Count) de @(lista.Count + Conquistas.Ocultas.Length)</small></h2>
                 @if (numeros.Desde is DateTimeOffset desde && desde.Year > 2000)
                 {
                     <p class="nota">Contando desde @desde.ToLocalTime().ToString("dd/MM/yyyy").</p>
                 }
                 <div class="grade-conquistas">
+                    @foreach (var o in ocultas)
+                    {
+                        var oc = o;
+                        <div class="conquista obtida oculta" title="@($"Conquista oculta · desbloqueada em {oc.ObtidaEm!.Value.ToLocalTime():dd/MM/yyyy}")">
+                            <span class="conquista-icone">@oc.Icone</span>
+                            <span class="conquista-texto">
+                                <strong>@oc.Nome</strong>
+                                <small>@oc.Descricao</small>
+                            </span>
+                            @if (Perfis.EhGm)
+                            {
+                                <button type="button" class="titulo-tirar conquista-tirar" title="Tirar esta conquista" @onclick="() => TirarConquistaAsync(oc.Codigo)">✕</button>
+                            }
+                        </div>
+                    }
                     @foreach (var c in lista.OrderByDescending(c => c.Obtida))
                     {
                         <div class="conquista @(c.Obtida ? "obtida" : "")" title="@(c.ObtidaEm is DateTimeOffset q ? $"Desbloqueada em {q.ToLocalTime():dd/MM/yyyy}" : c.Descricao)">
@@ -291,7 +308,32 @@ else
                             </span>
                         </div>
                     }
+                    @if (faltamOcultas > 0)
+                    {
+                        <div class="conquista oculta-bloqueada" title="Algumas o site descobre sozinho. Outras, só o Mestre concede.">
+                            <span class="conquista-icone">❔</span>
+                            <span class="conquista-texto">
+                                <strong>??? × @faltamOcultas</strong>
+                                <small>Conquistas ocultas. Descubra jogando.</small>
+                            </span>
+                        </div>
+                    }
                 </div>
+                @if (Perfis.EhGm)
+                {
+                    var paraDar = Conquistas.Ocultas.Where(o => o.DoMestre && !ocultas.Any(x => x.Codigo == o.Codigo)).ToList();
+                    @if (paraDar.Count > 0)
+                    {
+                        <div class="acoes-linha dar-conquista">
+                            <select @bind="conquistaParaDar">
+                                <option value="">🔮 Conceder conquista oculta…</option>
+                                @foreach (var o in paraDar) { <option value="@o.Codigo">@o.Icone @o.Nome — @o.Descricao</option> }
+                            </select>
+                            <button type="button" class="botao-mini" disabled="@string.IsNullOrEmpty(conquistaParaDar)" @onclick="DarConquistaAsync">Conceder</button>
+                        </div>
+                        <p class="nota">Só você vê esta lista. O jogador recebe o pop-up na próxima vez que mexer no site.</p>
+                    }
+                }
             </section>
 
             <section class="painel">
@@ -514,6 +556,31 @@ else
     private int PosicaoAtual => editando ? posicaoBanner : perfil?.BannerPosicao ?? 50;
 
     private void LimparCor() => cor = "";
+
+    private string conquistaParaDar = "";
+
+    private async Task DarConquistaAsync()
+    {
+        if (perfil is null || string.IsNullOrEmpty(conquistaParaDar)) return;
+        try
+        {
+            await Db.RpcAsync<bool>("gm_dar_conquista", new { p_user = perfil.UserId, p_codigo = conquistaParaDar });
+            conquistaParaDar = "";
+            await CarregarAsync();
+        }
+        catch (Exception ex) { erro = ex.Message; }
+    }
+
+    private async Task TirarConquistaAsync(string codigo)
+    {
+        if (perfil is null) return;
+        try
+        {
+            await Db.RpcAsync<bool>("gm_tirar_conquista", new { p_user = perfil.UserId, p_codigo = codigo });
+            await CarregarAsync();
+        }
+        catch (Exception ex) { erro = ex.Message; }
+    }
 
     private static string TextoEvento(EventoLinha ev)
     {

@@ -1419,3 +1419,18 @@ body:has(.perfil-fundo) main.conteudo { position: relative; z-index: 1; }
 @keyframes conquista-pulo { 0% { transform: scale(.3) rotate(-20deg); } 60% { transform: scale(1.25) rotate(8deg); } 100% { transform: none; } }
 @media (max-width: 640px) { .popup-conquista { top: auto; bottom: 5rem; right: 1rem; } }
 @media (prefers-reduced-motion: reduce) { .popup-conquista, .popup-conquista-brilho, .popup-conquista-icone { animation: none; } }
+
+/* Conquistas ocultas */
+.conquista { position: relative; }
+.conquista.oculta.obtida {
+  border-color: #b98cff; background: linear-gradient(135deg, #9b5cf02a, #2a1f45); box-shadow: 0 0 16px #9b5cf044;
+}
+.conquista.oculta.obtida strong { color: #d9c2ff; }
+.conquista.oculta-bloqueada { opacity: .7; filter: none; border-style: dashed; border-color: #9b5cf066; background: #9b5cf00d; }
+.conquista-tirar { position: absolute; top: .3rem; right: .4rem; }
+.dar-conquista { margin-top: .9rem; }
+.dar-conquista select { flex: 1; min-width: 0; }
+.popup-conquista.oculta { border-color: #b98cff; background: linear-gradient(135deg, #34215c, #17121f); box-shadow: 0 0 0 1px #b98cff44, 0 0 32px #9b5cf077, 0 18px 40px rgba(0,0,0,.55); }
+.popup-conquista.oculta .popup-conquista-titulo { color: #c9a6ff; }
+.popup-conquista.oculta .popup-conquista-texto strong { color: #e3d2ff; }
+.popup-conquista.oculta .popup-conquista-icone { filter: drop-shadow(0 0 12px #b98cffaa); }

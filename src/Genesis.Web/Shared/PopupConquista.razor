@@ -5,11 +5,11 @@
 
 @if (atual is not null)
 {
-    <div class="popup-conquista" role="status" aria-live="polite" @key="atual.Value.Codigo" @onclick="Fechar" title="Clique para fechar">
+    <div class="popup-conquista @(Conquistas.EhOculta(atual.Value.Codigo) ? "oculta" : "")" role="status" aria-live="polite" @key="atual.Value.Codigo" @onclick="Fechar" title="Clique para fechar">
         <div class="popup-conquista-brilho"></div>
         <span class="popup-conquista-icone">@atual.Value.Icone</span>
         <div class="popup-conquista-texto">
-            <span class="popup-conquista-titulo">🏅 Conquista desbloqueada!</span>
+            <span class="popup-conquista-titulo">@(Conquistas.EhOculta(atual.Value.Codigo) ? "🔮 Conquista oculta desbloqueada!" : "🏅 Conquista desbloqueada!")</span>
             <strong>@atual.Value.Nome</strong>
             <small>@atual.Value.Descricao</small>
         </div>
