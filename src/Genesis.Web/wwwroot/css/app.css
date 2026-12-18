@@ -1305,7 +1305,10 @@ a.nome-perfil:hover { color: var(--ouro-claro); }
 .pagina-perfil.com-cor .avatar-grande { border-color: var(--pa); }
 
 /* Fundo da página, como na Steam */
-.perfil-fundo { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.perfil-fundo { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+/* o banner e o topo ficam sempre por cima do fundo */
+.pagina-perfil { position: relative; z-index: 0; }
+.pagina-perfil .perfil-banner { position: relative; }
 .perfil-fundo > img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .perfil-fundo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,8,18,.55), rgba(10,8,18,.82)); }
 body:has(.perfil-fundo) main.conteudo { position: relative; z-index: 1; }
