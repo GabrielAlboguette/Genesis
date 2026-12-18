@@ -1347,7 +1347,7 @@ body:has(.perfil-fundo) main.conteudo { position: relative; z-index: 1; }
 .destaque-retrato .retrato-quadro { width: 100%; height: 100%; }
 .destaque-texto { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: .35rem; }
 .destaque-texto h2 { margin: 0; color: var(--cor-a, var(--ouro)) !important; }
-.destaque-texto h2 small { font-family: Inter, sans-serif; font-size: .9rem; color: var(--texto-2); font-style: italic; }
+.destaque-texto h2 small { display: block; margin-top: .25rem; font-family: Inter, sans-serif; font-size: .9rem; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--texto-2); font-style: italic; }
 .destaque-historia { max-height: 7.5rem; overflow: hidden; mask-image: linear-gradient(180deg, #000 70%, transparent); font-size: .92rem; }
 
 /* Conquistas */
