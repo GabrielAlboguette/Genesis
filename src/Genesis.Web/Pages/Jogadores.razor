@@ -21,7 +21,7 @@
         <div class="grade-jogadores">
             @foreach (var j in lista)
             {
-                <a class="cartao-jogador" href="@($"perfil/{j.UserId}")">
+                <a class="cartao-jogador @CorTema.Classe(j.Cor)" href="@($"perfil/{j.Slug ?? j.UserId}")">
                     <Avatar Foto="@j.Foto" Nome="@j.Nome" Tamanho="4.2rem" />
                     <span class="cartao-jogador-texto">
                         <strong>@j.Nome</strong>

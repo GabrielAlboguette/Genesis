@@ -1270,14 +1270,12 @@ a.nome-perfil:hover { color: var(--ouro-claro); }
 }
 .perfil-banner > img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .perfil-topo.com-banner { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; padding-top: 0; }
-.perfil-topo.com-banner > .avatar-grande { margin-top: -3.2rem; align-self: flex-start; }
 .perfil-topo.com-banner > .perfil-identidade { padding-top: 1rem; }
-.perfil-topo.com-banner > .perfil-editar { margin-top: 1rem; }
 .perfil-banner-edicao { display: flex; flex-direction: column; gap: .5rem; margin-bottom: 1rem; }
 .banner-posicao { display: flex; flex-direction: column; gap: .25rem; font-size: .85rem; color: var(--texto-2); max-width: 420px; }
 @media (max-width: 640px) {
   .perfil-banner { aspect-ratio: 3 / 1; border-radius: 12px 12px 0 0; }
-  .perfil-topo.com-banner > .avatar-grande { margin-top: -2.6rem; --tam: 5.5rem !important; }
+  .perfil-topo.com-banner .avatar-grande { --tam: 5.5rem !important; }
 }
 
 /* Comentários do perfil */
@@ -1292,3 +1290,103 @@ a.nome-perfil:hover { color: var(--ouro-claro); }
 .comentario-topo { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .comentario-topo .comentario-apagar { margin-left: auto; }
 .comentario-corpo p { margin: .3rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ================= Perfil v3 ================= */
+/* Cor do perfil: usa --cor-a/--cor-b da Cor da Alma (padrão: dourado) */
+.pagina-perfil { --pa: var(--cor-a, var(--ouro)); --pb: var(--cor-b, #8a6a24); }
+.pagina-perfil .perfil-banner { border-color: color-mix(in srgb, var(--pa) 45%, var(--borda)); }
+.pagina-perfil .painel { border-color: color-mix(in srgb, var(--pa) 28%, var(--borda)); }
+.pagina-perfil .painel h2 { color: var(--pa); }
+.pagina-perfil.com-cor .perfil-banner:not(:has(img)) {
+  background: radial-gradient(ellipse at 15% 0%, color-mix(in srgb, var(--pa) 45%, transparent), transparent 60%),
+              radial-gradient(ellipse at 90% 100%, color-mix(in srgb, var(--pb) 50%, transparent), transparent 55%),
+              linear-gradient(135deg, #241d3a, #120f1d);
+}
+.pagina-perfil.com-cor .avatar-grande { border-color: var(--pa); }
+
+/* Fundo da página, como na Steam */
+.perfil-fundo { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.perfil-fundo > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.perfil-fundo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,8,18,.55), rgba(10,8,18,.82)); }
+body:has(.perfil-fundo) main.conteudo { position: relative; z-index: 1; }
+.pagina-perfil.tem-fundo .painel { background: rgba(26, 23, 38, .86); backdrop-filter: blur(6px); }
+
+.perfil-acoes { display: flex; flex-direction: column; gap: .5rem; align-self: flex-start; padding-top: 1rem; }
+.perfil-edicao h3 { margin: 1.2rem 0 .5rem; font-size: 1rem; }
+.perfil-edicao h3:first-of-type { margin-top: .4rem; }
+
+/* Moldura da foto pelos MVPs */
+.moldura { position: relative; display: inline-flex; border-radius: 50%; flex: none; align-self: flex-start; margin-top: -3.2rem; }
+.moldura .avatar-grande { margin-top: 0 !important; }
+.moldura-bronze .avatar-grande { border-color: #cd7f32; box-shadow: 0 0 0 4px #cd7f3244, 0 10px 30px rgba(0,0,0,.45); }
+.moldura-prata .avatar-grande { border-color: #d8dee9; box-shadow: 0 0 0 4px #d8dee955, 0 0 18px #d8dee955, 0 10px 30px rgba(0,0,0,.45); }
+.moldura-ouro .avatar-grande { border-color: #ffd34d; box-shadow: 0 0 0 4px #ffd34d66, 0 0 26px #ffd34d88, 0 10px 30px rgba(0,0,0,.45); }
+.moldura-rei .avatar-grande { border-color: #ffe08a; box-shadow: 0 0 0 4px #ffe08a77, 0 0 34px #c9a24daa, 0 10px 30px rgba(0,0,0,.45); }
+.moldura-rei::after { content: "👑"; position: absolute; top: -1.1rem; left: 50%; transform: translateX(-50%) rotate(-8deg); font-size: 1.8rem; filter: drop-shadow(0 2px 4px rgba(0,0,0,.6)); }
+.moldura-ouro::after { content: "🏆"; position: absolute; bottom: -.2rem; right: -.2rem; font-size: 1.4rem; filter: drop-shadow(0 2px 3px rgba(0,0,0,.6)); }
+@media (max-width: 640px) { .moldura { margin-top: -2.6rem; } }
+.selo.elogio { background: #5fd38d22; color: #8fe8ad; }
+.selo.presenca { background: #6fa8ff22; color: #a9c8ff; }
+
+/* Cores do perfil (edição) */
+.cores-perfil { display: flex; flex-wrap: wrap; gap: .4rem; }
+.cor-opcao {
+  display: inline-flex; align-items: center; gap: .4rem; padding: .25rem .6rem; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--borda); background: #ffffff06; color: var(--texto-2); font: inherit; font-size: .82rem;
+}
+.cor-opcao.escolhida { border-color: var(--cor-a, var(--ouro)); color: var(--texto); background: color-mix(in srgb, var(--cor-a, var(--ouro)) 18%, transparent); }
+.cor-bolinha { width: .9rem; height: .9rem; border-radius: 50%; background: linear-gradient(135deg, var(--cor-a, var(--ouro)), var(--cor-b, #8a6a24)); }
+
+/* Personagem em destaque */
+.destaque-personagem { display: flex; gap: 1.3rem; align-items: flex-start; flex-wrap: wrap; border-color: color-mix(in srgb, var(--cor-a, var(--ouro)) 50%, var(--borda)) !important; }
+.destaque-retrato { width: 9rem; height: 9rem; border-radius: 14px; overflow: hidden; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  border: 2px solid var(--cor-a, var(--ouro)); background: linear-gradient(145deg, #3a2f5c, #1d1830); --tam: 9rem; }
+.destaque-retrato .retrato-quadro { width: 100%; height: 100%; }
+.destaque-texto { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: .35rem; }
+.destaque-texto h2 { margin: 0; color: var(--cor-a, var(--ouro)) !important; }
+.destaque-texto h2 small { font-family: Inter, sans-serif; font-size: .9rem; color: var(--texto-2); font-style: italic; }
+.destaque-historia { max-height: 7.5rem; overflow: hidden; mask-image: linear-gradient(180deg, #000 70%, transparent); font-size: .92rem; }
+
+/* Conquistas */
+.grade-conquistas { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: .6rem; }
+.conquista { display: flex; gap: .7rem; align-items: center; padding: .6rem .7rem; border-radius: 10px; border: 1px solid var(--borda); background: #ffffff04; opacity: .55; filter: grayscale(.9); }
+.conquista.obtida { opacity: 1; filter: none; border-color: color-mix(in srgb, var(--pa, var(--ouro)) 55%, var(--borda)); background: color-mix(in srgb, var(--pa, var(--ouro)) 9%, transparent); }
+.conquista-icone { font-size: 1.7rem; line-height: 1; flex: none; }
+.conquista-texto { display: flex; flex-direction: column; gap: .1rem; min-width: 0; }
+.conquista-texto strong { font-size: .9rem; }
+.conquista-texto small { color: var(--texto-2); font-size: .75rem; }
+.conquista-barra { display: block; height: 4px; border-radius: 4px; background: #ffffff14; overflow: hidden; margin-top: .2rem; }
+.conquista-barra > span { display: block; height: 100%; background: var(--pa, var(--ouro)); }
+
+/* Números */
+.grade-numeros { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: .6rem; }
+.numero { display: flex; flex-direction: column; gap: .15rem; padding: .7rem .8rem; border-radius: 10px; border: 1px solid var(--borda); background: #ffffff05; }
+.numero strong { font-family: Cinzel, serif; font-size: 1.45rem; color: var(--texto); overflow-wrap: anywhere; }
+.numero span { font-size: .78rem; color: var(--texto-2); }
+.numero.bom strong { color: #6fe08a; }
+.numero.ruim strong { color: var(--erro); }
+.numero.largo { grid-column: span 2; }
+.numero.largo strong { font-size: 1.1rem; font-family: Inter, sans-serif; font-weight: 700; }
+
+/* Reações */
+.reacoes { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .4rem; }
+.reacao { display: inline-flex; align-items: center; gap: .25rem; padding: .1rem .5rem; border-radius: 999px; border: 1px solid var(--borda); background: #ffffff06; cursor: pointer; font: inherit; font-size: .85rem; color: var(--texto-2); }
+.reacao.vazia { opacity: .45; }
+.reacao:hover { opacity: 1; border-color: var(--pa, var(--ouro)); }
+.reacao.minha { opacity: 1; border-color: var(--pa, var(--ouro)); background: color-mix(in srgb, var(--pa, var(--ouro)) 18%, transparent); color: var(--texto); }
+
+/* Linha do tempo */
+.linha-tempo { list-style: none; margin: 0; padding: 0 0 0 .4rem; border-left: 2px solid color-mix(in srgb, var(--pa, var(--ouro)) 45%, var(--borda)); }
+.linha-tempo li { position: relative; display: flex; align-items: center; gap: .6rem; padding: .45rem 0 .45rem 1rem; flex-wrap: wrap; }
+.linha-tempo-icone { position: absolute; left: -1.05rem; width: 1.6rem; height: 1.6rem; display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 50%; background: var(--painel); border: 1px solid var(--borda); font-size: .85rem; }
+.linha-tempo-texto { flex: 1; min-width: 0; padding-left: .3rem; }
+.linha-tempo li.ev-mvp .linha-tempo-texto, .linha-tempo li.ev-titulo .linha-tempo-texto { color: var(--ouro-claro); font-weight: 600; }
+.linha-tempo li.ev-aposentou .linha-tempo-texto { color: var(--texto-2); font-style: italic; }
+
+/* Aviso de novidades no topo */
+.bolinha-aviso { display: inline-flex; align-items: center; justify-content: center; min-width: 1.15rem; height: 1.15rem; padding: 0 .3rem; border-radius: 999px;
+  background: var(--erro); color: #1a0d10; font-size: .7rem; font-weight: 800; line-height: 1; }
+.menu-grupo .submenu > a.aviso-perfil { color: var(--ouro-claro); font-weight: 600; }
+
+.elogio-resumo { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

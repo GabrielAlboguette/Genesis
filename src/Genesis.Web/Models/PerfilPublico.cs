@@ -4,8 +4,15 @@ namespace Genesis.Web.Models;
 public sealed class PerfilPublico
 {
     public string UserId { get; set; } = "";
+    public string? Slug { get; set; }
     public string Nome { get; set; } = "";
     public string Papel { get; set; } = "jogador";
+    public string? Cor { get; set; }
+    public string? Fundo { get; set; }
+    public PersonagemDestaque? Destaque { get; set; }
+    public List<Elogio> Elogios { get; set; } = [];
+    public int TotalElogios { get; set; }
+    public bool JaElogieiHoje { get; set; }
     public string? Bio { get; set; }
     public string? Frase { get; set; }
     public string? Foto { get; set; }
@@ -57,6 +64,8 @@ public sealed class PersonagemDoJogador
 public sealed class PerfilResumo
 {
     public string UserId { get; set; } = "";
+    public string? Slug { get; set; }
+    public string? Cor { get; set; }
     public string Nome { get; set; } = "";
     public string Papel { get; set; } = "jogador";
     public string? Foto { get; set; }
@@ -69,10 +78,88 @@ public sealed class ComentarioPerfil
 {
     public long Id { get; set; }
     public string AutorUser { get; set; } = "";
+    public string? AutorSlug { get; set; }
+    public List<Reacao> Reacoes { get; set; } = [];
     public string AutorNome { get; set; } = "";
     public string? AutorFoto { get; set; }
     public bool AutorGm { get; set; }
     public string Texto { get; set; } = "";
     public DateTimeOffset CriadoEm { get; set; }
     public bool PodeApagar { get; set; }
+}
+
+public sealed class Reacao
+{
+    public string Emoji { get; set; } = "";
+    public int Total { get; set; }
+    public bool Minha { get; set; }
+}
+
+public sealed class Elogio
+{
+    public long Id { get; set; }
+    public string AutorUser { get; set; } = "";
+    public string? AutorSlug { get; set; }
+    public string AutorNome { get; set; } = "";
+    public string? AutorFoto { get; set; }
+    public string Texto { get; set; } = "";
+    public DateTimeOffset CriadoEm { get; set; }
+    public bool PodeApagar { get; set; }
+}
+
+public sealed class PersonagemDestaque
+{
+    public Guid Id { get; set; }
+    public string? Nome { get; set; }
+    public string? Alias { get; set; }
+    public string? Raca { get; set; }
+    public string? Classe { get; set; }
+    public int? Nivel { get; set; }
+    public string? Cor { get; set; }
+    public string? Historia { get; set; }
+    public string? Retrato { get; set; }
+    public RetratoEnquadre? Enquadre { get; set; }
+    public bool CartaoPublico { get; set; }
+    public bool Abrir { get; set; }
+}
+
+/// <summary>Números do jogador (função perfil_numeros): estatísticas, presença e linha do tempo.</summary>
+public sealed class PerfilNumeros
+{
+    public int Rolagens { get; set; }
+    public int Vintes { get; set; }
+    public int Uns { get; set; }
+    public decimal? MediaD20 { get; set; }
+    public string? PericiaTop { get; set; }
+    public int PericiaTopVezes { get; set; }
+    public int? MaiorTotal { get; set; }
+    public int Sessoes { get; set; }
+    public DateOnly? UltimaSessao { get; set; }
+    public int NivelMax { get; set; }
+    public int Personagens { get; set; }
+    public int Mvps { get; set; }
+    public int Titulos { get; set; }
+    public int ComentariosFeitos { get; set; }
+    public int ElogiosRecebidos { get; set; }
+    public int ElogiosFeitos { get; set; }
+    public int Mensagens { get; set; }
+    public List<EventoLinha> LinhaDoTempo { get; set; } = [];
+}
+
+public sealed class EventoLinha
+{
+    public DateTimeOffset Quando { get; set; }
+    public string Tipo { get; set; } = "";
+    public string Texto { get; set; } = "";
+
+    public string Icone => Tipo switch
+    {
+        "entrou" => "🚪",
+        "personagem" => "✨",
+        "aposentou" => "🕯",
+        "mvp" => "🏆",
+        "titulo" => "👑",
+        "vinte" => "🎯",
+        _ => "•"
+    };
 }

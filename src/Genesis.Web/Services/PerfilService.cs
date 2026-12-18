@@ -23,6 +23,7 @@ public sealed class PerfilService
             if (_auth.Usuario?.Id != _usuarioCarregado)
             {
                 Atual = null;
+                Novidades = 0;
                 _carregando = null;
                 _usuarioCarregado = null;
                 Mudou?.Invoke();
@@ -36,6 +37,40 @@ public sealed class PerfilService
         if (Atual is null) return;
         Atual.Nome = nome;
         Mudou?.Invoke();
+    }
+
+    /// <summary>Comentários e elogios novos no meu perfil (mostrado no topo).</summary>
+    public int Novidades { get; private set; }
+    private DateTime _avisosEm = DateTime.MinValue;
+
+    /// <summary>Confere as novidades no máximo uma vez por minuto (o banco é pago por uso).</summary>
+    public async Task AtualizarNovidadesAsync(bool forcar = false)
+    {
+        if (!forcar && DateTime.UtcNow - _avisosEm < TimeSpan.FromMinutes(1)) return;
+        _avisosEm = DateTime.UtcNow;
+        try
+        {
+            var r = await _db.RpcAsync<AvisosResposta>("meus_avisos", new { });
+            var total = (r?.Comentarios ?? 0) + (r?.Elogios ?? 0);
+            if (total != Novidades) { Novidades = total; Mudou?.Invoke(); }
+        }
+        catch
+        {
+            // aviso é só conveniência
+        }
+    }
+
+    public void NovidadesVistas()
+    {
+        if (Novidades == 0) return;
+        Novidades = 0;
+        Mudou?.Invoke();
+    }
+
+    private sealed class AvisosResposta
+    {
+        public int Comentarios { get; set; }
+        public int Elogios { get; set; }
     }
 
     /// <summary>Troca a foto no perfil já carregado e avisa o topo do site.</summary>

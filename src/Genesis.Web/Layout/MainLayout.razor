@@ -41,9 +41,15 @@
             <div class="menu-grupo">
                 <button type="button" class="link menu-grupo-botao" aria-haspopup="true">
                     <Avatar Foto="@Perfis.Atual?.Foto" Nome="@(Perfis.Atual?.Nome ?? "")" Tamanho="1.5rem" Classe="avatar-topo" />
-                    @(Perfis.Atual?.Nome ?? "Conta") ▾
+                    @(Perfis.Atual?.Nome ?? "Conta")
+                    @if (Perfis.Novidades > 0) { <span class="bolinha-aviso" title="Novidades no seu perfil">@Perfis.Novidades</span> }
+                    ▾
                 </button>
                 <div class="submenu direita">
+                    @if (Perfis.Novidades > 0)
+                    {
+                        <NavLink href="perfil" class="aviso-perfil">🔔 @Perfis.Novidades @(Perfis.Novidades == 1 ? "novidade" : "novidades") no perfil</NavLink>
+                    }
                     <NavLink href="perfil" Match="NavLinkMatch.All">Meu perfil</NavLink>
                     <NavLink href="jogadores">Jogadores</NavLink>
                     <NavLink href="conta">Minha conta</NavLink>
@@ -131,6 +137,7 @@
         limiteErro?.Recover(); // ao trocar de página, a página com erro sai da tela
         menuAberto = false;    // no celular, o menu fecha ao escolher uma página
         _ = JS.InvokeVoidAsync("genesis.soltarFoco").AsTask(); // fecha o submenu (Mestre / Conta) aberto pelo foco
+        if (Auth.Logado) _ = Perfis.AtualizarNovidadesAsync(); // no máximo 1 vez por minuto
         StateHasChanged();
     });
 
@@ -166,6 +173,7 @@
         try
         {
             if (Perfis.Atual is null) await Perfis.GarantirAsync();
+            _ = Perfis.AtualizarNovidadesAsync();
             if (Perfis.EhGm && !MesasSvc.Carregadas) await MesasSvc.CarregarAsync();
         }
         catch

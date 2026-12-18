@@ -5,6 +5,8 @@ public sealed class Perfil
 {
     public string UserId { get; set; } = "";
     public string Nome { get; set; } = "";
+    /// <summary>Nome no link do perfil (ex.: "sralba" → /perfil/sralba).</summary>
+    public string? Slug { get; set; }
     public string Papel { get; set; } = "jogador";
     public DateTimeOffset CriadoEm { get; set; }
     /// <summary>Só do GM: a mesa que ele está mestrando agora (null = todas).</summary>

@@ -82,7 +82,7 @@ else
                     var dele = fichas.Where(f => f.DonoId == perfil.UserId).ToList();
                     <tr class="@(perfil.Banido ? "linha-banida" : "")">
                         <td class="col-jogador">
-                            <a class="nome-perfil" href="@($"perfil/{perfil.UserId}")" title="Ver o perfil"><strong>@perfil.Nome</strong></a>
+                            <a class="nome-perfil" href="@($"perfil/{perfil.Slug ?? perfil.UserId}")" title="Ver o perfil"><strong>@perfil.Nome</strong></a>
                             <div>
                                 <span class="selo @(perfil.EhGm ? "gm" : "jogador")">@(perfil.EhGm ? "GM" : "Jogador")</span>
                                 @if (perfil.Banido) { <span class="selo banido">Banido</span> }
@@ -199,6 +199,22 @@ else
             <button type="button" class="botao" disabled="@(string.IsNullOrEmpty(jogadorMvp) || ocupadoMvp)" @onclick="DarMvpAsync">🏆 Escolher MVP</button>
         </div>
         @if (msgMvp is not null) { <p class="nota">@msgMvp</p> }
+        @if (elogiosRecentes.Count > 0)
+        {
+            <h3>👏 Elogios dos jogadores (últimos 3 dias)</h3>
+            <ul class="lista-mvps">
+                @foreach (var el in elogiosRecentes)
+                {
+                    var elogio = el;
+                    <li title="@JuntarLinhas(elogio.Textos)">
+                        <strong>@elogio.ParaNome</strong>
+                        <span class="selo elogio">👏 @elogio.Total</span>
+                        <span class="nota elogio-resumo">@elogio.Textos.FirstOrDefault()</span>
+                        <button type="button" class="botao-mini" title="Escolher como MVP" @onclick="() => jogadorMvp = elogio.ParaUser">🏆 Escolher</button>
+                    </li>
+                }
+            </ul>
+        }
         @if (mvpsRecentes.Count > 0)
         {
             <h3>Últimos MVPs</h3>
@@ -208,7 +224,7 @@ else
                     var mvp = m;
                     <li>
                         <strong>@mvp.Sessao.ToString("dd/MM/yyyy")</strong>
-                        <a href="@($"perfil/{mvp.UserId}")">@(perfis.FirstOrDefault(x => x.UserId == mvp.UserId)?.Nome ?? "?")</a>
+                        <a href="@($"perfil/{perfis.FirstOrDefault(x => x.UserId == mvp.UserId)?.Slug ?? mvp.UserId}")">@(perfis.FirstOrDefault(x => x.UserId == mvp.UserId)?.Nome ?? "?")</a>
                         @if (MesasSvc.Nome(mvp.MesaId) is string mn) { <span class="selo-mesa">🎲 @mn</span> }
                         @if (!string.IsNullOrWhiteSpace(mvp.Nota)) { <span class="nota">— @mvp.Nota</span> }
                         <button type="button" class="link perigo icone" title="Desfazer este MVP" @onclick="() => TirarMvpAsync(mvp)">✕</button>
@@ -414,6 +430,18 @@ else
         }
     }
 
+    private sealed class ElogioResumo
+    {
+        public string ParaUser { get; set; } = "";
+        public string ParaNome { get; set; } = "";
+        public int Total { get; set; }
+        public List<string> Textos { get; set; } = [];
+    }
+
+    private List<ElogioResumo> elogiosRecentes = [];
+
+    private static string JuntarLinhas(IEnumerable<string> textos) => string.Join(Environment.NewLine, textos);
+
     private async Task CarregarMvpsAsync()
     {
         try
@@ -423,6 +451,14 @@ else
         catch
         {
             mvpsRecentes = [];
+        }
+        try
+        {
+            elogiosRecentes = await Db.RpcAsync<List<ElogioResumo>>("gm_elogios_recentes", new { p_dias = 3 }) ?? [];
+        }
+        catch
+        {
+            elogiosRecentes = [];
         }
     }
 
