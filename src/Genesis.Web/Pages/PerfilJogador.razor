@@ -22,7 +22,14 @@ else if (perfil is null)
 {
     <section class="painel estreito">
         <h1>Perfil</h1>
-        <p>Este perfil não existe ou você não tem acesso a ele (só dá para ver quem joga na mesma mesa).</p>
+        @if (erro is not null)
+        {
+            <p class="erro">Não deu para abrir este perfil: @erro</p>
+        }
+        else
+        {
+            <p>Este perfil não existe ou você não tem acesso a ele (só dá para ver quem joga na mesma mesa).</p>
+        }
         <p><a href="jogadores">Ver os jogadores</a></p>
     </section>
 }
