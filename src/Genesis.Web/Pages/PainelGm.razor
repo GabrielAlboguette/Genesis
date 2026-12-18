@@ -82,7 +82,24 @@ else
                     var dele = fichas.Where(f => f.DonoId == perfil.UserId).ToList();
                     <tr class="@(perfil.Banido ? "linha-banida" : "")">
                         <td class="col-jogador">
-                            <a class="nome-perfil" href="@($"perfil/{perfil.Slug ?? perfil.UserId}")" title="Ver o perfil"><strong>@perfil.Nome</strong></a>
+                            @if (renomeando == perfil.UserId)
+                            {
+                                <div class="renomear-jogador">
+                                    <input maxlength="40" @bind="novoNomeJogador" @bind:event="oninput" @onkeydown="e => TeclaRenomearAsync(e, perfil)" />
+                                    <span class="acoes-linha">
+                                        <button type="button" class="botao-mini" disabled="@(ocupadoConta || string.IsNullOrWhiteSpace(novoNomeJogador))" @onclick="() => RenomearJogadorAsync(perfil)">Salvar</button>
+                                        <button type="button" class="link" @onclick="() => renomeando = null">Cancelar</button>
+                                    </span>
+                                    @if (erro is not null) { <span class="erro">@erro</span> }
+                                </div>
+                            }
+                            else
+                            {
+                                <span class="nome-com-acao">
+                                    <a class="nome-perfil" href="@($"perfil/{perfil.Slug ?? perfil.UserId}")" title="Ver o perfil"><strong>@perfil.Nome</strong></a>
+                                    <button type="button" class="link icone" title="Trocar o nome" @onclick="() => AbrirRenomear(perfil)">✏️</button>
+                                </span>
+                            }
                             <div>
                                 <span class="selo @(perfil.EhGm ? "gm" : "jogador")">@(perfil.EhGm ? "GM" : "Jogador")</span>
                                 @if (perfil.Banido) { <span class="selo banido">Banido</span> }
@@ -522,6 +539,48 @@ else
     private (string UserId, string Tipo)? acaoConta;
     private string motivoBan = "";
     private bool ocupadoConta;
+
+    private string? renomeando;
+    private string novoNomeJogador = "";
+
+    private void AbrirRenomear(Perfil p)
+    {
+        renomeando = p.UserId;
+        novoNomeJogador = p.Nome;
+        erro = null;
+    }
+
+    private async Task TeclaRenomearAsync(KeyboardEventArgs e, Perfil p)
+    {
+        if (e.Key == "Enter") await RenomearJogadorAsync(p);
+        else if (e.Key == "Escape") renomeando = null;
+    }
+
+    private sealed class RenomeResposta
+    {
+        public string Nome { get; set; } = "";
+        public string? Slug { get; set; }
+    }
+
+    private async Task RenomearJogadorAsync(Perfil p)
+    {
+        if (string.IsNullOrWhiteSpace(novoNomeJogador)) return;
+        ocupadoConta = true; erro = null;
+        try
+        {
+            var r = await Db.RpcAsync<RenomeResposta>("gm_renomear_jogador", new { p_user = p.UserId, p_nome = novoNomeJogador });
+            if (r is not null)
+            {
+                p.Nome = r.Nome;
+                p.Slug = r.Slug;
+                foreach (var f in fichas.Where(f => f.DonoId == p.UserId && f.Perfis is not null)) f.Perfis!.Nome = r.Nome;
+                if (p.UserId == Perfis.Atual?.UserId) Perfis.NomeMudou(r.Nome);
+            }
+            renomeando = null;
+        }
+        catch (Exception ex) { erro = ex.Message; }
+        finally { ocupadoConta = false; }
+    }
 
     private bool EmAcao(Perfil p, string tipo) => acaoConta is { } a && a.UserId == p.UserId && a.Tipo == tipo;
 

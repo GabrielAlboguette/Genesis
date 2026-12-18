@@ -1434,3 +1434,11 @@ body:has(.perfil-fundo) main.conteudo { position: relative; z-index: 1; }
 .popup-conquista.oculta .popup-conquista-titulo { color: #c9a6ff; }
 .popup-conquista.oculta .popup-conquista-texto strong { color: #e3d2ff; }
 .popup-conquista.oculta .popup-conquista-icone { filter: drop-shadow(0 0 12px #b98cffaa); }
+
+/* Painel do GM: trocar nome do jogador */
+.nome-com-acao { display: inline-flex; align-items: center; gap: .35rem; }
+.nome-com-acao > button.link.icone { min-height: 1.5rem; min-width: 1.5rem; padding: 0 .2rem; font-size: .75rem; opacity: .55; }
+.nome-com-acao:hover > button.link.icone, .nome-com-acao > button.link.icone:focus-visible { opacity: 1; }
+.renomear-jogador { display: flex; flex-direction: column; gap: .35rem; }
+.renomear-jogador input { width: 100%; height: 1.9rem; }
+.renomear-jogador .erro { font-size: .8rem; }
