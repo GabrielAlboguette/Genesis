@@ -22,7 +22,7 @@
                     <span class="acoes-linha">
                         <input @bind="novoNome" @bind:event="oninput" maxlength="40" />
                         <button type="button" class="botao-mini" disabled="@(salvandoNome || string.IsNullOrWhiteSpace(novoNome))" @onclick="SalvarNomeAsync">Salvar</button>
-                        <button type="button" class="link" @onclick="() => editandoNome = false">cancelar</button>
+                        <button type="button" class="link" @onclick="() => editandoNome = false">Cancelar</button>
                     </span>
                 }
                 else
@@ -30,7 +30,7 @@
                     <span>@(perfil?.Nome ?? Auth.Usuario!.Nome)</span>
                     @if (perfil is not null)
                     {
-                        <button type="button" class="link" style="margin-left:.6rem" @onclick="() => { novoNome = perfil.Nome; editandoNome = true; erroNome = null; }">trocar</button>
+                        <button type="button" class="link" style="margin-left:.6rem" @onclick="() => { novoNome = perfil.Nome; editandoNome = true; erroNome = null; }">Trocar</button>
                     }
                 }
                 @if (erroNome is not null) { <p class="erro">@erroNome</p> }

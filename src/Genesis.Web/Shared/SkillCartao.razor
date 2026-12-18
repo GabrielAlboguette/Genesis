@@ -30,7 +30,7 @@
         }
         else if (AoRemover.HasDelegate)
         {
-            <button type="button" class="link perigo" @onclick="AoRemover">remover</button>
+            <button type="button" class="link perigo" @onclick="AoRemover">Remover</button>
         }
     </div>
 
@@ -66,7 +66,7 @@
                 }
                 else
                 {
-                    <button type="button" class="pd-btn" title="Gasta 1 P.D." @onclick="AoUsar" disabled="@(Usados >= pd)">usar</button>
+                    <button type="button" class="pd-btn" title="Gasta 1 P.D." @onclick="AoUsar" disabled="@(Usados >= pd)">Usar</button>
                 }
             </span>
             @if (VontadeCusto is int custo && Usados > 0)

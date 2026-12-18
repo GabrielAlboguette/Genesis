@@ -67,7 +67,7 @@ else
             <section class="bloco subida">
                 <div class="cabecalho-linha">
                     <h2>⬆ Subir de nível: @c.Nivel → @sim.Nivel</h2>
-                    <button type="button" class="link" @onclick="@(() => subindo = false)">cancelar</button>
+                    <button type="button" class="link" @onclick="@(() => subindo = false)">Cancelar</button>
                 </div>
 
                 <label>
@@ -143,7 +143,7 @@ else
                         <label>
                             Escolha a subclasse de @alvo.Classe
                             <select @bind="subclasseSubida">
-                                <option value="">— escolher depois —</option>
+                                <option value="">— Escolher depois —</option>
                                 @foreach (var sc in SkillService.Subclasses(skills, alvo.Classe))
                                 {
                                     <option value="@sc">@sc</option>
@@ -156,7 +156,7 @@ else
                         <label>
                             Nível de feat: escolha um feat
                             <select @bind="featSubida">
-                                <option value="">— escolher depois —</option>
+                                <option value="">— Escolher depois —</option>
                                 @foreach (var grupo in skills.Where(x => x.Tipo == "feat" && !ficha.Dados.Feats.Contains(x.Id)).GroupBy(x => x.Categoria))
                                 {
                                     <optgroup label="@grupo.Key">
@@ -269,7 +269,7 @@ else
                     @if (ultimaRolagem.FalhaCritica) { <span class="selo-falha">1 natural</span> }
                     <span class="total-rolagem"><span class="dado-gira"><IconeD20 /></span><span class="valor">@ultimaRolagem.Total</span></span>
                 }
-                <button type="button" class="link" @onclick="() => { ultimaRolagem = null; erroRolagem = null; }">fechar</button>
+                <button type="button" class="link" @onclick="() => { ultimaRolagem = null; erroRolagem = null; }">Fechar</button>
             </div>
         }
 
@@ -297,7 +297,7 @@ else
                             <div class="largo classes-lista">
                                 <div class="cabecalho-linha">
                                     <span class="rotulo">Classes · nível total <strong>@ficha.Nivel</strong></span>
-                                    <button type="button" class="link" @onclick="AdicionarClasse">+ adicionar classe</button>
+                                    <button type="button" class="link" @onclick="AdicionarClasse">+ Adicionar classe</button>
                                 </div>
                                 @for (var i = 0; i < ficha.Dados.Classes.Count; i++)
                                 {
@@ -305,7 +305,7 @@ else
                                     var principal = i == 0;
                                     <div class="classe-linha">
                                         <select @bind="cn.Classe" @bind:after="() => AoMudarClasse(cn)" title="Classe">
-                                            <option value="">— classe —</option>
+                                            <option value="">— Classe —</option>
                                             @foreach (var cl in classes)
                                             {
                                                 // Jogador não vê classe bloqueada (a não ser as que a ficha já tem)
@@ -318,7 +318,7 @@ else
                                         <input class="mini" type="number" min="1" max="30" title="Nível nesta classe"
                                                @bind="cn.Nivel" @bind:after="SincronizarNivel" />
                                         <select @bind="cn.Subclasse" title="Subclasse">
-                                            <option value="">— subclasse —</option>
+                                            <option value="">— Subclasse —</option>
                                             @foreach (var sc in SkillService.Subclasses(skills, cn.Classe))
                                             {
                                                 <option value="@sc">@sc</option>
@@ -330,7 +330,7 @@ else
                                         }
                                         else
                                         {
-                                            <button type="button" class="link perigo" @onclick="() => RemoverClasse(cn)">remover</button>
+                                            <button type="button" class="link perigo" @onclick="() => RemoverClasse(cn)">Remover</button>
                                         }
                                     </div>
                                 }
@@ -380,7 +380,7 @@ else
                             <label>Altura <input @bind="ficha.Dados.Altura" /></label>
                             <label>Peso (kg) <input type="number" step="0.1" @bind="ficha.Dados.PesoPersonagem" /></label>
                             <label>Idade <input @bind="ficha.Dados.Idade" /></label>
-                            <label>Nascimento <input @bind="ficha.Dados.Nascimento" placeholder="ex.: 7° Período" /></label>
+                            <label>Nascimento <input @bind="ficha.Dados.Nascimento" placeholder="Ex.: 7° Período" /></label>
                             <label class="largo">Alinhamento <input @bind="ficha.Dados.Alinhamento" /></label>
                             <label class="largo">Passiva única <textarea rows="3" @bind="ficha.Dados.PassivaUnica"></textarea></label>
                             <div class="largo retrato-campo">
@@ -396,7 +396,7 @@ else
                                     </label>
                                     @if (retratoEnviado is not null)
                                     {
-                                        <button type="button" class="link perigo" @onclick="RemoverRetratoAsync">remover imagem</button>
+                                        <button type="button" class="link perigo" @onclick="RemoverRetratoAsync">Remover imagem</button>
                                     }
                                     @if (msgRetrato is not null) { <span class="nota">@msgRetrato</span> }
                                 </div>
@@ -483,7 +483,7 @@ else
                                                 var pos = n;
                                                 var atual = pos < escolhidos.Count ? escolhidos[pos] : "";
                                                 <select value="@atual" @onchange="e => EscolherRaca(chaveR, regraR, pos, e.Value?.ToString())">
-                                                    <option value="">escolha…</option>
+                                                    <option value="">Escolha…</option>
                                                     @foreach (var op in regraR.Opcoes.Where(o => o == atual || !escolhidos.Contains(o)))
                                                     {
                                                         <option value="@op">@op</option>
@@ -686,7 +686,7 @@ else
                                         <label>
                                             Somar atributo
                                             <select @bind="h.Atributo" @bind:after="Alterou">
-                                                <option value="">— nenhum —</option>
+                                                <option value="">— Nenhum —</option>
                                                 @foreach (var a in Regras.Atributos)
                                                 {
                                                     <option value="@a.Sigla">@a.Sigla</option>
@@ -715,7 +715,7 @@ else
                                                 <button type="button" class="link icone perigo" title="Tirar este bônus" @onclick="@(() => { h.Bonus.Remove(chaveB); Alterou(); })">✕</button>
                                             </div>
                                         }
-                                        <button type="button" class="link" @onclick="() => AdicionarBonusUnica(h)">+ adicionar bônus</button>
+                                        <button type="button" class="link" @onclick="() => AdicionarBonusUnica(h)">+ Adicionar bônus</button>
                                     </div>
                                     <label class="inline">
                                         <input type="checkbox" @bind="h.Acerto" @bind:after="Alterou" />
@@ -726,12 +726,12 @@ else
                                         <button type="button" class="botao" disabled="@string.IsNullOrWhiteSpace(h.Nome)" @onclick="@(() => editandoUnica = null)">Pronto</button>
                                         @if (apagandoUnica == h.Id)
                                         {
-                                            <button type="button" class="link perigo" @onclick="() => ApagarUnica(h)">confirmar: apagar</button>
-                                            <button type="button" class="link" @onclick="@(() => apagandoUnica = null)">não</button>
+                                            <button type="button" class="link perigo" @onclick="() => ApagarUnica(h)">Confirmar: apagar</button>
+                                            <button type="button" class="link" @onclick="@(() => apagandoUnica = null)">Não</button>
                                         }
                                         else
                                         {
-                                            <button type="button" class="link perigo" @onclick="@(() => apagandoUnica = h.Id)">apagar</button>
+                                            <button type="button" class="link perigo" @onclick="@(() => apagandoUnica = h.Id)">Apagar</button>
                                         }
                                     </div>
                                 </div>
@@ -871,7 +871,7 @@ else
                         <span>💰 Korins</span>
                         <input class="mini" type="number" @bind="ficha.Dados.Korins" />
                         <strong>₭</strong>
-                        <button type="button" class="link" disabled="@(ficha.Dados.Korins <= 0)" @onclick="() => AbrirTrocaAsync(-1)">🤝 dar Korins</button>
+                        <button type="button" class="link" disabled="@(ficha.Dados.Korins <= 0)" @onclick="() => AbrirTrocaAsync(-1)">🤝 Dar Korins</button>
                     </div>
                     @if (trocaItem is not null)
                     {
@@ -885,20 +885,20 @@ else
                             {
                                 <label class="inline">para
                                     <select @bind="trocaDestino">
-                                        <option value="">escolha…</option>
+                                        <option value="">Escolha…</option>
                                         @foreach (var a in alvosTroca)
                                         {
                                             <option value="@a.Id">@a.Nome</option>
                                         }
                                     </select>
                                 </label>
-                                <label class="inline">quantidade
+                                <label class="inline">Quantidade
                                     <input class="mini" type="number" min="1" step="@(trocaItem == -1 ? "1" : "any")" @bind="trocaQtd" />
                                     <small class="nota">de @trocaMaximo.ToString("0.##")</small>
                                 </label>
                                 <button type="button" class="botao" disabled="@(trocando || trocaDestino == "" || trocaQtd <= 0 || trocaQtd > trocaMaximo)" @onclick="ConfirmarTrocaAsync">Dar</button>
                             }
-                            <button type="button" class="link" @onclick="() => trocaItem = null">cancelar</button>
+                            <button type="button" class="link" @onclick="() => trocaItem = null">Cancelar</button>
                         </div>
                     }
                     <div class="cabecalho-linha">
@@ -922,10 +922,10 @@ else
                                     <td class="acoes-item">
                                         @if (it.Comida() is { } comida && it.Quantidade > 0 && Sobrevivencia.NiveisComida(comida.Fome, comida.Sede) != (0, 0))
                                         {
-                                            <button type="button" class="link" title="@Sobrevivencia.TextoComida(comida.Fome, comida.Sede)" disabled="@salvando" @onclick="() => ConsumirAsync(it)">🍽 consumir</button>
+                                            <button type="button" class="link" title="@Sobrevivencia.TextoComida(comida.Fome, comida.Sede)" disabled="@salvando" @onclick="() => ConsumirAsync(it)">🍽 Consumir</button>
                                         }
-                                        <button type="button" class="link" title="Dar para outro personagem da mesa" disabled="@(it.Quantidade <= 0 || string.IsNullOrWhiteSpace(it.Nome))" @onclick="() => AbrirTrocaAsync(ficha.Dados.Inventario.IndexOf(it))">🤝 dar</button>
-                                        <button type="button" class="link perigo" @onclick="() => Remover(ficha.Dados.Inventario, it)">remover</button>
+                                        <button type="button" class="link" title="Dar para outro personagem da mesa" disabled="@(it.Quantidade <= 0 || string.IsNullOrWhiteSpace(it.Nome))" @onclick="() => AbrirTrocaAsync(ficha.Dados.Inventario.IndexOf(it))">🤝 Dar</button>
+                                        <button type="button" class="link perigo" @onclick="() => Remover(ficha.Dados.Inventario, it)">Remover</button>
                                     </td>
                                 </tr>
                             }
@@ -1009,7 +1009,7 @@ else
                                 <label>Facção <input @bind="ct.Faccao" /></label>
                                 <label>Observações <textarea rows="3" @bind="ct.Observacoes"></textarea></label>
                                 <label>Quests <textarea rows="3" @bind="ct.Quests"></textarea></label>
-                                <button type="button" class="link perigo" @onclick="() => Remover(ficha.Dados.Contatos, ct)">remover contato</button>
+                                <button type="button" class="link perigo" @onclick="() => Remover(ficha.Dados.Contatos, ct)">Remover contato</button>
                             </section>
                         }
                     </div>
@@ -1020,7 +1020,7 @@ else
                 <section class="bloco">
                     <div class="cabecalho-linha">
                         <h2>Histórico de alterações</h2>
-                        <button type="button" class="link" @onclick="CarregarHistoricoAsync">atualizar</button>
+                        <button type="button" class="link" @onclick="CarregarHistoricoAsync">Atualizar</button>
                     </div>
                     <p class="nota">Só você vê. "Desfazer" volta a ficha para como estava <strong>antes</strong> daquela alteração (o que veio depois também é desfeito, e o desfazer fica registrado aqui).</p>
                     @if (historico is null)
@@ -1044,12 +1044,12 @@ else
                                         <span class="espaco"></span>
                                         @if (desfazendo == item.Id)
                                         {
-                                            <button type="button" class="link perigo" @onclick="() => DesfazerAsync(item)">confirmar: voltar para antes disto</button>
-                                            <button type="button" class="link" @onclick="@(() => desfazendo = null)">cancelar</button>
+                                            <button type="button" class="link perigo" @onclick="() => DesfazerAsync(item)">Confirmar: voltar para antes disto</button>
+                                            <button type="button" class="link" @onclick="@(() => desfazendo = null)">Cancelar</button>
                                         }
                                         else
                                         {
-                                            <button type="button" class="link" @onclick="@(() => desfazendo = item.Id)">↶ desfazer</button>
+                                            <button type="button" class="link" @onclick="@(() => desfazendo = item.Id)">↶ Desfazer</button>
                                         }
                                     </div>
                                     <ul>
@@ -1130,13 +1130,13 @@ else
                                             @if (apagandoCaderneta == cad.Id)
                                             {
                                                 <span class="confirmar-apagar">
-                                                    <button type="button" class="link perigo" @onclick="() => ApagarCaderneta(cad)">confirmar exclusão</button>
-                                                    <button type="button" class="link" @onclick="() => apagandoCaderneta = null">cancelar</button>
+                                                    <button type="button" class="link perigo" @onclick="() => ApagarCaderneta(cad)">Confirmar exclusão</button>
+                                                    <button type="button" class="link" @onclick="() => apagandoCaderneta = null">Cancelar</button>
                                                 </span>
                                             }
                                             else
                                             {
-                                                <button type="button" class="link perigo" @onclick="() => apagandoCaderneta = cad.Id">apagar caderneta</button>
+                                                <button type="button" class="link perigo" @onclick="() => apagandoCaderneta = cad.Id">Apagar caderneta</button>
                                             }
                                         </div>
                                     </div>
@@ -1476,7 +1476,7 @@ else
                 }
                 else
                 {
-                    <button type="button" class="link" @onclick="@(() => editandoUnica = h.Id)">editar</button>
+                    <button type="button" class="link" @onclick="@(() => editandoUnica = h.Id)">Editar</button>
                 }
             </div>
             <p class="skill-tags">@h.Acao@(string.IsNullOrEmpty(h.Atributo) ? "" : $" · {h.Atributo}")</p>
@@ -1505,7 +1505,7 @@ else
                         }
                         else
                         {
-                            <button type="button" class="pd-btn" title="Gasta 1 P.D." @onclick="() => UsarAsync(h.Id, h.Pd)" disabled="@(usados >= h.Pd)">usar</button>
+                            <button type="button" class="pd-btn" title="Gasta 1 P.D." @onclick="() => UsarAsync(h.Id, h.Pd)" disabled="@(usados >= h.Pd)">Usar</button>
                         }
                     </span>
                 }

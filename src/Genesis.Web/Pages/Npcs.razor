@@ -48,7 +48,7 @@ else
                 <div class="cabecalho-linha topo-cartao">
                     <h2>@npc.Nome <small class="selo-nivel">@npc.Tipo · nv @npc.Nivel</small></h2>
                     <div class="acoes-linha">
-                        <button class="link" @onclick="@(() => editando = aberto ? (Guid?)null : npc.Id)">@(aberto ? "fechar" : "editar")</button>
+                        <button class="link" @onclick="@(() => editando = aberto ? (Guid?)null : npc.Id)">@(aberto ? "Fechar" : "Editar")</button>
                     </div>
                 </div>
 
@@ -126,10 +126,10 @@ else
                                 <input placeholder="Nome do ataque" @bind="atq.Nome" />
                                 <input class="mini" type="number" title="Bônus de acerto" @bind="atq.Acerto" />
                                 <input placeholder="Dano, ex.: 2d6+3" @bind="atq.Dano" />
-                                <button class="link perigo" @onclick="() => npc.Dados.Ataques.Remove(atq)">remover</button>
+                                <button class="link perigo" @onclick="() => npc.Dados.Ataques.Remove(atq)">Remover</button>
                             </div>
                         }
-                        <button class="link" @onclick="() => npc.Dados.Ataques.Add(new AtaqueNpc())">+ ataque</button>
+                        <button class="link" @onclick="() => npc.Dados.Ataques.Add(new AtaqueNpc())">+ Ataque</button>
 
                         <label>Habilidades e traços <textarea rows="5" @bind="npc.Dados.Habilidades"></textarea></label>
                         <label>Anotações <textarea rows="3" @bind="npc.Dados.Anotacoes"></textarea></label>
@@ -139,12 +139,12 @@ else
                             <button class="botao secundario" @onclick="() => DuplicarAsync(npc)">Duplicar</button>
                             @if (apagando == npc.Id)
                             {
-                                <button class="link perigo" @onclick="() => ApagarAsync(npc)">confirmar exclusão</button>
-                                <button class="link" @onclick="@(() => apagando = null)">cancelar</button>
+                                <button class="link perigo" @onclick="() => ApagarAsync(npc)">Confirmar exclusão</button>
+                                <button class="link" @onclick="@(() => apagando = null)">Cancelar</button>
                             }
                             else
                             {
-                                <button class="link perigo" @onclick="() => apagando = npc.Id">apagar</button>
+                                <button class="link perigo" @onclick="() => apagando = npc.Id">Apagar</button>
                             }
                         </div>
                     </div>

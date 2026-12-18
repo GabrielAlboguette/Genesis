@@ -97,14 +97,14 @@
                     }
                     <div class="acoes-linha">
                         <button class="botao" @onclick="() => SalvarAsync(e)">Salvar</button>
-                        <button class="link" @onclick="@(() => editando = null)">fechar</button>
+                        <button class="link" @onclick="@(() => editando = null)">Fechar</button>
                         @if (apagando == e.Id)
                         {
-                            <button class="link perigo" @onclick="() => ApagarAsync(e)">confirmar exclusão</button>
+                            <button class="link perigo" @onclick="() => ApagarAsync(e)">Confirmar exclusão</button>
                         }
                         else
                         {
-                            <button class="link perigo" @onclick="@(() => apagando = e.Id)">apagar</button>
+                            <button class="link perigo" @onclick="@(() => apagando = e.Id)">Apagar</button>
                         }
                     </div>
                 </div>
@@ -125,9 +125,9 @@
                         <div class="acoes-linha">
                             @if (e.Tipo != "nota")
                             {
-                                <button class="link" title="Revelar ou ocultar" @onclick="() => AlternarVisivelAsync(e)">@(e.Visivel ? "👁 revelado" : "🔒 oculto")</button>
+                                <button class="link" title="Revelar ou ocultar" @onclick="() => AlternarVisivelAsync(e)">@(e.Visivel ? "👁 Revelado" : "🔒 Oculto")</button>
                             }
-                            <button class="link" @onclick="@(() => editando = e.Id)">editar</button>
+                            <button class="link" @onclick="@(() => editando = e.Id)">Editar</button>
                         </div>
                     }
                 </div>

@@ -45,22 +45,22 @@ else
                     {
                         <input class="nome-mesa" @bind="nomeRenomear" @bind:event="oninput" maxlength="60" />
                         <button type="button" class="botao" disabled="@string.IsNullOrWhiteSpace(nomeRenomear)" @onclick="() => RenomearMesaAsync(mesa.Id)">Salvar</button>
-                        <button type="button" class="link" @onclick="() => renomeando = null">cancelar</button>
+                        <button type="button" class="link" @onclick="() => renomeando = null">Cancelar</button>
                     }
                     else
                     {
                         <strong>@mesa.Nome</strong>
                         <span class="nota">@qtd ficha(s)</span>
                         <span class="espaco"></span>
-                        <button type="button" class="link" @onclick="() => { renomeando = mesa.Id; nomeRenomear = mesa.Nome; apagandoMesa = null; }">renomear</button>
+                        <button type="button" class="link" @onclick="() => { renomeando = mesa.Id; nomeRenomear = mesa.Nome; apagandoMesa = null; }">Renomear</button>
                         @if (apagandoMesa == mesa.Id)
                         {
-                            <button type="button" class="link perigo" @onclick="() => ApagarMesaAsync(mesa.Id)">confirmar (apaga o chat desta mesa)</button>
-                            <button type="button" class="link" @onclick="() => apagandoMesa = null">cancelar</button>
+                            <button type="button" class="link perigo" @onclick="() => ApagarMesaAsync(mesa.Id)">Confirmar (apaga o chat desta mesa)</button>
+                            <button type="button" class="link" @onclick="() => apagandoMesa = null">Cancelar</button>
                         }
                         else
                         {
-                            <button type="button" class="link perigo" @onclick="() => { apagandoMesa = mesa.Id; renomeando = null; }">apagar</button>
+                            <button type="button" class="link perigo" @onclick="() => { apagandoMesa = mesa.Id; renomeando = null; }">Apagar</button>
                         }
                     }
                 </div>
@@ -114,12 +114,12 @@ else
                                     <div class="linha-ficha-acoes">
                                         @if (apagando == ficha.Id)
                                         {
-                                            <button class="link perigo" @onclick="() => ApagarAsync(ficha.Id)">confirmar</button>
-                                            <button class="link" @onclick="() => apagando = null">cancelar</button>
+                                            <button class="link perigo" @onclick="() => ApagarAsync(ficha.Id)">Confirmar</button>
+                                            <button class="link" @onclick="() => apagando = null">Cancelar</button>
                                         }
                                         else
                                         {
-                                            <button class="link perigo" @onclick="() => apagando = ficha.Id">apagar ficha</button>
+                                            <button class="link perigo" @onclick="() => apagando = ficha.Id">Apagar ficha</button>
                                         }
                                     </div>
                                 </div>
@@ -135,7 +135,7 @@ else
                                         <span class="nota">Sai da conta na hora e não consegue entrar de novo. As fichas ficam guardadas.</span>
                                         <span class="acoes-linha">
                                             <button class="botao-mini dano" disabled="@ocupadoConta" @onclick="() => BanirAsync(perfil, true)">Banir</button>
-                                            <button class="link" @onclick="() => acaoConta = null">cancelar</button>
+                                            <button class="link" @onclick="() => acaoConta = null">Cancelar</button>
                                         </span>
                                     </div>
                                 }
@@ -145,7 +145,7 @@ else
                                         <span class="nota">Apaga a conta de <strong>@perfil.Nome</strong>@(dele.Count > 0 ? $" e {dele.Count} ficha(s)" : ""), com mensagens e rolagens. <strong>Não tem volta.</strong></span>
                                         <span class="acoes-linha">
                                             <button class="botao-mini dano" disabled="@ocupadoConta" @onclick="() => ExcluirJogadorAsync(perfil)">Excluir de vez</button>
-                                            <button class="link" @onclick="() => acaoConta = null">cancelar</button>
+                                            <button class="link" @onclick="() => acaoConta = null">Cancelar</button>
                                         </span>
                                     </div>
                                 }
@@ -154,13 +154,13 @@ else
                                     <span class="acoes-conta">
                                         @if (perfil.Banido)
                                         {
-                                            <button class="link" disabled="@ocupadoConta" @onclick="() => BanirAsync(perfil, false)">desbanir</button>
+                                            <button class="link" disabled="@ocupadoConta" @onclick="() => BanirAsync(perfil, false)">Desbanir</button>
                                         }
                                         else
                                         {
-                                            <button class="link perigo" @onclick="() => AbrirBanir(perfil)">banir</button>
+                                            <button class="link perigo" @onclick="() => AbrirBanir(perfil)">Banir</button>
                                         }
-                                        <button class="link perigo" @onclick="() => AbrirExcluir(perfil)">excluir</button>
+                                        <button class="link perigo" @onclick="() => AbrirExcluir(perfil)">Excluir</button>
                                     </span>
                                 }
                             }
@@ -179,8 +179,8 @@ else
         </p>
 
         <div class="acoes-linha">
-            <button type="button" class="link" @onclick="() => selecionadas = fichas.Select(f => f.Id).ToHashSet()">marcar todos</button>
-            <button type="button" class="link" @onclick="() => selecionadas.Clear()">desmarcar</button>
+            <button type="button" class="link" @onclick="() => selecionadas = fichas.Select(f => f.Id).ToHashSet()">Marcar todos</button>
+            <button type="button" class="link" @onclick="() => selecionadas.Clear()">Desmarcar</button>
             @foreach (var m in MesasSvc.Mesas)
             {
                 var mesa = m;
@@ -246,8 +246,8 @@ else
             <span class="selo-dia">📅 Dia @diaTempo</span>
             @if (MesaTempoId is not null)
             {
-                <label class="inline nota">ajustar <input class="mini" type="number" min="1" @bind="diaAjuste" /></label>
-                <button type="button" class="link" disabled="@(diaAjuste < 1 || diaAjuste == diaTempo)" @onclick="AjustarDiaAsync">salvar dia</button>
+                <label class="inline nota">Ajustar <input class="mini" type="number" min="1" @bind="diaAjuste" /></label>
+                <button type="button" class="link" disabled="@(diaAjuste < 1 || diaAjuste == diaTempo)" @onclick="AjustarDiaAsync">Salvar dia</button>
             }
         </div>
         @{ var fichasTempo = fichas.Where(f => f.MesaId == MesaTempoId).ToList(); }

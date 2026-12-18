@@ -83,12 +83,12 @@ else
                 <span class="nota">@(salvoEm is null ? "" : $"salvo às {salvoEm:HH:mm:ss}")</span>
                 @if (encerrando)
                 {
-                    <button class="link perigo" @onclick="EncerrarAsync">confirmar: encerrar combate</button>
-                    <button class="link" @onclick="@(() => encerrando = false)">cancelar</button>
+                    <button class="link perigo" @onclick="EncerrarAsync">Confirmar: encerrar combate</button>
+                    <button class="link" @onclick="@(() => encerrando = false)">Cancelar</button>
                 }
                 else
                 {
-                    <button class="link perigo" @onclick="@(() => encerrando = true)">encerrar combate</button>
+                    <button class="link perigo" @onclick="@(() => encerrando = true)">Encerrar combate</button>
                 }
             </div>
             @if (erro is not null) { <p class="erro">@erro</p> }
@@ -133,7 +133,7 @@ else
                             }
 
                             <span class="dano-cura">
-                                <input class="mini" type="number" min="0" placeholder="valor" @bind="valores[p.Id]" />
+                                <input class="mini" type="number" min="0" placeholder="Valor" @bind="valores[p.Id]" />
                                 <button class="botao-mini dano" disabled="@ocupado" @onclick="() => AplicarAsync(p, valores.GetValueOrDefault(p.Id))">Dano</button>
                                 <button class="botao-mini cura" disabled="@ocupado" @onclick="() => AplicarAsync(p, -valores.GetValueOrDefault(p.Id))">Cura</button>
                             </span>
@@ -148,7 +148,7 @@ else
                             }
                             <span class="add-condicao">
                                 <select @bind="novaCondicao[p.Id]" title="Escolha a condição">
-                                    <option value="">+ condição</option>
+                                    <option value="">+ Condição</option>
                                     @foreach (var c in Condicoes.Comuns.Where(x => !p.Condicoes.Contains(x)))
                                     {
                                         <option value="@c">@c</option>
@@ -166,7 +166,7 @@ else
                             <span class="espaco"></span>
                             <button class="link icone" disabled="@(indice == 0)" @onclick="() => MoverAsync(indice, -1)">↑</button>
                             <button class="link icone" disabled="@(indice == combate.Participantes.Count - 1)" @onclick="() => MoverAsync(indice, 1)">↓</button>
-                            <button class="link perigo" @onclick="() => RemoverAsync(p)">remover</button>
+                            <button class="link perigo" @onclick="() => RemoverAsync(p)">Remover</button>
                         </div>
                     </div>
                 }
@@ -193,7 +193,7 @@ else
                     </select>
                     <button class="botao secundario" disabled="@string.IsNullOrEmpty(fichaEscolhida)" @onclick="AdicionarFichaAsync">Adicionar</button>
                 </div>
-                <button class="link" @onclick="AdicionarTodasFichasAsync">+ adicionar todas as fichas dos jogadores</button>
+                <button class="link" @onclick="AdicionarTodasFichasAsync">+ Adicionar todas as fichas dos jogadores</button>
             </section>
 
             <section class="painel">

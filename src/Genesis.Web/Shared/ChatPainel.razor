@@ -21,7 +21,7 @@
             <h1>Chat da mesa</h1>
             <span class="nota">@(atualizadoEm is null ? "carregando..." : "ao vivo")</span>
             <span class="espaco"></span>
-            <button type="button" class="link" title="@(somLigado ? "Silenciar os avisos" : "Ligar os avisos com som")" @onclick="AlternarSomAsync">@(somLigado ? "🔔 som ligado" : "🔕 som desligado")</button>
+            <button type="button" class="link" title="@(somLigado ? "Silenciar os avisos" : "Ligar os avisos com som")" @onclick="AlternarSomAsync">@(somLigado ? "🔔 Som ligado" : "🔕 Som desligado")</button>
         }
     </div>
 
@@ -77,7 +77,7 @@
                             @if (Perfis.EhGm && aplicandoMsg != m.Id)
                             {
                                 var alvoMsg = m;
-                                <button type="button" class="link aplicar-btn" title="Aplicar este valor como dano ou cura" @onclick="() => AbrirAplicarAsync(alvoMsg)">💥 aplicar</button>
+                                <button type="button" class="link aplicar-btn" title="Aplicar este valor como dano ou cura" @onclick="() => AbrirAplicarAsync(alvoMsg)">💥 Aplicar</button>
                             }
                         </div>
                         @if (Perfis.EhGm && aplicandoMsg == m.Id)
@@ -91,7 +91,7 @@
                                 else
                                 {
                                     <select @bind="alvoEscolhido">
-                                        <option value="">aplicar em…</option>
+                                        <option value="">Aplicar em…</option>
                                         @foreach (var (chave, nome) in alvos)
                                         {
                                             <option value="@chave">@nome</option>
@@ -101,7 +101,7 @@
                                     <button type="button" class="botao-mini dano" disabled="@(aplicando || alvoEscolhido == "" || valorAplicar <= 0)" @onclick="() => AplicarAsync(msgAplicar, true)">Dano</button>
                                     <button type="button" class="botao-mini cura" disabled="@(aplicando || alvoEscolhido == "" || valorAplicar <= 0)" @onclick="() => AplicarAsync(msgAplicar, false)">Cura</button>
                                 }
-                                <button type="button" class="link" @onclick="() => aplicandoMsg = null">cancelar</button>
+                                <button type="button" class="link" @onclick="() => aplicandoMsg = null">Cancelar</button>
                             </div>
                         }
                     }
@@ -159,24 +159,24 @@
                     {
                         @foreach (var p in jogadores)
                         {
-                            <option value="@p.UserId">sussurro: @p.Nome</option>
+                            <option value="@p.UserId">Sussurro: @p.Nome</option>
                         }
                     }
                     else
                     {
-                        <option value="gm">sussurro: Mestre</option>
+                        <option value="gm">Sussurro: Mestre</option>
                     }
                 </select>
             </label>
             @if (Perfis.EhGm)
             {
-                <button type="button" class="link" @onclick="() => mostrarHandout = !mostrarHandout">📜 handout</button>
+                <button type="button" class="link" @onclick="() => mostrarHandout = !mostrarHandout">📜 Handout</button>
                 @if (confirmandoLimpeza)
                 {
                     <span class="confirmar-limpeza">
                         Apagar todas as rolagens?
-                        <button type="button" class="link perigo" disabled="@enviando" @onclick="LimparRolagensAsync">sim, apagar</button>
-                        <button type="button" class="link" @onclick="@(() => confirmandoLimpeza = false)">não</button>
+                        <button type="button" class="link perigo" disabled="@enviando" @onclick="LimparRolagensAsync">Sim, apagar</button>
+                        <button type="button" class="link" @onclick="@(() => confirmandoLimpeza = false)">Não</button>
                     </span>
                 }
                 else
@@ -202,7 +202,7 @@
                     <button type="button" class="botao" disabled="@(enviando || (handoutImagem is null && string.IsNullOrWhiteSpace(handoutTexto)))" @onclick="EnviarHandoutAsync">
                         Enviar para @(para == "" ? "todos" : jogadores.FirstOrDefault(j => j.UserId == para)?.Nome)
                     </button>
-                    <button type="button" class="link" @onclick="LimparHandout">cancelar</button>
+                    <button type="button" class="link" @onclick="LimparHandout">Cancelar</button>
                 </div>
             </div>
         }
@@ -213,7 +213,7 @@
                 var mac = m;
                 <button type="button" class="macro-btn" title="@Expandir(mac.Comando)" disabled="@enviando" @onclick="() => RodarMacroAsync(mac)">⚡ @mac.Nome</button>
             }
-            <button type="button" class="link" @onclick="() => editandoMacros = !editandoMacros">@(editandoMacros ? "fechar macros" : macros.Count == 0 ? "+ criar macro" : "⚙ macros")</button>
+            <button type="button" class="link" @onclick="() => editandoMacros = !editandoMacros">@(editandoMacros ? "Fechar macros" : macros.Count == 0 ? "+ Criar macro" : "⚙ Macros")</button>
         </div>
 
         @if (editandoMacros)
@@ -234,12 +234,12 @@
                         <span class="alca-arrastar" title="Arraste para mudar a ordem">⠿</span>
                         <input @bind="mac.Nome" maxlength="40" placeholder="Nome" />
                         <input @bind="mac.Comando" @bind:event="oninput" maxlength="300" placeholder="1d20+5 ou /r 1d20+5 Ataque" />
-                        <button type="button" class="botao-mini" @onclick="() => SalvarMacroAsync(mac)">salvar</button>
+                        <button type="button" class="botao-mini" @onclick="() => SalvarMacroAsync(mac)">Salvar</button>
                         <button type="button" class="link icone perigo" title="Apagar a macro" @onclick="() => ApagarMacroAsync(mac)">✕</button>
                     </div>
                     <div class="linha-macro-extra">
                         <select value="" @onchange="@(e => { mac.Comando = InserirReferencia(mac.Comando, e.Value?.ToString()); })">
-                            <option value="">inserir macro…</option>
+                            <option value="">Inserir macro…</option>
                             @foreach (var outra in macros.Where(o => o.Id != mac.Id))
                             {
                                 <option value="@outra.Nome">@outra.Nome</option>
@@ -254,14 +254,14 @@
                     <span></span>
                     <input @bind="novaMacroNome" @bind:event="oninput" maxlength="40" placeholder="Nome (ex.: Martelo divino)" />
                     <input @bind="novaMacroComando" @bind:event="oninput" maxlength="300" placeholder="1d6+20 ou {Outra macro}+1d10" />
-                    <button type="button" class="botao-mini" disabled="@(string.IsNullOrWhiteSpace(novaMacroNome) || string.IsNullOrWhiteSpace(novaMacroComando))" @onclick="CriarMacroAsync">+ criar</button>
+                    <button type="button" class="botao-mini" disabled="@(string.IsNullOrWhiteSpace(novaMacroNome) || string.IsNullOrWhiteSpace(novaMacroComando))" @onclick="CriarMacroAsync">+ Criar</button>
                     <span></span>
                 </div>
                 @if (macros.Count > 0)
                 {
                     <div class="linha-macro-extra">
                         <select value="" @onchange="@(e => { novaMacroComando = InserirReferencia(novaMacroComando, e.Value?.ToString()); })">
-                            <option value="">inserir macro…</option>
+                            <option value="">Inserir macro…</option>
                             @foreach (var outra in macros)
                             {
                                 <option value="@outra.Nome">@outra.Nome</option>
