@@ -82,13 +82,13 @@ else
                     var dele = fichas.Where(f => f.DonoId == perfil.UserId).ToList();
                     <tr class="@(perfil.Banido ? "linha-banida" : "")">
                         <td class="col-jogador">
-                            @if (renomeando == perfil.UserId)
+                            @if (renomeandoJogador == perfil.UserId)
                             {
                                 <div class="renomear-jogador">
                                     <input maxlength="40" @bind="novoNomeJogador" @bind:event="oninput" @onkeydown="e => TeclaRenomearAsync(e, perfil)" />
                                     <span class="acoes-linha">
                                         <button type="button" class="botao-mini" disabled="@(ocupadoConta || string.IsNullOrWhiteSpace(novoNomeJogador))" @onclick="() => RenomearJogadorAsync(perfil)">Salvar</button>
-                                        <button type="button" class="link" @onclick="() => renomeando = null">Cancelar</button>
+                                        <button type="button" class="link" @onclick="() => renomeandoJogador = null">Cancelar</button>
                                     </span>
                                     @if (erro is not null) { <span class="erro">@erro</span> }
                                 </div>
@@ -540,12 +540,12 @@ else
     private string motivoBan = "";
     private bool ocupadoConta;
 
-    private string? renomeando;
+    private string? renomeandoJogador;
     private string novoNomeJogador = "";
 
     private void AbrirRenomear(Perfil p)
     {
-        renomeando = p.UserId;
+        renomeandoJogador = p.UserId;
         novoNomeJogador = p.Nome;
         erro = null;
     }
@@ -553,7 +553,7 @@ else
     private async Task TeclaRenomearAsync(KeyboardEventArgs e, Perfil p)
     {
         if (e.Key == "Enter") await RenomearJogadorAsync(p);
-        else if (e.Key == "Escape") renomeando = null;
+        else if (e.Key == "Escape") renomeandoJogador = null;
     }
 
     private sealed class RenomeResposta
@@ -576,7 +576,7 @@ else
                 foreach (var f in fichas.Where(f => f.DonoId == p.UserId && f.Perfis is not null)) f.Perfis!.Nome = r.Nome;
                 if (p.UserId == Perfis.Atual?.UserId) Perfis.NomeMudou(r.Nome);
             }
-            renomeando = null;
+            renomeandoJogador = null;
         }
         catch (Exception ex) { erro = ex.Message; }
         finally { ocupadoConta = false; }
