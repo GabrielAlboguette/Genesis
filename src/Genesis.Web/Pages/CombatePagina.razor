@@ -164,8 +164,8 @@ else
                                 <label class="inline nota"><input type="checkbox" @bind="p.Oculto" @bind:after="SalvarAsync" /> oculto dos jogadores</label>
                             }
                             <span class="espaco"></span>
-                            <button class="link" disabled="@(indice == 0)" @onclick="() => MoverAsync(indice, -1)">↑</button>
-                            <button class="link" disabled="@(indice == combate.Participantes.Count - 1)" @onclick="() => MoverAsync(indice, 1)">↓</button>
+                            <button class="link icone" disabled="@(indice == 0)" @onclick="() => MoverAsync(indice, -1)">↑</button>
+                            <button class="link icone" disabled="@(indice == combate.Participantes.Count - 1)" @onclick="() => MoverAsync(indice, 1)">↓</button>
                             <button class="link perigo" @onclick="() => RemoverAsync(p)">remover</button>
                         </div>
                     </div>

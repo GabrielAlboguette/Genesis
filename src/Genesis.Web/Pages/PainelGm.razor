@@ -191,7 +191,7 @@ else
                 var grupo = g;
                 <span class="chip-grupo">
                     <button type="button" class="link" title="Selecionar este grupo" @onclick="() => selecionadas = grupo.Fichas.ToHashSet()">👥 @grupo.Nome (@grupo.Fichas.Count)</button>
-                    <button type="button" class="link perigo" title="Apagar o grupo" @onclick="() => ApagarGrupoAsync(grupo)">✕</button>
+                    <button type="button" class="link icone perigo" title="Apagar o grupo" @onclick="() => ApagarGrupoAsync(grupo)">✕</button>
                 </span>
             }
         </div>

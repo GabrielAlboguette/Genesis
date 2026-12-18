@@ -712,7 +712,7 @@ else
                                                 </select>
                                                 <input type="number" min="-50" max="50" value="@b.Value"
                                                        @onchange="@(e => { h.Bonus[chaveB] = int.TryParse(e.Value?.ToString(), out var v) ? v : 0; Alterou(); })" />
-                                                <button type="button" class="link perigo" title="Tirar este bônus" @onclick="@(() => { h.Bonus.Remove(chaveB); Alterou(); })">✕</button>
+                                                <button type="button" class="link icone perigo" title="Tirar este bônus" @onclick="@(() => { h.Bonus.Remove(chaveB); Alterou(); })">✕</button>
                                             </div>
                                         }
                                         <button type="button" class="link" @onclick="() => AdicionarBonusUnica(h)">+ adicionar bônus</button>

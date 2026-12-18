@@ -226,7 +226,7 @@ select option:disabled { color: #6b6480; }
 .acoes-linha select { width: auto; flex: 1; min-width: 200px; margin-top: 0; }
 .botao.secundario { background: transparent; color: var(--ouro-claro); border: 1px solid var(--ouro); }
 .botao.secundario:hover { background: #c9a24d22; }
-.link.perigo { color: var(--erro); font-size: .85rem; }
+.link.perigo { color: var(--erro); }
 .anotacoes { min-height: 360px; }
 
 .barra-salvar {
@@ -1170,3 +1170,31 @@ tr.linha-banida .col-jogador strong { text-decoration: line-through; opacity: .7
   .linha-ficha-nome { grid-column: 1 / -1; }
   .tabela-jogadores .col-conta { width: auto; }
 }
+
+/* ------------------------------------------------------------------
+   Botões de texto (class="link"): viram botões pequenos com contorno,
+   para ficar claro que são clicáveis. O topo do site e o ✕ das
+   mensagens do chat continuam só texto/ícone.
+   ------------------------------------------------------------------ */
+button.link {
+  min-height: 1.85rem; padding: .2rem .65rem; border: 1px solid var(--borda); border-radius: 7px;
+  background: #ffffff08; color: var(--texto-2); font-size: .85rem; line-height: 1.2; white-space: nowrap;
+  transition: border-color .15s, background .15s, color .15s;
+}
+button.link:hover:not(:disabled) { border-color: var(--ouro); color: var(--ouro-claro); background: #c9a24d14; }
+button.link:focus-visible { outline: 2px solid var(--ouro); outline-offset: 2px; }
+button.link:disabled { opacity: .4; cursor: not-allowed; }
+button.link.perigo { border-color: #ff7a7a55; color: var(--erro); background: #ff7a7a0d; }
+button.link.perigo:hover:not(:disabled) { border-color: var(--erro); color: #ffb0b0; background: #ff7a7a22; }
+button.link.icone { min-width: 1.85rem; padding: .2rem .35rem; }
+/* exceções: topo do site e o ✕ de apagar mensagem */
+.topo button.link, button.link.apagar-msg {
+  min-height: 0; padding: 0; border: 0; background: none; border-radius: 0; font-size: inherit;
+}
+.menu-grupo .submenu > button.link { padding: .45rem .6rem; border-radius: 6px; }
+.topo button.link:hover { background: none; }
+.menu-grupo .submenu > button.link:hover { background: #ffffff0d; }
+/* botões de texto lado a lado: espaço igual em todo lugar */
+button.link + button.link { margin-left: .4rem; }
+.acoes-linha > button.link + button.link, .acoes-conta > button.link + button.link,
+.linha-ficha-acoes > button.link + button.link { margin-left: 0; }

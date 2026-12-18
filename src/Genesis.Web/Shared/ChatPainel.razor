@@ -12,9 +12,9 @@
         {
             <strong>Chat@(Perfis.EhGm ? (MesasSvc.NomeAtual is string nm ? $" · {nm}" : " · todas as mesas") : " da mesa")</strong>
             <span class="espaco"></span>
-            <button type="button" class="link" title="@(somLigado ? "Silenciar os avisos" : "Ligar os avisos com som")" @onclick="AlternarSomAsync">@(somLigado ? "🔔" : "🔕")</button>
+            <button type="button" class="link icone" title="@(somLigado ? "Silenciar os avisos" : "Ligar os avisos com som")" @onclick="AlternarSomAsync">@(somLigado ? "🔔" : "🔕")</button>
             <a href="chat" class="link" title="Abrir em tela cheia">⤢</a>
-            <button type="button" class="link" title="Fechar" @onclick="FecharAsync">✕</button>
+            <button type="button" class="link icone" title="Fechar" @onclick="FecharAsync">✕</button>
         }
         else
         {
@@ -199,7 +199,7 @@
                 }
                 <textarea rows="2" placeholder="Texto do handout (opcional)" @bind="handoutTexto"></textarea>
                 <div>
-                    <button type="button" disabled="@(enviando || (handoutImagem is null && string.IsNullOrWhiteSpace(handoutTexto)))" @onclick="EnviarHandoutAsync">
+                    <button type="button" class="botao" disabled="@(enviando || (handoutImagem is null && string.IsNullOrWhiteSpace(handoutTexto)))" @onclick="EnviarHandoutAsync">
                         Enviar para @(para == "" ? "todos" : jogadores.FirstOrDefault(j => j.UserId == para)?.Nome)
                     </button>
                     <button type="button" class="link" @onclick="LimparHandout">cancelar</button>
@@ -235,7 +235,7 @@
                         <input @bind="mac.Nome" maxlength="40" placeholder="Nome" />
                         <input @bind="mac.Comando" @bind:event="oninput" maxlength="300" placeholder="1d20+5 ou /r 1d20+5 Ataque" />
                         <button type="button" class="botao-mini" @onclick="() => SalvarMacroAsync(mac)">salvar</button>
-                        <button type="button" class="link perigo" title="Apagar a macro" @onclick="() => ApagarMacroAsync(mac)">✕</button>
+                        <button type="button" class="link icone perigo" title="Apagar a macro" @onclick="() => ApagarMacroAsync(mac)">✕</button>
                     </div>
                     <div class="linha-macro-extra">
                         <select value="" @onchange="@(e => { mac.Comando = InserirReferencia(mac.Comando, e.Value?.ToString()); })">
