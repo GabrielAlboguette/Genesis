@@ -1261,3 +1261,34 @@ a.nome-perfil:hover { color: var(--ouro-claro); }
 
 /* Título fixo do Mestre */
 .titulo-chip.rei { border-color: var(--ouro); background: linear-gradient(90deg, #c9a24d40, #e6c77a26); color: #ffe7a8; font-weight: 700; text-shadow: 0 0 8px #c9a24d88; }
+
+/* Banner do perfil (como a capa do YouTube) — a foto fica "pendurada" na borda de baixo */
+.perfil-banner {
+  width: 100%; aspect-ratio: 5 / 1; min-height: 120px; max-height: 260px; border-radius: 16px 16px 0 0; overflow: hidden;
+  border: 1px solid var(--borda); border-bottom: 0;
+  background: radial-gradient(ellipse at 20% 0%, #5b3f9a55, transparent 60%), radial-gradient(ellipse at 90% 100%, #c9a24d33, transparent 55%), linear-gradient(135deg, #241d3a, #120f1d);
+}
+.perfil-banner > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.perfil-topo.com-banner { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; padding-top: 0; }
+.perfil-topo.com-banner > .avatar-grande { margin-top: -3.2rem; align-self: flex-start; }
+.perfil-topo.com-banner > .perfil-identidade { padding-top: 1rem; }
+.perfil-topo.com-banner > .perfil-editar { margin-top: 1rem; }
+.perfil-banner-edicao { display: flex; flex-direction: column; gap: .5rem; margin-bottom: 1rem; }
+.banner-posicao { display: flex; flex-direction: column; gap: .25rem; font-size: .85rem; color: var(--texto-2); max-width: 420px; }
+@media (max-width: 640px) {
+  .perfil-banner { aspect-ratio: 3 / 1; border-radius: 12px 12px 0 0; }
+  .perfil-topo.com-banner > .avatar-grande { margin-top: -2.6rem; --tam: 5.5rem !important; }
+}
+
+/* Comentários do perfil */
+.comentar { display: flex; gap: .8rem; align-items: flex-start; margin: .6rem 0 1.2rem; }
+.comentar-campo { flex: 1; display: flex; flex-direction: column; gap: .4rem; min-width: 0; }
+.comentar-campo textarea { width: 100%; resize: vertical; }
+.comentar-campo .acoes-linha { justify-content: space-between; }
+.comentarios { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .2rem; }
+.comentario { display: flex; gap: .8rem; align-items: flex-start; padding: .7rem 0; border-top: 1px solid #ffffff0f; }
+.comentario:first-child { border-top: 0; }
+.comentario-corpo { flex: 1; min-width: 0; }
+.comentario-topo { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.comentario-topo .comentario-apagar { margin-left: auto; }
+.comentario-corpo p { margin: .3rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }

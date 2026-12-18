@@ -28,7 +28,14 @@ else if (perfil is null)
 }
 else
 {
-    <section class="painel perfil-topo">
+    <div class="perfil-banner @(string.IsNullOrWhiteSpace(BannerAtual) ? "vazio" : "")">
+        @if (!string.IsNullOrWhiteSpace(BannerAtual))
+        {
+            <img src="@BannerAtual" alt="" style="@($"object-position:50% {PosicaoAtual}%")" referrerpolicy="no-referrer" />
+        }
+    </div>
+
+    <section class="painel perfil-topo com-banner">
         <Avatar Foto="@perfil.Foto" Nome="@perfil.Nome" Tamanho="7.5rem" Classe="avatar-grande" />
         <div class="perfil-identidade">
             <h1>@perfil.Nome</h1>
@@ -81,6 +88,35 @@ else
     {
         <section class="painel">
             <h2>Editar perfil</h2>
+            <h3>Banner</h3>
+            <div class="perfil-banner-edicao">
+                <div class="acoes-linha">
+                    <label class="botao secundario upload">
+                        🖼 @(enviandoBanner ? "Enviando..." : string.IsNullOrWhiteSpace(perfil.Banner) ? "Enviar banner" : "Trocar banner")
+                        <InputFile accept="image/*" OnChange="EnviarBannerAsync" disabled="@enviandoBanner" />
+                    </label>
+                    @if (!string.IsNullOrWhiteSpace(perfil.Banner))
+                    {
+                        <button type="button" class="link perigo" @onclick="RemoverBannerAsync">Remover banner</button>
+                    }
+                </div>
+                @if (!string.IsNullOrWhiteSpace(perfil.Banner))
+                {
+                    <label class="banner-posicao">Mostrar mais de cima ↔ de baixo
+                        <input type="range" min="0" max="100" step="1" @bind="posicaoBanner" @bind:event="oninput" />
+                    </label>
+                    @if (posicaoBanner != perfil.BannerPosicao)
+                    {
+                        <div class="acoes-linha">
+                            <button type="button" class="botao-mini" @onclick="SalvarPosicaoBannerAsync">Salvar posição</button>
+                            <button type="button" class="link" @onclick="() => posicaoBanner = perfil.BannerPosicao">Desfazer</button>
+                        </div>
+                    }
+                }
+                <p class="nota">Imagem larga, como a capa do YouTube (o ideal é umas 3 vezes mais larga que alta). O site reduz sozinho.</p>
+                @if (msgBanner is not null) { <p class="nota">@msgBanner</p> }
+            </div>
+            <h3>Foto</h3>
             <div class="perfil-foto-edicao">
                 <Avatar Foto="@perfil.Foto" Nome="@perfil.Nome" Tamanho="5rem" />
                 <div class="acoes-linha">
@@ -179,6 +215,52 @@ else
     </section>
     }
 
+    <section class="painel">
+        <h2>💬 Comentários</h2>
+        @if (!EhMeu && !(Perfis.Atual?.Banido ?? false))
+        {
+            <div class="comentar">
+                <Avatar Foto="@Perfis.Atual?.Foto" Nome="@(Perfis.Atual?.Nome ?? "")" Tamanho="2.4rem" />
+                <div class="comentar-campo">
+                    <textarea rows="2" maxlength="500" placeholder="@($"Deixe um recado para {perfil.Nome}…")" @bind="novoComentario" @bind:event="oninput"></textarea>
+                    <div class="acoes-linha">
+                        <span class="nota">@novoComentario.Length / 500</span>
+                        <button type="button" class="botao" disabled="@(comentando || string.IsNullOrWhiteSpace(novoComentario))" @onclick="ComentarAsync">Comentar</button>
+                    </div>
+                    @if (erroComentario is not null) { <p class="erro">@erroComentario</p> }
+                </div>
+            </div>
+        }
+        @if (perfil.Comentarios.Count == 0)
+        {
+            <p class="nota">@(EhMeu ? "Ninguém comentou no seu perfil ainda." : "Ninguém comentou ainda. Seja o primeiro!")</p>
+        }
+        else
+        {
+            <ul class="comentarios">
+                @foreach (var c in perfil.Comentarios)
+                {
+                    var com = c;
+                    <li class="comentario">
+                        <a href="@($"perfil/{com.AutorUser}")" title="@com.AutorNome"><Avatar Foto="@com.AutorFoto" Nome="@com.AutorNome" Tamanho="2.4rem" /></a>
+                        <div class="comentario-corpo">
+                            <div class="comentario-topo">
+                                <a class="nome-perfil" href="@($"perfil/{com.AutorUser}")"><strong>@com.AutorNome</strong></a>
+                                @if (com.AutorGm) { <span class="selo gm">Mestre</span> }
+                                <span class="nota" title="@com.CriadoEm.ToLocalTime().ToString("dd/MM/yyyy HH:mm")">@Quando(com.CriadoEm)</span>
+                                @if (com.PodeApagar)
+                                {
+                                    <button type="button" class="link perigo icone comentario-apagar" title="Apagar comentário" @onclick="() => ApagarComentarioAsync(com)">✕</button>
+                                }
+                            </div>
+                            <p>@com.Texto</p>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
     @if (Perfis.EhGm && !perfil.EhGm)
     {
         <section class="painel">
@@ -202,6 +284,96 @@ else
     private string? erro, msgFoto;
 
     private bool EhMeu => perfil is not null && perfil.UserId == Auth.Usuario?.Id;
+
+    private bool enviandoBanner, comentando;
+    private int posicaoBanner = 50;
+    private string novoComentario = "";
+    private string? msgBanner, erroComentario;
+
+    // enquanto edita, o banner do topo já mostra a posição escolhida
+    private string? BannerAtual => perfil?.Banner;
+    private int PosicaoAtual => editando ? posicaoBanner : perfil?.BannerPosicao ?? 50;
+
+    private static string Quando(DateTimeOffset d)
+    {
+        var dif = DateTimeOffset.Now - d;
+        if (dif.TotalMinutes < 1) return "agora";
+        if (dif.TotalMinutes < 60) return $"há {(int)dif.TotalMinutes} min";
+        if (dif.TotalHours < 24) return $"há {(int)dif.TotalHours} h";
+        if (dif.TotalDays < 7) return $"há {(int)dif.TotalDays} {((int)dif.TotalDays == 1 ? "dia" : "dias")}";
+        return d.ToLocalTime().ToString("dd/MM/yyyy");
+    }
+
+    private async Task EnviarBannerAsync(InputFileChangeEventArgs e)
+    {
+        if (perfil is null) return;
+        msgBanner = null;
+        if (!e.File.ContentType.StartsWith("image/")) { msgBanner = "Escolha um arquivo de imagem (JPG, PNG, WEBP...)."; return; }
+        enviandoBanner = true;
+        try
+        {
+            // reduz para até 1500 x 500 (mantém a proporção) e converte para JPEG
+            var reduzida = await e.File.RequestImageFileAsync("image/jpeg", 1500, 600);
+            await using var leitura = reduzida.OpenReadStream(maxAllowedSize: 3_000_000);
+            using var memoria = new MemoryStream();
+            await leitura.CopyToAsync(memoria);
+            var dataUrl = "data:image/jpeg;base64," + Convert.ToBase64String(memoria.ToArray());
+            await Db.RpcAsync<bool>("salvar_meu_banner", new { p_imagem = dataUrl, p_posicao = 50 });
+            perfil.Banner = dataUrl; perfil.BannerPosicao = 50; posicaoBanner = 50;
+            msgBanner = "Banner salvo! Use a barra para escolher a parte que aparece.";
+        }
+        catch (Exception ex) { msgBanner = ex.Message; }
+        finally { enviandoBanner = false; }
+    }
+
+    private async Task SalvarPosicaoBannerAsync()
+    {
+        if (perfil is null) return;
+        try
+        {
+            await Db.RpcAsync<bool>("posicionar_meu_banner", new { p_posicao = posicaoBanner });
+            perfil.BannerPosicao = posicaoBanner;
+            msgBanner = "Posição salva.";
+        }
+        catch (Exception ex) { msgBanner = ex.Message; }
+    }
+
+    private async Task RemoverBannerAsync()
+    {
+        if (perfil is null) return;
+        try
+        {
+            await Db.RpcAsync<bool>("salvar_meu_banner", new { p_imagem = "", p_posicao = 50 });
+            perfil.Banner = null;
+            msgBanner = "Banner removido.";
+        }
+        catch (Exception ex) { msgBanner = ex.Message; }
+    }
+
+    private async Task ComentarAsync()
+    {
+        if (perfil is null) return;
+        comentando = true; erroComentario = null;
+        try
+        {
+            await Db.RpcAsync<long>("comentar_perfil", new { p_user = perfil.UserId, p_texto = novoComentario });
+            novoComentario = "";
+            await CarregarAsync();
+        }
+        catch (Exception ex) { erroComentario = ex.Message; }
+        finally { comentando = false; }
+    }
+
+    private async Task ApagarComentarioAsync(ComentarioPerfil c)
+    {
+        if (perfil is null) return;
+        try
+        {
+            await Db.RpcAsync<bool>("apagar_comentario", new { p_id = c.Id });
+            perfil.Comentarios.Remove(c);
+        }
+        catch (Exception ex) { erroComentario = ex.Message; }
+    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -240,7 +412,8 @@ else
     private void AbrirEdicao()
     {
         if (perfil is null) return;
-        frase = perfil.Frase ?? ""; bio = perfil.Bio ?? ""; msgFoto = null; erro = null;
+        frase = perfil.Frase ?? ""; bio = perfil.Bio ?? ""; msgFoto = null; msgBanner = null; erro = null;
+        posicaoBanner = perfil.BannerPosicao;
         editando = true;
     }
 

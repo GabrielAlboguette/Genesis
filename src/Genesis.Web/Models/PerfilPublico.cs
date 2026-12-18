@@ -11,6 +11,9 @@ public sealed class PerfilPublico
     public string? Foto { get; set; }
     public DateTimeOffset? Desde { get; set; }
     public bool Banido { get; set; }
+    public string? Banner { get; set; }
+    public int BannerPosicao { get; set; } = 50;
+    public List<ComentarioPerfil> Comentarios { get; set; } = [];
     public int Mvps { get; set; }
     public List<MvpSessao> HistoricoMvp { get; set; } = [];
     public List<Titulo> Titulos { get; set; } = [];
@@ -60,4 +63,16 @@ public sealed class PerfilResumo
     public string? Frase { get; set; }
     public int Mvps { get; set; }
     public int Titulos { get; set; }
+}
+
+public sealed class ComentarioPerfil
+{
+    public long Id { get; set; }
+    public string AutorUser { get; set; } = "";
+    public string AutorNome { get; set; } = "";
+    public string? AutorFoto { get; set; }
+    public bool AutorGm { get; set; }
+    public string Texto { get; set; } = "";
+    public DateTimeOffset CriadoEm { get; set; }
+    public bool PodeApagar { get; set; }
 }
