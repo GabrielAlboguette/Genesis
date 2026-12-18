@@ -1,0 +1,20 @@
+@* Foto de perfil redonda; sem foto, mostra a inicial do nome *@
+<span class="avatar @Classe" style="@($"--tam:{Tamanho}")" title="@Nome">
+    @if (!string.IsNullOrWhiteSpace(Foto))
+    {
+        <img src="@Foto" alt="@Nome" referrerpolicy="no-referrer" />
+    }
+    else
+    {
+        <span class="avatar-inicial">@Inicial</span>
+    }
+</span>
+
+@code {
+    [Parameter] public string? Foto { get; set; }
+    [Parameter] public string Nome { get; set; } = "";
+    [Parameter] public string Tamanho { get; set; } = "2.4rem";
+    [Parameter] public string Classe { get; set; } = "";
+
+    private string Inicial => string.IsNullOrWhiteSpace(Nome) ? "?" : Nome.Trim()[..1].ToUpperInvariant();
+}

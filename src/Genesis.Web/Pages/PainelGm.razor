@@ -82,7 +82,7 @@ else
                     var dele = fichas.Where(f => f.DonoId == perfil.UserId).ToList();
                     <tr class="@(perfil.Banido ? "linha-banida" : "")">
                         <td class="col-jogador">
-                            <strong>@perfil.Nome</strong>
+                            <a class="nome-perfil" href="@($"perfil/{perfil.UserId}")" title="Ver o perfil"><strong>@perfil.Nome</strong></a>
                             <div>
                                 <span class="selo @(perfil.EhGm ? "gm" : "jogador")">@(perfil.EhGm ? "GM" : "Jogador")</span>
                                 @if (perfil.Banido) { <span class="selo banido">Banido</span> }
@@ -169,6 +169,53 @@ else
                 }
             </tbody>
         </table>
+    </section>
+
+    <section class="painel">
+        <h2>🏆 MVP da sessão</h2>
+        <p class="nota">No fim da sessão, escolha quem foi o destaque. Aparece no perfil do jogador e é anunciado no chat da mesa.</p>
+        <div class="form-mvp">
+            @if (MesasSvc.Mesas.Count > 0)
+            {
+                <label>Mesa
+                    <select @bind="mesaMvp">
+                        <option value="">Sem mesa</option>
+                        @foreach (var m in MesasSvc.Mesas) { <option value="@m.Id">@m.Nome</option> }
+                    </select>
+                </label>
+            }
+            <label>Jogador
+                <select @bind="jogadorMvp">
+                    <option value="">Escolha…</option>
+                    @foreach (var j in CandidatosMvp) { <option value="@j.UserId">@j.Nome</option> }
+                </select>
+            </label>
+            <label>Data da sessão
+                <input type="date" @bind="sessaoMvp" />
+            </label>
+            <label class="form-mvp-nota">Por quê? (opcional)
+                <input maxlength="300" placeholder="Ex.: Segurou a Rose Hydra sozinho" @bind="notaMvp" />
+            </label>
+            <button type="button" class="botao" disabled="@(string.IsNullOrEmpty(jogadorMvp) || ocupadoMvp)" @onclick="DarMvpAsync">🏆 Escolher MVP</button>
+        </div>
+        @if (msgMvp is not null) { <p class="nota">@msgMvp</p> }
+        @if (mvpsRecentes.Count > 0)
+        {
+            <h3>Últimos MVPs</h3>
+            <ul class="lista-mvps">
+                @foreach (var m in mvpsRecentes)
+                {
+                    var mvp = m;
+                    <li>
+                        <strong>@mvp.Sessao.ToString("dd/MM/yyyy")</strong>
+                        <a href="@($"perfil/{mvp.UserId}")">@(perfis.FirstOrDefault(x => x.UserId == mvp.UserId)?.Nome ?? "?")</a>
+                        @if (MesasSvc.Nome(mvp.MesaId) is string mn) { <span class="selo-mesa">🎲 @mn</span> }
+                        @if (!string.IsNullOrWhiteSpace(mvp.Nota)) { <span class="nota">— @mvp.Nota</span> }
+                        <button type="button" class="link perigo icone" title="Desfazer este MVP" @onclick="() => TirarMvpAsync(mvp)">✕</button>
+                    </li>
+                }
+            </ul>
+        }
     </section>
 
     <section class="painel">
@@ -341,6 +388,70 @@ else
 @code {
     private bool carregou;
     private List<Perfil> perfis = [];
+    private sealed class MvpLinha
+    {
+        public long Id { get; set; }
+        public string UserId { get; set; } = "";
+        public Guid? MesaId { get; set; }
+        public DateOnly Sessao { get; set; }
+        public string? Nota { get; set; }
+    }
+
+    private List<MvpLinha> mvpsRecentes = [];
+    private string mesaMvp = "", jogadorMvp = "", notaMvp = "";
+    private DateTime sessaoMvp = DateTime.Today;
+    private bool ocupadoMvp;
+    private string? msgMvp;
+
+    private IEnumerable<Perfil> CandidatosMvp
+    {
+        get
+        {
+            var jogadores = perfis.Where(p => !p.EhGm && !p.Banido);
+            if (!Guid.TryParse(mesaMvp, out var mesa)) return jogadores;
+            var donos = fichas.Where(f => f.MesaId == mesa).Select(f => f.DonoId).ToHashSet();
+            return jogadores.Where(p => donos.Contains(p.UserId));
+        }
+    }
+
+    private async Task CarregarMvpsAsync()
+    {
+        try
+        {
+            mvpsRecentes = await Db.ListarAsync<MvpLinha>("mvps?select=id,user_id,mesa_id,sessao,nota&order=sessao.desc,id.desc&limit=10");
+        }
+        catch
+        {
+            mvpsRecentes = [];
+        }
+    }
+
+    private async Task DarMvpAsync()
+    {
+        ocupadoMvp = true; msgMvp = null;
+        try
+        {
+            Guid? mesa = Guid.TryParse(mesaMvp, out var g) ? g : null;
+            await Db.RpcAsync<long>("gm_dar_mvp", new { p_user = jogadorMvp, p_mesa = mesa, p_sessao = sessaoMvp.ToString("yyyy-MM-dd"), p_nota = notaMvp });
+            var nome = perfis.FirstOrDefault(p => p.UserId == jogadorMvp)?.Nome;
+            msgMvp = $"🏆 {nome} é o MVP da sessão! O chat da mesa foi avisado.";
+            jogadorMvp = ""; notaMvp = "";
+            await CarregarMvpsAsync();
+        }
+        catch (Exception ex) { msgMvp = ex.Message; }
+        finally { ocupadoMvp = false; }
+    }
+
+    private async Task TirarMvpAsync(MvpLinha m)
+    {
+        try
+        {
+            await Db.RpcAsync<bool>("gm_tirar_mvp", new { p_id = m.Id });
+            mvpsRecentes.Remove(m);
+        }
+        catch (Exception ex) { msgMvp = ex.Message; }
+    }
+
     private (string UserId, string Tipo)? acaoConta;
     private string motivoBan = "";
     private bool ocupadoConta;
@@ -626,6 +737,8 @@ else
         perfis = await Db.ListarAsync<Perfil>("perfis?select=*&order=nome");
         await MesasSvc.CarregarAsync(true);
         mesaTempo = (MesasSvc.Atual ?? MesasSvc.Mesas.FirstOrDefault()?.Id)?.ToString() ?? "";
+        mesaMvp = MesasSvc.Atual?.ToString() ?? "";
+        await CarregarMvpsAsync();
         webhook = await Discord.WebhookAsync(recarregar: true) ?? "";
         fichas = await Db.ListarAsync<Ficha>("fichas?select=id,dono_id,nome_personagem,classe,nivel,mesa_id,classes_resumo:dados->classes&order=nome_personagem");
         classes = await Catalogo.ClassesAsync();

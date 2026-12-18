@@ -39,8 +39,13 @@
                 </div>
             }
             <div class="menu-grupo">
-                <button type="button" class="link menu-grupo-botao" aria-haspopup="true">👤 @(Perfis.Atual?.Nome ?? "Conta") ▾</button>
+                <button type="button" class="link menu-grupo-botao" aria-haspopup="true">
+                    <Avatar Foto="@Perfis.Atual?.Foto" Nome="@(Perfis.Atual?.Nome ?? "")" Tamanho="1.5rem" Classe="avatar-topo" />
+                    @(Perfis.Atual?.Nome ?? "Conta") ▾
+                </button>
                 <div class="submenu direita">
+                    <NavLink href="perfil" Match="NavLinkMatch.All">Meu perfil</NavLink>
+                    <NavLink href="jogadores">Jogadores</NavLink>
                     <NavLink href="conta">Minha conta</NavLink>
                     <button class="link" @onclick="SairAsync">Sair</button>
                 </div>

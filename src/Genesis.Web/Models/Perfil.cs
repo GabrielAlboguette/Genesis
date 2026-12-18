@@ -11,6 +11,8 @@ public sealed class Perfil
     public Guid? MesaAtual { get; set; }
     /// <summary>Banido pelo Mestre: não entra mais no site.</summary>
     public bool Banido { get; set; }
+    /// <summary>Foto de perfil (imagem reduzida ou link).</summary>
+    public string? Foto { get; set; }
 
     public bool EhGm => Papel == "gm";
 }

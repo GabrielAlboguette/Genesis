@@ -64,7 +64,7 @@
                     @if (!string.IsNullOrEmpty(f.Cor)) { <p class="nota">@f.Cor</p> }
                     @if (Perfis.EhGm && f.DonoId != Auth.Usuario?.Id)
                     {
-                        <p class="nota">Jogador: <strong>@(f.Perfis?.Nome ?? "?")</strong></p>
+                        <p class="nota">Jogador: <a href="@($"perfil/{f.DonoId}")"><strong>@(f.Perfis?.Nome ?? "?")</strong></a></p>
                     }
                     @if (Perfis.EhGm && MesasSvc.Atual is null && MesasSvc.Nome(f.MesaId) is string mesa)
                     {

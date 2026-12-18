@@ -1,0 +1,58 @@
+@page "/jogadores"
+@inject AuthService Auth
+@inject DataApi Db
+
+<PageTitle>Jogadores — Gênesis</PageTitle>
+
+<section class="painel">
+    <h1>Jogadores</h1>
+    @if (!Auth.Logado)
+    {
+        <p>Você não está logado. <a href="entrar">Entrar</a></p>
+    }
+    else if (lista is null)
+    {
+        <p class="nota">Carregando…</p>
+    }
+    else
+    {
+        <p class="nota">Quem joga com você (e o Mestre). Ordem: mais MVPs primeiro.</p>
+        @if (erro is not null) { <p class="erro">@erro</p> }
+        <div class="grade-jogadores">
+            @foreach (var j in lista)
+            {
+                <a class="cartao-jogador" href="@($"perfil/{j.UserId}")">
+                    <Avatar Foto="@j.Foto" Nome="@j.Nome" Tamanho="4.2rem" />
+                    <span class="cartao-jogador-texto">
+                        <strong>@j.Nome</strong>
+                        <span class="perfil-selos">
+                            @if (j.Papel == "gm") { <span class="selo gm">Mestre</span> }
+                            <span class="selo mvp">🏆 @j.Mvps</span>
+                            @if (j.Titulos > 0) { <span class="selo titulo">👑 @j.Titulos</span> }
+                        </span>
+                        @if (!string.IsNullOrWhiteSpace(j.Frase)) { <em class="nota">“@j.Frase”</em> }
+                    </span>
+                </a>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private List<PerfilResumo>? lista;
+    private string? erro;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Auth.Logado) return;
+        try
+        {
+            lista = await Db.RpcAsync<List<PerfilResumo>>("perfis_visiveis", new { }) ?? [];
+        }
+        catch (Exception ex)
+        {
+            lista = [];
+            erro = ex.Message;
+        }
+    }
+}

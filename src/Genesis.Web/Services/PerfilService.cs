@@ -38,6 +38,14 @@ public sealed class PerfilService
         Mudou?.Invoke();
     }
 
+    /// <summary>Troca a foto no perfil já carregado e avisa o topo do site.</summary>
+    public void FotoMudou(string? foto)
+    {
+        if (Atual is null) return;
+        Atual.Foto = foto;
+        Mudou?.Invoke();
+    }
+
     public Task<Perfil?> GarantirAsync()
     {
         if (!_auth.Logado) return Task.FromResult<Perfil?>(null);

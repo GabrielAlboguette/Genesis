@@ -1,0 +1,306 @@
+@page "/perfil"
+@page "/perfil/{UserId}"
+@inject AuthService Auth
+@inject DataApi Db
+@inject PerfilService Perfis
+@inject NavigationManager Nav
+
+<PageTitle>@(perfil?.Nome ?? "Perfil") — Gênesis</PageTitle>
+
+@if (!Auth.Logado)
+{
+    <section class="painel estreito">
+        <h1>Perfil</h1>
+        <p>Você não está logado. <a href="entrar">Entrar</a></p>
+    </section>
+}
+else if (carregando)
+{
+    <section class="painel"><p class="nota">Carregando…</p></section>
+}
+else if (perfil is null)
+{
+    <section class="painel estreito">
+        <h1>Perfil</h1>
+        <p>Este perfil não existe ou você não tem acesso a ele (só dá para ver quem joga na mesma mesa).</p>
+        <p><a href="jogadores">Ver os jogadores</a></p>
+    </section>
+}
+else
+{
+    <section class="painel perfil-topo">
+        <Avatar Foto="@perfil.Foto" Nome="@perfil.Nome" Tamanho="7.5rem" Classe="avatar-grande" />
+        <div class="perfil-identidade">
+            <h1>@perfil.Nome</h1>
+            <div class="perfil-selos">
+                <span class="selo @(perfil.EhGm ? "gm" : "jogador")">@(perfil.EhGm ? "Mestre" : "Jogador")</span>
+                <span class="selo mvp" title="Vezes que foi o MVP da sessão">🏆 @perfil.Mvps @(perfil.Mvps == 1 ? "MVP" : "MVPs")</span>
+                @if (perfil.Banido) { <span class="selo banido">Banido</span> }
+            </div>
+            @if (!string.IsNullOrWhiteSpace(perfil.Frase))
+            {
+                <p class="perfil-frase">“@perfil.Frase”</p>
+            }
+            @if (perfil.Titulos.Count > 0)
+            {
+                <div class="perfil-titulos">
+                    @foreach (var t in perfil.Titulos)
+                    {
+                        var titulo = t;
+                        <span class="titulo-chip" title="@titulo.Descricao">
+                            👑 @titulo.Nome
+                            @if (Perfis.EhGm)
+                            {
+                                <button type="button" class="titulo-tirar" title="Tirar este título" @onclick="() => TirarTituloAsync(titulo)">✕</button>
+                            }
+                        </span>
+                    }
+                </div>
+            }
+        </div>
+        @if (EhMeu && !editando)
+        {
+            <button type="button" class="botao secundario perfil-editar" @onclick="AbrirEdicao">✏️ Editar perfil</button>
+        }
+    </section>
+
+    @if (erro is not null) { <p class="erro">@erro</p> }
+
+    @if (editando)
+    {
+        <section class="painel">
+            <h2>Editar perfil</h2>
+            <div class="perfil-foto-edicao">
+                <Avatar Foto="@perfil.Foto" Nome="@perfil.Nome" Tamanho="5rem" />
+                <div class="acoes-linha">
+                    <label class="botao secundario upload">
+                        📷 @(enviandoFoto ? "Enviando..." : string.IsNullOrWhiteSpace(perfil.Foto) ? "Enviar foto" : "Trocar foto")
+                        <InputFile accept="image/*" OnChange="EnviarFotoAsync" disabled="@enviandoFoto" />
+                    </label>
+                    @if (!string.IsNullOrWhiteSpace(perfil.Foto))
+                    {
+                        <button type="button" class="link perigo" @onclick="RemoverFotoAsync">Remover foto</button>
+                    }
+                </div>
+                @if (msgFoto is not null) { <p class="nota">@msgFoto</p> }
+            </div>
+            <label>Frase de perfil
+                <input maxlength="140" placeholder="Ex.: Toda porta é uma promessa." @bind="frase" @bind:event="oninput" />
+            </label>
+            <p class="nota">@frase.Length / 140</p>
+            <label>Bio
+                <textarea rows="7" maxlength="3000" placeholder="Conte quem você é, o que gosta de jogar…" @bind="bio" @bind:event="oninput"></textarea>
+            </label>
+            <p class="nota">Aceita **negrito**, *itálico* e listas com "- ". @bio.Length / 3000</p>
+            <div class="acoes-linha">
+                <button type="button" class="botao" disabled="@salvando" @onclick="SalvarAsync">Salvar</button>
+                <button type="button" class="link" @onclick="() => editando = false">Cancelar</button>
+            </div>
+        </section>
+    }
+
+    <section class="painel">
+        <h2>Bio</h2>
+        @if (string.IsNullOrWhiteSpace(perfil.Bio))
+        {
+            <p class="nota">@(EhMeu ? "Você ainda não escreveu sua bio. Clique em \"Editar perfil\"." : "Ainda sem bio.")</p>
+        }
+        else
+        {
+            <div class="texto-rico">@TextoRico.Html(perfil.Bio)</div>
+        }
+    </section>
+
+    <section class="painel">
+        <h2>Personagens</h2>
+        @if (perfil.Personagens.Count == 0)
+        {
+            <p class="nota">Nenhum personagem ainda.</p>
+        }
+        else
+        {
+            <div class="perfil-personagens">
+                @foreach (var pj in perfil.Personagens)
+                {
+                    var p = pj;
+                    var dica = string.Join(" · ", new[] { p.Nivel is int n ? $"Nível {n}" : null, p.Raca, p.Classe, p.Antigo ? "personagem antigo" : null }.Where(x => !string.IsNullOrWhiteSpace(x)));
+                    @if (p.Abrir && !p.Antigo)
+                    {
+                        <a class="personagem-mini" href="@($"ficha/{p.Id}")" title="@dica">
+                            <span class="personagem-mini-foto">@MiniFoto(p)</span>
+                            <span class="personagem-mini-nome">@p.Nome</span>
+                        </a>
+                    }
+                    else
+                    {
+                        <span class="personagem-mini @(p.Antigo ? "antigo" : "")" title="@dica">
+                            <span class="personagem-mini-foto">@MiniFoto(p)</span>
+                            <span class="personagem-mini-nome">@p.Nome</span>
+                        </span>
+                    }
+                }
+            </div>
+            <p class="nota">Os apagados aparecem em cinza: são os personagens que já foram de @(EhMeu ? "você" : perfil.Nome).</p>
+        }
+    </section>
+
+    <section class="painel">
+        <h2>🏆 MVPs</h2>
+        @if (perfil.HistoricoMvp.Count == 0)
+        {
+            <p class="nota">Ainda não foi o MVP de nenhuma sessão.</p>
+        }
+        else
+        {
+            <ul class="lista-mvps">
+                @foreach (var m in perfil.HistoricoMvp)
+                {
+                    <li>
+                        <strong>@m.Sessao.ToString("dd/MM/yyyy")</strong>
+                        @if (!string.IsNullOrWhiteSpace(m.Mesa)) { <span class="selo-mesa">🎲 @m.Mesa</span> }
+                        @if (!string.IsNullOrWhiteSpace(m.Nota)) { <span>— @m.Nota</span> }
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    @if (Perfis.EhGm && !perfil.EhGm)
+    {
+        <section class="painel">
+            <h2>👑 Dar um título</h2>
+            <div class="acoes-linha">
+                <input maxlength="60" placeholder="Ex.: Matador de Dragões" @bind="novoTitulo" @bind:event="oninput" />
+                <input maxlength="300" placeholder="Por quê? (opcional, aparece ao passar o mouse)" @bind="novaDescricao" style="flex:1" />
+                <button type="button" class="botao" disabled="@(salvando || string.IsNullOrWhiteSpace(novoTitulo))" @onclick="DarTituloAsync">Dar título</button>
+            </div>
+            <p class="nota">O MVP da sessão você escolhe no Painel do GM.</p>
+        </section>
+    }
+}
+
+@code {
+    [Parameter] public string? UserId { get; set; }
+
+    private PerfilPublico? perfil;
+    private bool carregando = true, editando, salvando, enviandoFoto;
+    private string frase = "", bio = "", novoTitulo = "", novaDescricao = "";
+    private string? erro, msgFoto;
+
+    private bool EhMeu => perfil is not null && perfil.UserId == Auth.Usuario?.Id;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        carregando = true; erro = null; editando = false;
+        if (!Auth.Logado) { carregando = false; return; }
+        await Perfis.GarantirAsync();
+        await CarregarAsync();
+        carregando = false;
+    }
+
+    private async Task CarregarAsync()
+    {
+        try
+        {
+            var id = string.IsNullOrWhiteSpace(UserId) ? Auth.Usuario?.Id : UserId;
+            perfil = id is null ? null : await Db.RpcAsync<PerfilPublico>("perfil_publico", new { p_user = id });
+        }
+        catch (Exception ex)
+        {
+            perfil = null; erro = ex.Message;
+        }
+    }
+
+    private RenderFragment MiniFoto(PersonagemDoJogador p) => __builder =>
+    {
+        if (!string.IsNullOrWhiteSpace(p.Retrato))
+        {
+            <RetratoQuadro Src="@p.Retrato" Enquadre="@p.Enquadre" Classe="redondo" Alt="@(p.Nome ?? "")" />
+        }
+        else
+        {
+            <span class="avatar-inicial">@(string.IsNullOrWhiteSpace(p.Nome) ? "?" : p.Nome.Trim()[..1].ToUpperInvariant())</span>
+        }
+    };
+
+    private void AbrirEdicao()
+    {
+        if (perfil is null) return;
+        frase = perfil.Frase ?? ""; bio = perfil.Bio ?? ""; msgFoto = null; erro = null;
+        editando = true;
+    }
+
+    private async Task SalvarAsync()
+    {
+        salvando = true; erro = null;
+        try
+        {
+            await Db.RpcAsync<bool>("salvar_meu_perfil", new { p_frase = frase, p_bio = bio });
+            editando = false;
+            await CarregarAsync();
+        }
+        catch (Exception ex) { erro = ex.Message; }
+        finally { salvando = false; }
+    }
+
+    private async Task EnviarFotoAsync(InputFileChangeEventArgs e)
+    {
+        if (perfil is null) return;
+        msgFoto = null;
+        if (!e.File.ContentType.StartsWith("image/")) { msgFoto = "Escolha um arquivo de imagem (JPG, PNG, WEBP...)."; return; }
+        enviandoFoto = true;
+        try
+        {
+            // o navegador reduz para 256 px e converte para JPEG antes de enviar
+            var reduzida = await e.File.RequestImageFileAsync("image/jpeg", 256, 256);
+            await using var leitura = reduzida.OpenReadStream(maxAllowedSize: 2_000_000);
+            using var memoria = new MemoryStream();
+            await leitura.CopyToAsync(memoria);
+            var dataUrl = "data:image/jpeg;base64," + Convert.ToBase64String(memoria.ToArray());
+            await Db.RpcAsync<bool>("salvar_minha_foto", new { p_foto = dataUrl });
+            perfil.Foto = dataUrl;
+            Perfis.FotoMudou(dataUrl);
+            msgFoto = "Foto salva!";
+        }
+        catch (Exception ex) { msgFoto = ex.Message; }
+        finally { enviandoFoto = false; }
+    }
+
+    private async Task RemoverFotoAsync()
+    {
+        if (perfil is null) return;
+        try
+        {
+            await Db.RpcAsync<bool>("salvar_minha_foto", new { p_foto = "" });
+            perfil.Foto = null;
+            Perfis.FotoMudou(null);
+            msgFoto = "Foto removida.";
+        }
+        catch (Exception ex) { msgFoto = ex.Message; }
+    }
+
+    private async Task DarTituloAsync()
+    {
+        if (perfil is null) return;
+        salvando = true; erro = null;
+        try
+        {
+            await Db.RpcAsync<long>("gm_dar_titulo", new { p_user = perfil.UserId, p_nome = novoTitulo, p_descricao = novaDescricao });
+            novoTitulo = ""; novaDescricao = "";
+            await CarregarAsync();
+        }
+        catch (Exception ex) { erro = ex.Message; }
+        finally { salvando = false; }
+    }
+
+    private async Task TirarTituloAsync(Titulo t)
+    {
+        if (perfil is null) return;
+        try
+        {
+            await Db.RpcAsync<bool>("gm_tirar_titulo", new { p_id = t.Id });
+            perfil.Titulos.Remove(t);
+        }
+        catch (Exception ex) { erro = ex.Message; }
+    }
+}
