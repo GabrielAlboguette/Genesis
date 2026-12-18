@@ -27,8 +27,9 @@
                         <strong>@j.Nome</strong>
                         <span class="perfil-selos">
                             @if (j.Papel == "gm") { <span class="selo gm">Mestre</span> }
-                            <span class="selo mvp">🏆 @j.Mvps</span>
-                            @if (j.Titulos > 0) { <span class="selo titulo">👑 @j.Titulos</span> }
+                            <span class="selo mvp">🏆 @(j.Papel == "gm" ? 999 : j.Mvps)</span>
+                            @if (j.Papel == "gm") { <span class="selo titulo">👑 Rei MvP</span> }
+                            else if (j.Titulos > 0) { <span class="selo titulo">👑 @j.Titulos</span> }
                         </span>
                         @if (!string.IsNullOrWhiteSpace(j.Frase)) { <em class="nota">“@j.Frase”</em> }
                     </span>
@@ -47,7 +48,8 @@
         if (!Auth.Logado) return;
         try
         {
-            lista = await Db.RpcAsync<List<PerfilResumo>>("perfis_visiveis", new { }) ?? [];
+            lista = (await Db.RpcAsync<List<PerfilResumo>>("perfis_visiveis", new { }) ?? [])
+                .OrderByDescending(j => j.Papel == "gm" ? 999 : j.Mvps).ThenBy(j => j.Nome).ToList();
         }
         catch (Exception ex)
         {

@@ -1258,3 +1258,6 @@ a.personagem-mini:hover .personagem-mini-foto { border-color: var(--ouro-claro);
 .cartao-jogador-texto em { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 a.nome-perfil { color: inherit; text-decoration: none; }
 a.nome-perfil:hover { color: var(--ouro-claro); }
+
+/* Título fixo do Mestre */
+.titulo-chip.rei { border-color: var(--ouro); background: linear-gradient(90deg, #c9a24d40, #e6c77a26); color: #ffe7a8; font-weight: 700; text-shadow: 0 0 8px #c9a24d88; }

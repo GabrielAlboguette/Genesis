@@ -34,16 +34,27 @@ else
             <h1>@perfil.Nome</h1>
             <div class="perfil-selos">
                 <span class="selo @(perfil.EhGm ? "gm" : "jogador")">@(perfil.EhGm ? "Mestre" : "Jogador")</span>
-                <span class="selo mvp" title="Vezes que foi o MVP da sessão">🏆 @perfil.Mvps @(perfil.Mvps == 1 ? "MVP" : "MVPs")</span>
+                @if (perfil.EhGm)
+                {
+                    <span class="selo mvp" title="O Mestre é sempre o MVP. Não se discute.">🏆 999 MVPs</span>
+                }
+                else
+                {
+                    <span class="selo mvp" title="Vezes que foi o MVP da sessão">🏆 @perfil.Mvps @(perfil.Mvps == 1 ? "MVP" : "MVPs")</span>
+                }
                 @if (perfil.Banido) { <span class="selo banido">Banido</span> }
             </div>
             @if (!string.IsNullOrWhiteSpace(perfil.Frase))
             {
                 <p class="perfil-frase">“@perfil.Frase”</p>
             }
-            @if (perfil.Titulos.Count > 0)
+            @if (perfil.Titulos.Count > 0 || perfil.EhGm)
             {
                 <div class="perfil-titulos">
+                    @if (perfil.EhGm)
+                    {
+                        <span class="titulo-chip rei" title="Título vitalício, concedido pelo próprio Mestre a si mesmo">👑 Rei MvP</span>
+                    }
                     @foreach (var t in perfil.Titulos)
                     {
                         var titulo = t;
@@ -144,6 +155,8 @@ else
         }
     </section>
 
+    @if (!perfil.EhGm)
+    {
     <section class="painel">
         <h2>🏆 MVPs</h2>
         @if (perfil.HistoricoMvp.Count == 0)
@@ -164,6 +177,7 @@ else
             </ul>
         }
     </section>
+    }
 
     @if (Perfis.EhGm && !perfil.EhGm)
     {
