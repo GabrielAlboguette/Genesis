@@ -979,21 +979,21 @@ th.col-alca, td.col-alca { width: 1.8rem; padding-left: .2rem; padding-right: 0;
 }
 
 /* ===== Cor do personagem: a ficha ganha a cor da Cor ===== */
-.cor-prata-harmoniosa   { --cor-a: #cfd6e2; --cor-b: #8e9bb0; }
-.cor-preto-vanta        { --cor-a: #b9b4d6; --cor-b: #0b0a10; }
-.cor-branco-sagrado     { --cor-a: #fffaf0; --cor-b: #d9d2bf; }
-.cor-rosa-estelar       { --cor-a: #ff9ed2; --cor-b: #c2508f; }
-.cor-roxo-maniaco       { --cor-a: #c77dff; --cor-b: #6a1fb0; }
-.cor-verde-incansavel   { --cor-a: #6fe08a; --cor-b: #1f8f45; }
-.cor-cinza-nebuloso     { --cor-a: #b8bcc6; --cor-b: #5d6270; }
-.cor-azul-lunar         { --cor-a: #8fc2ff; --cor-b: #2c5fb3; }
-.cor-vermelho-escarlate { --cor-a: #ff6b6b; --cor-b: #a3161f; }
-.cor-amarelo-gritante   { --cor-a: #ffe45c; --cor-b: #b89a00; }
-.cor-laranja-borrado    { --cor-a: #ffab5c; --cor-b: #b8580f; }
-.cor-octarina-exaltada  { --cor-a: #c6ff5c; --cor-b: #8a2be2; }
-.cor-espelhado-invertido{ --cor-a: #e6f2ff; --cor-b: #7a8aa0; }
-.cor-metalico-bruto     { --cor-a: #c9b28f; --cor-b: #6e5a3e; }
-.cor-dourado            { --cor-a: #f2cf6b; --cor-b: #b0862a; }
+.cor-prata-harmoniosa   { --cor-a: #cfd6e2; --cor-b: #8e9bb0; --cor-brilho: #8fa6cc; }
+.cor-preto-vanta        { --cor-a: #b9b4d6; --cor-b: #0b0a10; --cor-brilho: #7563c2; }
+.cor-branco-sagrado     { --cor-a: #fffaf0; --cor-b: #d9d2bf; --cor-brilho: #e3c27f; }
+.cor-rosa-estelar       { --cor-a: #ff9ed2; --cor-b: #c2508f; --cor-brilho: #ffd3ec; }
+.cor-roxo-maniaco       { --cor-a: #c77dff; --cor-b: #6a1fb0; --cor-brilho: #ff7ddc; }
+.cor-verde-incansavel   { --cor-a: #6fe08a; --cor-b: #1f8f45; --cor-brilho: #d2ff8a; }
+.cor-cinza-nebuloso     { --cor-a: #b8bcc6; --cor-b: #5d6270; --cor-brilho: #eef2fa; }
+.cor-azul-lunar         { --cor-a: #8fc2ff; --cor-b: #2c5fb3; --cor-brilho: #a99bff; }
+.cor-vermelho-escarlate { --cor-a: #ff6b6b; --cor-b: #a3161f; --cor-brilho: #ffb26b; }
+.cor-amarelo-gritante   { --cor-a: #ffe45c; --cor-b: #b89a00; --cor-brilho: #fff7c4; }
+.cor-laranja-borrado    { --cor-a: #ffab5c; --cor-b: #b8580f; --cor-brilho: #ff6b5c; }
+.cor-octarina-exaltada  { --cor-a: #c6ff5c; --cor-b: #8a2be2; --cor-brilho: #8a2be2; }
+.cor-espelhado-invertido{ --cor-a: #e6f2ff; --cor-b: #7a8aa0; --cor-brilho: #7a8aa0; }
+.cor-metalico-bruto     { --cor-a: #c9b28f; --cor-b: #6e5a3e; --cor-brilho: #f2e4c6; }
+.cor-dourado            { --cor-a: #f2cf6b; --cor-b: #b0862a; --cor-brilho: #fff2b8; }
 
 .ficha.com-cor .ficha-topo {
     padding: .8rem 1rem; border-radius: 14px;
@@ -1007,14 +1007,19 @@ th.col-alca, td.col-alca { width: 1.8rem; padding-left: .2rem; padding-right: 0;
 .ficha.com-cor .bloco { border-top: 2px solid color-mix(in srgb, var(--cor-a) 45%, transparent); }
 .ficha.com-cor .status strong { color: var(--cor-a); }
 .selo-cor { display: inline-block; padding: .05rem .6rem; border-radius: 999px; font-size: .85rem; border: 1px solid var(--cor-a, var(--ouro)); color: var(--cor-a, var(--ouro)); background: color-mix(in srgb, var(--cor-b, #000) 30%, transparent); }
-/* cores com efeito especial */
-.ficha.cor-octarina-exaltada .ficha-topo h1, .ficha.cor-espelhado-invertido .ficha-topo h1 {
-    background: linear-gradient(90deg, var(--cor-a), var(--cor-b), var(--cor-a)); background-size: 200% auto;
+/* nome com brilho que passa de uma cor para a outra (cada Cor tem o seu --cor-brilho) */
+.ficha.com-cor .ficha-topo h1,
+.cartao-personagem.com-cor .cartao-titulo h1,
+.pagina-perfil.com-cor .perfil-identidade h1 {
+    background: linear-gradient(90deg, var(--cor-a), var(--cor-brilho, var(--cor-b)), var(--cor-a)); background-size: 200% auto;
     -webkit-background-clip: text; background-clip: text; color: transparent; animation: brilho-cor 6s linear infinite;
+    text-shadow: none; filter: drop-shadow(0 0 14px color-mix(in srgb, var(--cor-a) 30%, transparent));
 }
 .ficha.cor-preto-vanta .ficha-topo { background: linear-gradient(110deg, #000 0%, rgba(0,0,0,.4) 55%, transparent); }
 @keyframes brilho-cor { to { background-position: 200% center; } }
-@media (prefers-reduced-motion: reduce) { .ficha.com-cor .ficha-topo h1 { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+    .ficha.com-cor .ficha-topo h1, .cartao-personagem.com-cor .cartao-titulo h1, .pagina-perfil.com-cor .perfil-identidade h1 { animation: none; }
+}
 
 /* ===== Condições do combate e sobrevivência na ficha ===== */
 .condicoes-ficha { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .8rem 0 0; padding: .6rem .8rem; border: 1px solid #e0a03c; border-radius: 10px; background: rgba(224,160,60,.08); }
