@@ -787,6 +787,8 @@ else
                     </div>
                 </section>
 
+                @if (TemConjuradora || ficha.Dados.Magias.Count > 0 || Perfis.EhGm)
+                {
                 <section class="bloco">
                     <h2>Magias</h2>
                     @if (TemConjuradora)
@@ -795,11 +797,11 @@ else
                     }
                     else if (Perfis.EhGm)
                     {
-                        <p class="nota">Nenhuma classe desta ficha é conjuradora, então o jogador não pode escolher magias. Como Mestre, você ainda pode dar uma (pelo nível do personagem).</p>
+                        <p class="nota">Nenhuma classe desta ficha é conjuradora: o jogador não vê esta seção nem escolhe magias.</p>
                     }
                     else
                     {
-                        <p class="nota">Nenhuma das suas classes é conjuradora, então você não aprende magias. Se o Mestre te der alguma, ela aparece aqui.</p>
+                        <p class="nota">Magias dadas pelo Mestre (nenhuma das suas classes é conjuradora).</p>
                     }
                     <div class="skills" data-arrastar="ficha:magias" data-arrastar-ativo="@(organizando ? "true" : "false")">
                         @{ var magias = Escolhidas(ficha.Dados.Magias).ToList(); arrastaveis["ficha:magias"] = (de, para) => ReordenarIds(ficha.Dados.Magias, magias.Select(x => x.Id).ToList(), de, para); }
@@ -818,7 +820,11 @@ else
                                          AoRemover="() => RemoverEscolha(ficha.Dados.Magias, sk.Id)" />
                         }
                     </div>
-                    @if (TemConjuradora || Perfis.EhGm)
+                    @if (!TemConjuradora && Perfis.EhGm && !darMagiaExcecao)
+                    {
+                        <button type="button" class="link" @onclick="() => darMagiaExcecao = true">✨ Dar uma magia mesmo assim</button>
+                    }
+                    else if (TemConjuradora || Perfis.EhGm)
                     {
                     <div class="acoes-linha">
                         <select @bind="magiaEscolhida">
@@ -838,6 +844,7 @@ else
                     </div>
                     }
                 </section>
+                }
                 break;
 
             case "equipamentos":
@@ -1421,6 +1428,8 @@ else
     private string? ConjuradoraPrincipal(Ficha f) => f.Dados.Classes.FirstOrDefault(x => EhConjuradora(x.Classe))?.Classe;
 
     /// <summary>Nível que libera magias: o da classe conjuradora (ou o total, se não houver)</summary>
+    private bool darMagiaExcecao;
+
     private bool TemConjuradora =>
         ficha!.Dados.Classes.Any(cn => classes.Any(cl => cl.Nome == cn.Classe && cl.Conjuradora));
 
