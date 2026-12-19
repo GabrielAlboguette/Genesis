@@ -28,7 +28,7 @@ else if (perfil is null)
         }
         else
         {
-            <p>Este perfil não existe ou você não tem acesso a ele (só dá para ver quem joga na mesma mesa).</p>
+            <p>Este perfil não existe (o jogador pode ter trocado de nome ou saído do Gênesis).</p>
         }
         <p><a href="jogadores">Ver os jogadores</a></p>
     </section>
@@ -115,7 +115,7 @@ else
         {
             <section class="painel">
                 <h2>👏 Elogiar @perfil.Nome</h2>
-                <p class="nota">Conte o que ele(a) fez de bom na sessão. Você pode elogiar cada colega uma vez por dia, e o Mestre vê os elogios na hora de escolher o MVP.</p>
+                <p class="nota">Conte o que ele(a) fez de bom. Você pode elogiar cada jogador uma vez por dia, e o Mestre vê os elogios na hora de escolher o MVP.</p>
                 <div class="acoes-linha">
                     <input maxlength="200" style="flex:1" placeholder="Ex.: Segurou a porta sozinho para o grupo fugir" @bind="textoElogio" @bind:event="oninput" />
                     <button type="button" class="botao" disabled="@(salvando || string.IsNullOrWhiteSpace(textoElogio))" @onclick="ElogiarAsync">Enviar elogio</button>
