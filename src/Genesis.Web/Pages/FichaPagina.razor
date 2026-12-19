@@ -789,7 +789,18 @@ else
 
                 <section class="bloco">
                     <h2>Magias</h2>
-                    <p class="nota">Liberadas até o @(SkillService.NivelMagiaMaximo(NivelConjurador))º nível pelo nível @NivelConjurador @(TemConjuradora ? "da classe conjuradora" : "do personagem") (1º no nv 1 · 2º no nv 5 · 3º no nv 10 · 4º no nv 15). Acerto mágico = 1d20 + atributo da escola; CD Mágica = Proficiência + atributo da escola.</p>
+                    @if (TemConjuradora)
+                    {
+                        <p class="nota">Liberadas até o @(SkillService.NivelMagiaMaximo(NivelConjurador))º nível pelo nível @NivelConjurador da classe conjuradora (1º no nv 1 · 2º no nv 5 · 3º no nv 10 · 4º no nv 15). Acerto mágico = 1d20 + atributo da escola; CD Mágica = Proficiência + atributo da escola.</p>
+                    }
+                    else if (Perfis.EhGm)
+                    {
+                        <p class="nota">Nenhuma classe desta ficha é conjuradora, então o jogador não pode escolher magias. Como Mestre, você ainda pode dar uma (pelo nível do personagem).</p>
+                    }
+                    else
+                    {
+                        <p class="nota">Nenhuma das suas classes é conjuradora, então você não aprende magias. Se o Mestre te der alguma, ela aparece aqui.</p>
+                    }
                     <div class="skills" data-arrastar="ficha:magias" data-arrastar-ativo="@(organizando ? "true" : "false")">
                         @{ var magias = Escolhidas(ficha.Dados.Magias).ToList(); arrastaveis["ficha:magias"] = (de, para) => ReordenarIds(ficha.Dados.Magias, magias.Select(x => x.Id).ToList(), de, para); }
                         @for (var i = 0; i < magias.Count; i++)
@@ -807,6 +818,8 @@ else
                                          AoRemover="() => RemoverEscolha(ficha.Dados.Magias, sk.Id)" />
                         }
                     </div>
+                    @if (TemConjuradora || Perfis.EhGm)
+                    {
                     <div class="acoes-linha">
                         <select @bind="magiaEscolhida">
                             <option value="">Adicionar magia...</option>
@@ -823,6 +836,7 @@ else
                         <button type="button" class="botao secundario" disabled="@string.IsNullOrEmpty(magiaEscolhida)"
                                 @onclick="() => AdicionarEscolha(ficha.Dados.Magias, ref magiaEscolhida)">Adicionar</button>
                     </div>
+                    }
                 </section>
                 break;
 
