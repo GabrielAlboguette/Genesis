@@ -1447,3 +1447,18 @@ body:has(.perfil-fundo) main.conteudo { position: relative; z-index: 1; }
 .renomear-jogador { display: flex; flex-direction: column; gap: .35rem; }
 .renomear-jogador input { width: 100%; height: 1.9rem; }
 .renomear-jogador .erro { font-size: .8rem; }
+
+/* ===== Celular: nada passa da largura da tela ===== */
+html, body { overflow-x: clip; max-width: 100%; }
+@media (max-width: 640px) {
+    .conteudo { padding-left: .8rem; padding-right: .8rem; }
+    .bloco { padding: .9rem .8rem; min-width: 0; }
+    .bloco > .tabela { table-layout: auto; }
+    .tabela th, .tabela td { padding: .3rem .2rem; }
+    .tabela th { font-size: .72rem; }
+    .tabela input.mini { width: 3.3rem !important; padding-left: .35rem; padding-right: .2rem; }
+    .tabela .dado-btn { padding: .15rem .35rem; }
+    .tabela td:last-child { text-align: right; }
+    /* tabela que ainda não couber rola dentro do próprio bloco, sem empurrar a página */
+    .bloco { overflow-x: auto; }
+}
