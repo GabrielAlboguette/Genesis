@@ -1463,3 +1463,34 @@ html, body { overflow-x: clip; max-width: 100%; }
     .bloco { overflow-x: auto; }
 }
 .duas-colunas > * { min-width: 0; }
+
+/* Painel do GM no celular: cada jogador vira um cartão */
+@media (max-width: 640px) {
+    .tabela-jogadores, .tabela-jogadores tbody { display: block; }
+    .tabela-jogadores thead { display: none; }
+    .tabela-jogadores tr {
+        display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "jogador conta" "fichas fichas";
+        gap: .5rem .6rem; padding: .8rem 0; border-bottom: 1px solid var(--borda);
+    }
+    .tabela-jogadores td { display: block; padding: 0; border: 0; width: auto !important; min-width: 0; }
+    .tabela-jogadores td.col-jogador { grid-area: jogador; }
+    .tabela-jogadores td:nth-child(2) { grid-area: fichas; }
+    .tabela-jogadores td.col-conta { grid-area: conta; text-align: right; }
+    .tabela-jogadores td.col-conta > * { display: flex; flex-direction: column; align-items: stretch; gap: .35rem; }
+    .tabela-jogadores .linha-ficha {
+        display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem .6rem; align-items: center;
+        background: #ffffff06; border: 1px solid #ffffff0f; border-radius: 9px; padding: .55rem .65rem; margin: .4rem 0 0;
+    }
+    .tabela-jogadores .linha-ficha + .linha-ficha { border-top: 1px solid #ffffff0f; }
+    .tabela-jogadores .linha-ficha-nome { grid-column: 1 / -1; display: block; }
+    .tabela-jogadores .linha-ficha-nome a { display: block; font-weight: 600; }
+    .tabela-jogadores .linha-ficha-nome .nota { display: block; font-size: .85rem; }
+    .tabela-jogadores .linha-ficha select.select-mesa { width: 100%; margin: 0; }
+    .tabela-jogadores .linha-ficha-acoes { justify-content: flex-end; }
+}
+@media (max-width: 640px) {
+    /* confirmação de banir/excluir ocupa a linha toda, abaixo do nome */
+    .tabela-jogadores tr:has(.confirma-conta) { grid-template-areas: "jogador jogador" "conta conta" "fichas fichas"; }
+    .tabela-jogadores .confirma-conta { align-items: stretch; text-align: left; }
+    .tabela-jogadores .confirma-conta .acoes-linha { justify-content: flex-end; }
+}
