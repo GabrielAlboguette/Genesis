@@ -183,7 +183,7 @@ code { color: var(--ouro-claro); font-size: .85em; word-break: break-all; }
 .abas-ficha { flex-wrap: wrap; }
 .abas-ficha button { flex: 0 1 auto; padding: .5rem 1rem; }
 
-.duas-colunas { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 1rem; }
+.duas-colunas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 1rem; }
 .bloco { background: var(--painel); border: 1px solid var(--borda); border-radius: 12px; padding: 1rem 1.2rem; margin-bottom: 1rem; }
 .bloco h2 { font-size: 1.1rem; color: var(--ouro); margin: .4rem 0 .7rem; }
 .bloco h3 { font-size: .95rem; color: var(--ouro-claro); margin: 0 0 .6rem; }
@@ -216,7 +216,7 @@ select option:disabled { color: #6b6480; }
 .ficha label.pericia { display: flex; align-items: center; gap: .5rem; margin: .2rem 0; color: var(--texto); font-size: .92rem; cursor: pointer; }
 .pericia span { flex: 1; }
 
-.slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
+.slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 1rem; }
 .slot { margin-bottom: 0; }
 .bonus-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 0 .6rem; }
 .bonus-grade label { font-size: .75rem; }
@@ -242,7 +242,7 @@ select option:disabled { color: #6b6480; }
 .interruptor span { flex: 1; }
 
 /* ===== Habilidades e rolagens ===== */
-.skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: .8rem; }
+.skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: .8rem; }
 .skill { background: #0000002a; border: 1px solid var(--borda); border-radius: 10px; padding: .7rem .9rem; display: flex; flex-direction: column; gap: .35rem; }
 .skill.esgotada { opacity: .55; }
 .skill-topo { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
@@ -383,7 +383,7 @@ select option:disabled { color: #6b6480; }
 .estado { font-size: .78rem; border-radius: 99px; padding: .05rem .5rem; background: #ffffff10; }
 .estado.ferido { color: #ffb347; }
 .estado.caído { color: #ff7a7a; }
-.npcs { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 1rem; margin-top: 1rem; }
+.npcs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap: 1rem; margin-top: 1rem; }
 /* nome longo quebra dentro do título; o "editar" fica sempre no canto direito */
 .cabecalho-linha.topo-cartao { flex-wrap: nowrap; align-items: flex-start; }
 .cabecalho-linha.topo-cartao > h2 { min-width: 0; }
@@ -1462,3 +1462,4 @@ html, body { overflow-x: clip; max-width: 100%; }
     /* tabela que ainda não couber rola dentro do próprio bloco, sem empurrar a página */
     .bloco { overflow-x: auto; }
 }
+.duas-colunas > * { min-width: 0; }
