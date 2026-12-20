@@ -1510,3 +1510,24 @@ html, body { overflow-x: clip; max-width: 100%; }
     .topo-cartao h2 small { display: inline-block; white-space: nowrap; margin: .35rem .4rem 0 0; vertical-align: middle; }
     .topo-cartao .acoes-linha { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-start; }
 }
+
+/* ===== Chat: nada passa da largura ===== */
+.chat-opcoes label { min-width: 0; max-width: 100%; }
+.chat-opcoes select { min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+.msg-rolagem { flex-wrap: wrap; min-width: 0; }
+.msg-rolagem > span:not(.total-rolagem) { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }
+.msg-rolagem .selo-critico, .msg-rolagem .selo-falha { display: inline-block; white-space: nowrap; }
+.aplicar-form { min-width: 0; max-width: 100%; }
+.aplicar-form select { min-width: 0; }
+.chat-entrada input { min-width: 0; }
+.chat-entrada button[type=submit] {
+    background: var(--ouro); color: #1a1408; border: 0; border-radius: 8px; padding: 0 1rem; font: inherit; font-weight: 600; cursor: pointer;
+    -webkit-appearance: none; appearance: none;
+}
+.chat-entrada button[type=submit]:disabled { opacity: .45; cursor: not-allowed; }
+@media (max-width: 640px) {
+    .chat-opcoes { gap: .5rem; }
+    .chat-opcoes label { flex: 1 1 100%; display: grid; grid-template-columns: 3.2rem minmax(0, 1fr); gap: .5rem; align-items: center; }
+    .chat-opcoes select, .chat-no-lado .chat-opcoes select { width: 100%; max-width: 100%; margin: 0; }
+    .msg-rolagem .aplicar-btn { margin-left: auto; }
+}
