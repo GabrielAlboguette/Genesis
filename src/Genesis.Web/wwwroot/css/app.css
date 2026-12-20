@@ -1502,3 +1502,11 @@ html, body { overflow-x: clip; max-width: 100%; }
     .tabela-jogadores .confirma-conta { align-items: stretch; text-align: left; }
     .tabela-jogadores .confirma-conta .acoes-linha { justify-content: flex-end; }
 }
+
+/* Campanha no celular: título em cima, ações embaixo (fileiras) */
+@media (max-width: 640px) {
+    .topo-cartao { flex-direction: column; align-items: stretch; gap: .6rem; }
+    .topo-cartao h2 { width: 100%; overflow-wrap: break-word; }
+    .topo-cartao h2 small { display: inline-block; white-space: nowrap; margin: .35rem .4rem 0 0; vertical-align: middle; }
+    .topo-cartao .acoes-linha { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-start; }
+}
