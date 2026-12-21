@@ -143,7 +143,7 @@
         <div class="chat-opcoes">
             <label>
                 Como
-                <select @bind="comoFicha">
+                <select @bind="comoFicha" @bind:after="CarregarFichaComoAsync">
                     <option value="">@(Perfis.Atual?.Nome ?? "Eu")</option>
                     @foreach (var f in fichas)
                     {
@@ -224,6 +224,9 @@
                     Para usar uma macro dentro de outra, escolha em <em>inserir macro</em>: ela entra como <code>{Nome}</code>.
                     Ex.: <code>Martelo divino</code> = <code>1d6+20</code> e <code>Tiro divino</code> = <code>{Martelo divino}+1d10</code> rola <code>(1d6+20)+1d10</code>.
                     Usa o "Como" e o "Para" escolhidos acima.
+                    <br />Valores do personagem escolhido em "Como": <code>{FOR}</code> <code>{DES}</code> <code>{CON}</code> <code>{INT}</code> <code>{SAB}</code> <code>{CAR}</code>,
+                    <code>{PROF}</code> (proficiência), <code>{NIVEL}</code> e o dano das armas: <code>{Arma principal}</code>, <code>{Arma secundária}</code> ou o nome da arma.
+                    Ex.: <code>/r 1d20+{FOR}+{PROF} Ataque</code> · <code>/r {Arma principal}+{FOR} Dano</code>.
                 </p>
                 <div class="macros-lista" data-arrastar="chat:macros">
                 @foreach (var m in macros)
@@ -239,11 +242,19 @@
                     </div>
                     <div class="linha-macro-extra">
                         <select value="" @onchange="@(e => { mac.Comando = InserirReferencia(mac.Comando, e.Value?.ToString()); })">
-                            <option value="">Inserir macro…</option>
+                            <option value="">Inserir…</option>
+                            <optgroup label="Macros">
                             @foreach (var outra in macros.Where(o => o.Id != mac.Id))
                             {
                                 <option value="@outra.Nome">@outra.Nome</option>
                             }
+                            </optgroup>
+                            <optgroup label="Da ficha (Como)">
+                            @foreach (var (refNome, refTexto) in ReferenciasFicha)
+                            {
+                                <option value="@refNome">@refTexto</option>
+                            }
+                            </optgroup>
                         </select>
                         <small class="nota">= @Expandir(mac.Comando, mac.Nome)</small>
                     </div>
@@ -257,15 +268,23 @@
                     <button type="button" class="botao-mini" disabled="@(string.IsNullOrWhiteSpace(novaMacroNome) || string.IsNullOrWhiteSpace(novaMacroComando))" @onclick="CriarMacroAsync">+ Criar</button>
                     <span></span>
                 </div>
-                @if (macros.Count > 0)
+                @if (true)
                 {
                     <div class="linha-macro-extra">
                         <select value="" @onchange="@(e => { novaMacroComando = InserirReferencia(novaMacroComando, e.Value?.ToString()); })">
-                            <option value="">Inserir macro…</option>
+                            <option value="">Inserir…</option>
+                            <optgroup label="Macros">
                             @foreach (var outra in macros)
                             {
                                 <option value="@outra.Nome">@outra.Nome</option>
                             }
+                            </optgroup>
+                            <optgroup label="Da ficha (Como)">
+                            @foreach (var (refNome, refTexto) in ReferenciasFicha)
+                            {
+                                <option value="@refNome">@refTexto</option>
+                            }
+                            </optgroup>
                         </select>
                         @if (!string.IsNullOrWhiteSpace(novaMacroComando))
                         {
@@ -338,7 +357,8 @@
         {
             var nome = m.Groups[1].Value.Trim();
             var alvo = macros.FirstOrDefault(x => x.Nome.Equals(nome, StringComparison.OrdinalIgnoreCase));
-            if (alvo is null || caminho.Contains(alvo.Nome)) return m.Value;
+            if (alvo is null) return ValorDaFicha(nome) ?? m.Value;
+            if (caminho.Contains(alvo.Nome)) return m.Value;
             var dentro = Expandir(alvo.Comando, alvo.Nome, profundidade + 1, new(caminho, StringComparer.OrdinalIgnoreCase));
             var expr = SoExpressao(dentro);
             return string.IsNullOrEmpty(expr) ? m.Value : $"({expr})";
@@ -348,10 +368,14 @@
     /// <summary>Roda a macro: expande as macros de dentro; se sobrar só uma rolagem, rola com o nome da macro.</summary>
     private async Task RodarMacroAsync(Macro m)
     {
+        await CarregarFichaComoAsync();
         var texto = Expandir(m.Comando, m.Nome).Trim();
         if (Referencia.IsMatch(texto))
         {
-            erro = "Esta macro usa uma macro que não existe mais (ou uma dentro da outra em laço): " + texto;
+            var sobra = Referencia.Matches(texto).Select(x => x.Groups[1].Value.Trim());
+            erro = fichaComo is null && sobra.Any(EhReferenciaDaFicha)
+                ? "Escolha o personagem em \"Como\" para usar os valores da ficha (atributos, proficiência, nível ou armas)."
+                : "Esta macro usa algo que não existe (uma macro apagada, uma arma sem dados de dano ou uma macro dentro dela mesma): " + texto;
             return;
         }
         if (!texto.StartsWith('/'))
@@ -361,6 +385,65 @@
                 texto = $"/r {expr} {(string.IsNullOrWhiteSpace(rotulo) ? m.Nome : rotulo)}";
         }
         await EnviarTextoAsync(texto);
+    }
+
+    // ---------- Valores da ficha escolhida em "Como" ----------
+    private Ficha? fichaComo;
+
+    private static readonly (string Nome, string Texto)[] ReferenciasFicha =
+    [
+        ("FOR", "{FOR} Força"), ("DES", "{DES} Destreza"), ("CON", "{CON} Constituição"),
+        ("INT", "{INT} Inteligência"), ("SAB", "{SAB} Sabedoria"), ("CAR", "{CAR} Carisma"),
+        ("PROF", "{PROF} Proficiência"), ("NIVEL", "{NIVEL} Nível"),
+        ("Arma principal", "{Arma principal} dano"), ("Arma secundária", "{Arma secundária} dano"),
+    ];
+
+    private static readonly Dictionary<string, string> SiglaAtributo = new()
+    {
+        ["FOR"] = "FOR", ["FORCA"] = "FOR", ["DES"] = "DES", ["DESTREZA"] = "DES",
+        ["CON"] = "CON", ["CONSTITUICAO"] = "CON", ["INT"] = "INT", ["INTELIGENCIA"] = "INT",
+        ["SAB"] = "SAB", ["SABEDORIA"] = "SAB", ["CAR"] = "CAR", ["CARISMA"] = "CAR",
+    };
+
+    private static string Normalizar(string s)
+    {
+        var d = (s ?? "").Trim().Normalize(System.Text.NormalizationForm.FormD);
+        var sb = new System.Text.StringBuilder();
+        foreach (var ch in d)
+            if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(ch) != System.Globalization.UnicodeCategory.NonSpacingMark)
+                sb.Append(char.ToUpperInvariant(ch));
+        return sb.ToString();
+    }
+
+    private static bool EhReferenciaDaFicha(string nome)
+    {
+        var n = Normalizar(nome);
+        return SiglaAtributo.ContainsKey(n) || n is "PROF" or "PROFICIENCIA" or "NIVEL" || n.StartsWith("ARMA");
+    }
+
+    /// <summary>{FOR}, {PROF}, {NIVEL}, {Arma principal} ou o nome de uma arma equipada → valor do personagem do "Como".</summary>
+    private string? ValorDaFicha(string nome)
+    {
+        if (fichaComo?.Dados is not { } dados) return null;
+        var calc = new FichaCalculo(fichaComo, 0, 0);
+        var n = Normalizar(nome);
+        if (SiglaAtributo.TryGetValue(n, out var sigla)) return calc.Total(sigla).ToString();
+        if (n is "PROF" or "PROFICIENCIA") return calc.Proficiencia.ToString();
+        if (n is "NIVEL") return calc.Nivel.ToString();
+        foreach (var slot in Regras.Slots.Where(x => x.Chave.StartsWith("arma_")))
+        {
+            if (dados.Equipamentos is null || !dados.Equipamentos.TryGetValue(slot.Chave, out var arma) || arma is null) continue;
+            if (Normalizar(slot.Nome) == n || (!string.IsNullOrWhiteSpace(arma.Nome) && Normalizar(arma.Nome) == n))
+                return arma.ExpressaoDano() is { } expr ? $"({expr})" : null;
+        }
+        return null;
+    }
+
+    private async Task CarregarFichaComoAsync()
+    {
+        if (FichaEscolhida is not Guid id) { fichaComo = null; return; }
+        try { fichaComo = (await Db.ListarAsync<Ficha>($"fichas?select=*&id=eq.{id}")).FirstOrDefault(); }
+        catch { fichaComo = null; }
     }
 
     private async Task CarregarMacrosAsync()
@@ -530,6 +613,7 @@
                 try { semMesa = await Db.RpcAsync<bool>("sem_mesa", new { }); } catch { semMesa = false; }
             }
             if (!Perfis.EhGm && fichas.Count == 1) comoFicha = fichas[0].Id.ToString();
+            await CarregarFichaComoAsync();
 
             var ultimas = await Db.ListarAsync<Mensagem>($"mensagens?select={Colunas}{Filtro}&order=id.desc&limit=150");
             ultimas.Reverse();

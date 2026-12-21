@@ -189,6 +189,18 @@ public sealed class Equipamento
     public bool Pesada { get; set; }
     public string Descricao { get; set; } = "";
     public Dictionary<string, int> Bonus { get; set; } = new();
+    /// <summary>Só nas armas: dados de dano, ex.: "1d8", "2d6" ou "1d10+1d4"</summary>
+    public string DadoDano { get; set; } = "";
+    /// <summary>Só nas armas: dano bônus fixo somado aos dados</summary>
+    public int DanoFixo { get; set; }
+
+    /// <summary>Expressão de dano da arma (ex.: "1d8+3"), ou null se não tiver dados de dano.</summary>
+    public string? ExpressaoDano()
+    {
+        var dado = (DadoDano ?? "").Replace(" ", "").ToLowerInvariant();
+        if (dado.Length == 0 || !dado.Contains('d')) return null;
+        return DanoFixo switch { > 0 => $"{dado}+{DanoFixo}", < 0 => $"{dado}{DanoFixo}", _ => dado };
+    }
 }
 
 public sealed class ItemInventario

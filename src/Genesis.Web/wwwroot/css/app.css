@@ -1531,3 +1531,11 @@ html, body { overflow-x: clip; max-width: 100%; }
     .chat-opcoes select, .chat-no-lado .chat-opcoes select { width: 100%; max-width: 100%; margin: 0; }
     .msg-rolagem .aplicar-btn { margin-left: auto; }
 }
+
+/* Dano das armas (espaços Arma principal/secundária) */
+.dano-arma { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem .6rem; align-items: end; margin: .3rem 0 .5rem; }
+.dano-arma label { margin: 0; }
+.dano-arma input.mini { width: 5rem !important; }
+.dano-arma .dado-btn { grid-column: 1 / -1; justify-self: start; padding: .35rem .75rem; font-size: .9rem; }
+.adepto-escolha select { width: auto; min-width: 10rem; height: 2rem; margin: 0 0 0 .3rem; }
+@media (max-width: 640px) { .adepto-escolha { flex-wrap: wrap; } .adepto-escolha select { flex: 1 1 100%; margin: .3rem 0 0; } }
