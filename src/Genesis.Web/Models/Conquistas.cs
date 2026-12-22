@@ -72,6 +72,7 @@ public static class Conquistas
         new("oc_ultimo_de_pe", "🩸", "Último de Pé", "Foi o único do grupo que ficou de pé num combate", true),
         new("oc_pacto", "📜", "Pacto Proibido", "Fez um pacto com uma entidade proibida", true),
         new("oc_deus_ex", "⚡", "Deus Ex Machina", "Salvou a mesa no último segundo, quando tudo parecia perdido", true),
+        new("oc_efeito_borboleta", "🦋", "Efeito Borboleta", "Mudou o destino de um NPC salvando ele", true),
     ];
 
     public static bool EhOculta(string codigo) => codigo.StartsWith("oc_");
